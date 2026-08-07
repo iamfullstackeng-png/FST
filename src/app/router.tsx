@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 
 import { DevComponents } from '@/app/dev-components'
 import { OperatorDemo } from '@/app/operator-demo'
+import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
+import { LotsPage } from '@/features/lots'
 
 /**
  * Routing. SYSTEM_DESIGN §9 — `app/` owns routing, providers and layout shells.
@@ -14,6 +16,10 @@ const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/dev/components" replace /> },
   { path: '/dev/components', element: <DevComponents /> },
   { path: '/operator/demo', element: <OperatorDemo /> },
+  { path: '/office/skus', element: <PipeSkuPage /> },
+  // M08. Office/supervisor surface; the role shells that will own it land with
+  // scaffold deliverable 4.
+  { path: '/lots', element: <LotsPage /> },
 ])
 
 export function AppRouter() {

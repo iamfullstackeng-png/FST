@@ -5,7 +5,7 @@
 -- later "tidy-up" that reverses one fails loudly.
 
 begin;
-select plan(27);
+select plan(31);
 
 -- ===========================================================================
 -- ITEM 1 -- 17 usable sizes across 8 gauges, derived by calc.*
@@ -27,6 +27,16 @@ select is(
   (select count(*)::int from public.wall_gauge where is_active),
   8,
   '1c. 8 gauges seeded'
+);
+
+-- GUARD -- the set under test must not be empty.
+-- An is_empty() over a filter that matches nothing reports success for having
+-- had nothing to check. That is exactly what happened when M06 purged the
+-- is_placeholder rows these assertions used to filter on: the drift check kept
+-- passing while checking zero SKUs. Assert the population first.
+select cmp_ok(
+  (select count(*)::int from public.pipe_sku where is_current), '>', 0,
+  'GUARD: there are current SKUs to check -- the assertions below are not vacuous'
 );
 
 -- The derived values must equal what calc.* returns for the stored dimensions.
@@ -108,7 +118,7 @@ select throws_ok(
 select lives_ok(
   $$ select fn.version_pipe_sku(
        (select id from public.pipe_sku where code = 'SQ-25x25-20G' and is_current),
-       p_wall_mm := 1.63, p_gauge_code := '16') $$,
+       p_wall_mm := 1.626, p_gauge_code := '16') $$,
   '4. fn.version_pipe_sku runs'
 );
 
@@ -122,8 +132,8 @@ select is(
 select results_eq(
   $$ select version, is_current, wall_mm, strip_width_mm, kg_per_m
      from public.pipe_sku where code = 'SQ-25x25-20G' order by version $$,
-  $$ values (1, false, 0.91::numeric(10,2),  96.09::numeric(10,2), 0.6772::numeric(12,4)),
-            (2, true,  1.63::numeric(10,2),  92.99::numeric(10,2), 1.1602::numeric(12,4)) $$,
+  $$ values (1, false, 0.914::numeric(10,3), 96.07::numeric(10,2), 0.6800::numeric(12,4)),
+            (2, true,  1.626::numeric(10,3), 93.01::numeric(10,2), 1.1577::numeric(12,4)) $$,
   '4c. v1 survives UNCHANGED and is retired; v2 is current with recomputed values'
 );
 
@@ -137,7 +147,7 @@ select is_empty(
 select throws_ok(
   $$ select fn.version_pipe_sku(
        (select id from public.pipe_sku where code = 'SQ-25x25-20G' and version = 1),
-       p_wall_mm := 1.22) $$,
+       p_wall_mm := 1.219) $$,
   '22023', null,
   '4e. versioning a retired row is refused -- it would fork history'
 );
@@ -211,6 +221,17 @@ select is(
   0,
   'every seeded gauge is SWG -- inferred from the stated range, pending client confirmation'
 );
+
+-- The approved numeric(10,3) exception (0022). Asserted so a "tidy-up" back to
+-- the M01 convention fails here rather than silently truncating SWG again.
+select col_type_is('public', 'pipe_sku', 'wall_mm', 'numeric(10,3)',
+  'pipe_sku.wall_mm is numeric(10,3) -- the approved exception for the one dimension that is multiplied');
+select col_type_is('public', 'lot', 'width_mm', 'numeric(10,2)',
+  'lot.width_mm is still numeric(10,2) -- the exception is wall only, not a general relaxation');
+select is(
+  (select wall_mm from public.wall_gauge where code = '16'),
+  1.626::numeric(10,3),
+  'SWG 16 is stored as 1.626, not truncated to 1.63');
 
 select * from finish();
 rollback;

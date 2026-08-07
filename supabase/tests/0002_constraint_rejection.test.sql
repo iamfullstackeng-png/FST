@@ -269,7 +269,7 @@ select throws_ok(
 -- Only one current version per SKU code, so "the current SKU" is never ambiguous.
 select throws_ok(
   $$ insert into public.pipe_sku (plant_id, code, shape, od_mm, wall_mm, cut_length_m, version, is_current, strip_width_mm, kg_per_m)
-     select plant_id, 'RD-25.4-18G', 'round', 25.40, 1.22, 6.096, 2, true, 75.96, 0.7275 from fx $$,
+     select plant_id, 'RD-25.4-18G', 'round', 25.40, 1.219, 6.096, 2, true, 75.97, 0.7269 from fx $$,
   '23505', null, 'a second is_current version of the same SKU code is rejected');
 
 -- ===========================================================================

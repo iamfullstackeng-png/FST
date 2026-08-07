@@ -483,21 +483,21 @@ select lives_ok(
   '15a. pipe_mill derivation runs'
 );
 
--- 60 pieces x 6.096 m x 0.7275 kg/m = 266.090 kg. The SKU changed at M06 when
+-- 60 pieces x 6.096 m x 0.7269 kg/m = 265.871 kg. The SKU changed at M06 when
 -- the placeholder range was replaced by the client's real one; the arithmetic
 -- is the same, the frozen kg_per_m is not.
 select is(
   (select weight_kg from public.production_output
    where bundle_lot_id = (select id from public.lot where lot_code = 'BDL-M03-0001')),
-  266.090::numeric(12,3),
-  '15. TEST 15 -- pipe_mill derives 266.090 kg from 60 pieces (never weighs a bundle)'
+  265.871::numeric(12,3),
+  '15. TEST 15 -- pipe_mill derives 265.871 kg from 60 pieces (never weighs a bundle)'
 );
 
 select is(
   (select se.weight_kg from public.scrap_entry se
    where se.job_card_id = (select id from cards where name = 'MILL') and se.is_derived),
-  733.910::numeric(12,3),
-  '15b. mill scrap is the residual, 733.910 kg'
+  734.129::numeric(12,3),
+  '15b. mill scrap is the residual, 734.129 kg'
 );
 
 -- ===========================================================================

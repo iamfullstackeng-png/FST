@@ -59,47 +59,6 @@ export type Database = {
           },
         ]
       }
-      balance_setting: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          edge_trim_mm: number
-          epsilon_kg: number
-          id: string
-          plant_id: string
-          process_type: Database["public"]["Enums"]["process_type"] | null
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          edge_trim_mm?: number
-          epsilon_kg?: number
-          id?: string
-          plant_id: string
-          process_type?: Database["public"]["Enums"]["process_type"] | null
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          edge_trim_mm?: number
-          epsilon_kg?: number
-          id?: string
-          plant_id?: string
-          process_type?: Database["public"]["Enums"]["process_type"] | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "balance_setting_plant_id_fkey"
-            columns: ["plant_id"]
-            isOneToOne: false
-            referencedRelation: "plant"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       coil_receipt: {
         Row: {
           actual_kg: number
@@ -201,7 +160,7 @@ export type Database = {
           created_by: string | null
           ended_at: string | null
           id: string
-          loss_kg: number
+          loss_kg: number | null
           machine_id: string
           plant_id: string
           process_type: Database["public"]["Enums"]["process_type"]
@@ -222,7 +181,7 @@ export type Database = {
           created_by?: string | null
           ended_at?: string | null
           id?: string
-          loss_kg?: number
+          loss_kg?: number | null
           machine_id: string
           plant_id: string
           process_type: Database["public"]["Enums"]["process_type"]
@@ -243,7 +202,7 @@ export type Database = {
           created_by?: string | null
           ended_at?: string | null
           id?: string
-          loss_kg?: number
+          loss_kg?: number | null
           machine_id?: string
           plant_id?: string
           process_type?: Database["public"]["Enums"]["process_type"]
@@ -555,16 +514,21 @@ export type Database = {
           created_at: string
           created_by: string | null
           cut_length_m: number
+          gauge_code: string | null
           id: string
           is_active: boolean
           is_current: boolean
           is_placeholder: boolean
+          is_produced: boolean
           kg_per_m: number
           od_mm: number | null
           plant_id: string
+          price: number | null
           shape: Database["public"]["Enums"]["pipe_shape"]
           side_a_mm: number | null
           side_b_mm: number | null
+          size_label_inch: string | null
+          size_label_mm: string | null
           strip_width_mm: number
           updated_at: string
           version: number
@@ -575,16 +539,21 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           cut_length_m: number
+          gauge_code?: string | null
           id?: string
           is_active?: boolean
           is_current?: boolean
           is_placeholder?: boolean
+          is_produced?: boolean
           kg_per_m: number
           od_mm?: number | null
           plant_id: string
+          price?: number | null
           shape: Database["public"]["Enums"]["pipe_shape"]
           side_a_mm?: number | null
           side_b_mm?: number | null
+          size_label_inch?: string | null
+          size_label_mm?: string | null
           strip_width_mm: number
           updated_at?: string
           version?: number
@@ -595,22 +564,34 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           cut_length_m?: number
+          gauge_code?: string | null
           id?: string
           is_active?: boolean
           is_current?: boolean
           is_placeholder?: boolean
+          is_produced?: boolean
           kg_per_m?: number
           od_mm?: number | null
           plant_id?: string
+          price?: number | null
           shape?: Database["public"]["Enums"]["pipe_shape"]
           side_a_mm?: number | null
           side_b_mm?: number | null
+          size_label_inch?: string | null
+          size_label_mm?: string | null
           strip_width_mm?: number
           updated_at?: string
           version?: number
           wall_mm?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "pipe_sku_gauge_code_fkey"
+            columns: ["gauge_code"]
+            isOneToOne: false
+            referencedRelation: "wall_gauge"
+            referencedColumns: ["code"]
+          },
           {
             foreignKeyName: "pipe_sku_plant_id_fkey"
             columns: ["plant_id"]
@@ -649,6 +630,36 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      process_setting: {
+        Row: {
+          balance_epsilon_kg: number
+          created_at: string
+          created_by: string | null
+          edge_trim_mm: number
+          notes: string | null
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at: string
+        }
+        Insert: {
+          balance_epsilon_kg?: number
+          created_at?: string
+          created_by?: string | null
+          edge_trim_mm?: number
+          notes?: string | null
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Update: {
+          balance_epsilon_kg?: number
+          created_at?: string
+          created_by?: string | null
+          edge_trim_mm?: number
+          notes?: string | null
+          process_type?: Database["public"]["Enums"]["process_type"]
           updated_at?: string
         }
         Relationships: []
@@ -1098,6 +1109,33 @@ export type Database = {
           },
         ]
       }
+      wall_gauge: {
+        Row: {
+          code: string
+          created_at: string
+          is_active: boolean
+          standard: string
+          updated_at: string
+          wall_mm: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          is_active?: boolean
+          standard: string
+          updated_at?: string
+          wall_mm: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          is_active?: boolean
+          standard?: string
+          updated_at?: string
+          wall_mm?: number
+        }
+        Relationships: []
+      }
       worker: {
         Row: {
           auth_user_id: string | null
@@ -1166,7 +1204,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      version_pipe_sku: {
+        Args: {
+          p_cut_length_m?: number
+          p_gauge_code?: string
+          p_is_produced?: boolean
+          p_od_mm?: number
+          p_price?: number
+          p_side_a_mm?: number
+          p_side_b_mm?: number
+          p_sku_id: string
+          p_wall_mm?: number
+        }
+        Returns: string
+      }
     }
     Enums: {
       job_card_status: "draft" | "pending_approval" | "approved" | "rejected"

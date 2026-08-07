@@ -8,7 +8,7 @@
 -- DP-01 M02: "Any deviation is a failing build, not a rounding note."
 
 begin;
-select plan(59);
+select plan(60);
 
 -- ===========================================================================
 -- 1. Anchor case -- SYSTEM_DESIGN §5
@@ -110,6 +110,16 @@ select ok(
 -- 2b. Seeded pipe_sku values must match calc.* -- DP-01 M02 acceptance
 -- ===========================================================================
 --
+-- GUARD -- the set under test must not be empty.
+-- An is_empty() over a filter that matches nothing reports success for having
+-- had nothing to check. That is exactly what happened when M06 purged the
+-- is_placeholder rows these assertions used to filter on: the drift check kept
+-- passing while checking zero SKUs. Assert the population first.
+select cmp_ok(
+  (select count(*)::int from public.pipe_sku where is_current), '>', 0,
+  'GUARD: there are current SKUs to check -- the assertions below are not vacuous'
+);
+
 -- The five placeholder SKUs in 0008 carry hand-computed frozen values, because
 -- the calc schema did not exist when they were seeded. This is the test that
 -- stops the two definitions drifting: if a formula is ever edited, these fail.
