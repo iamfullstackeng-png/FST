@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react'
+
+import { fetchConsumedBy, fetchProducedBy, fetchScrapForCards } from './api'
+import type { LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
+
+/**
+ * Everything known about one lot: what made it, what consumed it, what was
+ * scrapped alongside, and where it is standing now.
+ *
+ * Office/supervisor density — 36px rows, information first. SYSTEM_DESIGN §8:
+ * "The interface has two audiences with opposite needs. Do not compromise
+ * between them." Operator spacing does not belong here.
+ */
+
+function kg(value: string | null): string {
+  if (value === null) return '—'
+  return Number(value).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex h-9 items-center justify-between gap-4 border-b border-border px-3">
+      <span className="text-label uppercase tracking-[0.06em] text-ink-3">{label}</span>
+      <span className="truncate text-ink" data-numeric>
+        {children}
+      </span>
+    </div>
+  )
+}
+
+function CardList({
+  title,
+  links,
+  machines,
+}: {
+  title: string
+  links: LotJobCardLink[]
+  machines: Machine[]
+}) {
+  if (links.length === 0) {
+    return (
+      <div>
+        <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
+        <div className="px-3 pb-2 text-caption text-ink-3">none</div>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
+      {links.map((link, index) => {
+        const machine = machines.find((m) => m.id === link.job_card?.machine_id)
+        return (
+          <div
+            key={`${link.job_card?.id ?? 'unknown'}-${index}`}
+            className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
+          >
+            <span className="truncate text-ink">
+              {link.job_card?.process_type ?? '—'}
+              {machine !== undefined && <span className="text-ink-3"> @{machine.code}</span>}
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="text-caption text-ink-3" data-numeric>
+                {link.job_card?.shift_date ?? '—'}
+              </span>
+              <span className="text-ink tabular-nums" data-numeric>
+                {kg(link.weight_kg)} kg
+              </span>
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * State is keyed by the lot it describes, and a key that does not match the
+ * current lot reads as empty. That is what stops a stale panel showing the
+ * previous lot's job cards for a frame -- and it does it without a synchronous
+ * setState at the top of the effect, which would cascade a render on every
+ * selection.
+ */
+interface DetailState {
+  key: string
+  consumedBy: LotJobCardLink[]
+  producedBy: LotJobCardLink[]
+  scrap: ScrapRow[]
+}
+
+const EMPTY_DETAIL: DetailState = { key: '', consumedBy: [], producedBy: [], scrap: [] }
+
+export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Machine[] }) {
+  const [loaded, setLoaded] = useState<DetailState>(EMPTY_DETAIL)
+  const lotId = lot?.id ?? ''
+
+  useEffect(() => {
+    if (lotId === '') return
+    let cancelled = false
+    void Promise.all([fetchConsumedBy(lotId), fetchProducedBy(lotId)])
+      .then(async ([consumedBy, producedBy]) => {
+        // Scrap is attributed to the card that consumed the lot -- that is the
+        // operation the material was lost during.
+        const cardIds = consumedBy
+          .map((link) => link.job_card?.id)
+          .filter((id): id is string => id !== undefined)
+        const scrap = await fetchScrapForCards(cardIds)
+        if (!cancelled) setLoaded({ key: lotId, consumedBy, producedBy, scrap })
+      })
+      .catch((error: unknown) => {
+        console.error(error)
+        if (!cancelled) setLoaded({ ...EMPTY_DETAIL, key: lotId })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [lotId])
+
+  const { consumedBy, producedBy, scrap } = loaded.key === lotId ? loaded : EMPTY_DETAIL
+
+  if (lot === null) {
+    return <div className="flex h-40 items-center justify-center text-ink-3">No lot selected.</div>
+  }
+
+  const machine = machines.find((m) => m.id === lot.current_machine_id)
+
+  return (
+    <div>
+      <div className="border-b border-border bg-surface px-3 py-3">
+        <div className="text-h1 font-semibold text-ink" data-numeric>
+          {lot.lot_code}
+        </div>
+        <div className="mt-1 text-caption text-ink-2">
+          {lot.lot_type} · {lot.status}
+        </div>
+      </div>
+
+      <Field label="Weight">{kg(lot.weight_kg)} kg</Field>
+      {/*
+        Width is the LOT's own. Not the width on the coil_receipt this lot
+        descends from — those two numbers disagree from the HR cutter onward
+        (SYSTEM_DESIGN §2), and the receipt width is not fetched anywhere in
+        this feature so it cannot be shown by accident.
+      */}
+      <Field label="Width (this lot)">
+        {lot.width_mm === null ? '—' : `${Number(lot.width_mm).toFixed(2)} mm`}
+      </Field>
+      <Field label="Thickness">
+        {lot.thickness_mm === null ? '—' : `${Number(lot.thickness_mm).toFixed(2)} mm`}
+      </Field>
+      <Field label="Pieces">{lot.piece_count ?? '—'}</Field>
+      <Field label="Standing at">
+        {machine === undefined ? (
+          <span className="text-ink-3">yard</span>
+        ) : (
+          `${machine.code} · ${machine.name_en}`
+        )}
+      </Field>
+      <Field label="Position">{lot.location ?? '—'}</Field>
+
+      <CardList title="Produced by" links={producedBy} machines={machines} />
+      <CardList title="Consumed by" links={consumedBy} machines={machines} />
+
+      <div>
+        <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">
+          Scrap attributed
+        </div>
+        {scrap.length === 0 ? (
+          <div className="px-3 pb-2 text-caption text-ink-3">none</div>
+        ) : (
+          scrap.map((row, index) => (
+            <div
+              key={`${row.scrap_reason?.code ?? 'x'}-${index}`}
+              className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <span className="text-ink">{row.scrap_reason?.label_en ?? 'unknown'}</span>
+                {/* DP-01 M12: derived scrap is computed, not typed. Reports must
+                    be able to tell them apart, so the screen does too. */}
+                {row.is_derived && (
+                  <span className="rounded-control bg-surface px-1.5 py-0.5 text-caption text-ink-3">
+                    derived
+                  </span>
+                )}
+              </span>
+              <span className="text-ink tabular-nums" data-numeric>
+                {kg(row.weight_kg)} kg
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}

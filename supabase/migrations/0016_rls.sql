@@ -503,6 +503,13 @@ create policy tolerance_rule_select_staff on public.tolerance_rule
 -- balance_setting: read for the two roles that reason about tolerance, no write
 -- policy for anyone. The epsilon is what makes the balance rule mean anything;
 -- it is edited from the M18 admin screen, which will add its own policy.
+--
+-- NOTE: 0017_process_settings.sql (M02) drops this table and replaces it with
+-- public.process_setting. This policy is correct where it stands -- the table
+-- exists at 0016 -- and disappears with the table two migrations later. Its
+-- replacement has RLS enabled and no policies at all, so no client can read the
+-- epsilon config until M18 writes them. Flagged, not fixed here: process_setting
+-- does not exist yet at this point in the chain.
 drop policy if exists balance_setting_select_staff on public.balance_setting;
 create policy balance_setting_select_staff on public.balance_setting
   for select to authenticated

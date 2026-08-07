@@ -190,35 +190,49 @@ create trigger trg_audit_log_append_only
 -- write "operator X changed 5000 to 4950" for a change that never happened,
 -- which is worse than having no history at all, because it reads as evidence.
 --
--- Rows must arrive down exactly one path: util.audit_row_change(), the trigger
--- attached above. So the guard is the one thing that distinguishes that path
--- from every other -- an INSERT issued from inside a trigger runs at a trigger
--- depth of at least two, because the audit trigger is itself the first level.
--- A statement typed by a client, an Edge Function or a psql session runs at
--- depth zero.
+-- Rows must arrive down a server-side path. There are exactly two, and the guard
+-- recognises both:
+--
+--   1. util.audit_row_change(), the trigger attached above. It is itself a
+--      trigger, so the INSERT it issues runs nested -- trigger depth two or more.
+--
+--   2. A SECURITY DEFINER function owned by the table owner. M03's
+--      fn.reopen_job_card records a reopen reason, which corresponds to no
+--      column change and so has no trigger to ride in on. Inside a SECURITY
+--      DEFINER function current_user is the owner; over PostgREST it is
+--      authenticated, anon or service_role, whatever the JWT said.
+--
+-- Everything else is refused. That is the whole surface a client can reach,
+-- including service_role -- which is the case that matters, because BYPASSRLS
+-- means no policy would have stopped it.
 --
 -- This is deliberately NOT expressed as a missing GRANT or an absent policy.
 -- Both of those are correct and both are below; neither survives contact with
--- another migration that grants the privilege back, and a policy is no barrier
--- at all to service_role, which holds BYPASSRLS. A trigger holds for every
--- caller including the table owner.
+-- another migration that grants the privilege back, and neither constrains
+-- service_role at all.
 create or replace function util.reject_forged_audit_row()
 returns trigger
 language plpgsql
 as $$
+declare
+  table_owner oid;
 begin
-  if pg_trigger_depth() < 2 then
-    raise exception 'audit_log rows are written by util.audit_row_change() only'
-      using
-        errcode = '42501',
-        hint    = 'History is recorded by the audit trigger on the source table. Change the source row; the audit row follows.';
+  select c.relowner into table_owner from pg_class c where c.oid = TG_RELID;
+
+  if pg_trigger_depth() >= 2
+     or to_regrole(current_user::text)::oid = table_owner then
+    return new;
   end if;
-  return new;
+
+  raise exception 'audit_log rows are written server-side only'
+    using
+      errcode = '42501',
+      hint    = 'History is recorded by the audit trigger on the source table. Change the source row; the audit row follows.';
 end;
 $$;
 
 comment on function util.reject_forged_audit_row() is
-  'Rejects any INSERT into audit_log that did not originate inside a trigger. Independent of GRANT and of RLS, so it holds for service_role and for the table owner. SYSTEM_DESIGN §4.';
+  'Rejects any INSERT into audit_log that did not come from the audit trigger or from a SECURITY DEFINER function owned by the table owner. Independent of GRANT and of RLS, so it holds for service_role. SYSTEM_DESIGN §4.';
 
 drop trigger if exists trg_audit_log_no_forgery on public.audit_log;
 create trigger trg_audit_log_no_forgery

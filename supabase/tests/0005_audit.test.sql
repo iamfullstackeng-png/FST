@@ -9,7 +9,7 @@
 -- TRIGGER section.
 
 begin;
-select plan(39);
+select plan(40);
 
 -- ===========================================================================
 -- Fixtures
@@ -26,7 +26,7 @@ select
   (select id from public.machine      where code = 'PKL-01')        as machine_id,
   (select id from public.shift        where code = 'A')             as shift_id,
   (select id from public.worker       where code = 'W-OPR-01')      as worker_id,
-  (select id from public.pipe_sku     where code = 'RND-050-20')    as sku_id,
+  (select id from public.pipe_sku     where code = 'RD-25.4-18G')    as sku_id,
   (select id from public.scrap_reason where code = 'PKL-SCALE')     as scrap_reason_id;
 
 insert into public.coil_receipt
@@ -496,20 +496,37 @@ select is_empty(
 -- about a row that was never true. A fabricated audit row is worse than a
 -- missing one, because it reads as evidence.
 --
--- This runs as postgres -- the table OWNER, holding every privilege, bypassing
--- RLS. If the guard holds here it holds for service_role (BYPASSRLS) and for any
--- client that a later migration grants INSERT to. That is the point of putting
--- the guarantee in a trigger rather than in a GRANT: 0018 does grant INSERT on
--- audit_log back to authenticated and service_role, and this still refuses.
+-- Belt: no client role holds the privilege. 0018 granted INSERT here while
+-- fixing the missing-DML gap and 0019 revoked it again, which is the right
+-- answer -- but a guarantee that depends on which migration lands last is not a
+-- guarantee, so the braces are tested immediately below.
+select is_empty(
+  $$ select grantee from information_schema.role_table_grants
+     where table_schema = 'public' and table_name = 'audit_log'
+       and grantee in ('anon', 'authenticated', 'service_role')
+       and privilege_type = 'INSERT' $$,
+  'no client role holds INSERT on audit_log'
+);
+
+-- Braces. The privilege is handed back for the length of this transaction so the
+-- attempt reaches the table, and run as service_role -- the hardest case, since
+-- it holds BYPASSRLS and no policy would ever have stopped it. This is what a
+-- leaked service key can do.
+grant insert on public.audit_log to service_role;
+set local role service_role;
+
 select throws_ok(
   $$ insert into public.audit_log
        (table_name, record_id, field_name, old_value, new_value, operation)
      values ('job_card', 'a0000000-0000-4000-8000-000000000004', 'loss_kg',
              '9999.000', '0.000', 'UPDATE') $$,
   '42501',
-  'audit_log rows are written by util.audit_row_change() only',
-  'a direct INSERT into audit_log is refused even for the table owner'
+  'audit_log rows are written server-side only',
+  'service_role cannot forge an audit row even when it holds INSERT and BYPASSRLS'
 );
+
+reset role;
+revoke insert on public.audit_log from service_role;
 
 select is(
   (select count(*)::int from public.audit_log

@@ -89,6 +89,25 @@ begin
      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false)
   on conflict (id) do nothing;
 
+  -- GoTrue scans these columns into Go strings, which cannot hold NULL, and the
+  -- insert above leaves them unset. The symptom is not a login failure but a
+  -- 500: "Database error querying schema", with the real cause only in the auth
+  -- container log ("converting NULL to string is unsupported"). Every seeded
+  -- account was unusable until this ran.
+  --
+  -- Set here rather than in the insert so the column list above stays readable
+  -- and this stays findable by the error message.
+  update auth.users
+  set confirmation_token          = coalesce(confirmation_token, ''),
+      recovery_token              = coalesce(recovery_token, ''),
+      email_change                = coalesce(email_change, ''),
+      email_change_token_new      = coalesce(email_change_token_new, ''),
+      email_change_token_current  = coalesce(email_change_token_current, ''),
+      phone_change                = coalesce(phone_change, ''),
+      phone_change_token          = coalesce(phone_change_token, ''),
+      reauthentication_token      = coalesce(reauthentication_token, '')
+  where id in (v_owner_uid, v_office_uid, v_supervisor_uid, v_operator_uid);
+
   insert into auth.identities (
     provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
   )
