@@ -1,9 +1,12 @@
 /**
  * Public surface of `features/approvals`.
  *
- * Nothing outside this folder should import from a path deeper than this
- * barrel — that is what keeps a feature's internals free to change.
- *
- * Empty until the module is built. See README.md for what belongs here.
+ * DP-01 M14: the pending queue sorted by severity, card detail with derived
+ * figures marked, approve/reject with an Urdu note, and the shift summary.
  */
-export {}
+export { ApprovalsPage } from './ApprovalsPage'
+export { ApprovalQueue, QueueCountBadge } from './ApprovalQueue'
+export { CardDetail } from './CardDetail'
+export { ShiftSummary } from './ShiftSummary'
+export { signIn, signOut } from './api'
+export type { QueueRow, ReviewRow, ShiftSummaryRow } from './types'

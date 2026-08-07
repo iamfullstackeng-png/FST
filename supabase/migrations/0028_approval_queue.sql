@@ -134,10 +134,20 @@ select
   -- every edit, so a card touched after submission would look newer than it is
   -- and drop down a queue sorted by age. The audit log knows the moment the
   -- status actually became pending_approval (M04), which is the real answer.
+  -- operation = 'UPDATE' specifically: the event is the status CHANGING to
+  -- pending_approval. A card that was inserted already pending (offline sync
+  -- replaying one, M15) also writes a 'status'/'pending_approval' audit row,
+  -- with operation 'INSERT' -- counting that would be reading the row's birth
+  -- as a submission. Those fall through to updated_at, which for an insert is
+  -- the same moment anyway.
+  --
+  -- max(), not min(): a card rejected and resubmitted has been waiting since it
+  -- came back, not since it was first sent.
   coalesce(
     (select max(a.changed_at) from public.audit_log a
       where a.table_name = 'job_card' and a.record_id = b.id
-        and a.field_name = 'status' and a.new_value = 'pending_approval'),
+        and a.field_name = 'status' and a.new_value = 'pending_approval'
+        and a.operation = 'UPDATE'),
     b.updated_at
   ) as submitted_at,
 

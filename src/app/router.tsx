@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { DevComponents } from '@/app/dev-components'
 import { OperatorDemo } from '@/app/operator-demo'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
+import { ApprovalsPage } from '@/features/approvals'
 import { LotsPage } from '@/features/lots'
 
 /**
@@ -20,6 +21,8 @@ const router = createBrowserRouter([
   // M08. Office/supervisor surface; the role shells that will own it land with
   // scaffold deliverable 4.
   { path: '/lots', element: <LotsPage /> },
+  // M14. Supervisor surface, tablet density.
+  { path: '/approvals', element: <ApprovalsPage /> },
 ])
 
 export function AppRouter() {
