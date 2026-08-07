@@ -1,0 +1,59 @@
+{
+  "common": {
+    "save": "محفوظ کریں",
+    "cancel": "منسوخ کریں",
+    "submit": "جمع کریں",
+    "search": "تلاش کریں",
+    "loading": "لوڈ ہو رہا ہے…",
+    "empty": "دکھانے کے لیے کچھ نہیں",
+    "error": "کچھ غلط ہو گیا",
+    "retry": "دوبارہ کوشش کریں",
+    "kg": "کلوگرام",
+    "mm": "ملی میٹر",
+    "metres": "میٹر"
+  },
+  "nav": {
+    "dashboard": "ڈیش بورڈ",
+    "office": "دفتر",
+    "supervisor": "سپروائزر",
+    "operator": "آپریٹر",
+    "masterData": "بنیادی ڈیٹا",
+    "receipt": "کوائل وصولی",
+    "lots": "لاٹس",
+    "reports": "رپورٹس",
+    "approvals": "منظوریاں",
+    "language": "زبان"
+  },
+  "auth": {
+    "signIn": "سائن ان",
+    "signOut": "سائن آؤٹ",
+    "email": "ای میل",
+    "password": "پاس ورڈ",
+    "pin": "پن",
+    "enterPin": "اپنا ۶ ہندسوں کا پن درج کریں",
+    "invalidCredentials": "یہ تفصیلات درست نہیں ہیں"
+  },
+  "sync": {
+    "synced": "محفوظ ہو گیا",
+    "pending": "زیر التوا",
+    "offline": "آف لائن"
+  },
+  "tolerance": {
+    "ok": "درست",
+    "warn": "جانچ کریں",
+    "danger": "منظوری درکار"
+  },
+  "keypad": {
+    "decimal": "اعشاریہ",
+    "backspace": "مٹائیں"
+  },
+  "scanner": {
+    "manualEntry": "یا لاٹ کوڈ لکھیں",
+    "manualPlaceholder": "COIL-2026-0847",
+    "submit": "جائیں",
+    "cameraStarting": "کیمرہ شروع ہو رہا ہے…",
+    "cameraUnavailable": "کیمرہ دستیاب نہیں — نیچے کوڈ لکھیں",
+    "unknownLot": "یہ لاٹ کوڈ نہیں ملا",
+    "consumedLot": "یہ لاٹ پہلے استعمال ہو چکی ہے"
+  }
+}

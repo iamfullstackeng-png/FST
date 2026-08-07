@@ -1,0 +1,260 @@
+@import 'tailwindcss';
+
+/* Self-hosted, not a CDN link. This is an offline-first PWA in a steel shed --
+   a Google Fonts request fails exactly when the tablet has no signal. */
+@import '@fontsource-variable/inter';
+@import '@fontsource/noto-nastaliq-urdu/400.css';
+@import '@fontsource/noto-nastaliq-urdu/600.css';
+
+/* ===========================================================================
+   SYSTEM_DESIGN §8 -- design tokens
+   ===========================================================================
+
+   Tailwind 4 CSS-first per DP-01: tokens live in @theme, not in a JS config.
+   Colours are OKLCH conversions of the §8 hex values, which is non-breaking --
+   each comment carries the original so the two can never silently diverge.
+
+   THE PALETTE IS CLOSED. §8: "Only four semantic colours. Do not add a
+   palette." A new colour is a design change, not an implementation detail.
+   If something needs to stand out and none of these four fit, the answer is
+   hierarchy -- size, weight, position -- not a fifth hue.
+
+   §8 principle 2: "Colour means status, nothing else." A green surface means
+   the entry is in tolerance. It never means "this is the primary section".
+   =========================================================================== */
+
+@theme {
+  /* --- Surfaces and text ------------------------------------------------ */
+  --color-bg: oklch(100% 0 0); /* #FFFFFF  page                */
+  --color-surface: oklch(97.81% 0.0017 145.56); /* #F7F8F7  cards, inputs       */
+  --color-border: oklch(90.66% 0.0052 145.53); /* #DEE1DE  1px, never heavier  */
+  --color-ink: oklch(20.57% 0.0073 229.27); /* #14181A  primary text        */
+  --color-ink-2: oklch(49.72% 0.0137 231.89); /* #5B6469  secondary text      */
+  --color-ink-3: oklch(65.53% 0.0129 240.01); /* #8A9298  hints, disabled     */
+
+  /* --- The four semantic colours ---------------------------------------- */
+  --color-primary: oklch(43.69% 0.0753 178.48); /* #0F5F52  actions, active     */
+  --color-primary-fg: oklch(100% 0 0); /* #FFFFFF                      */
+  --color-ok: oklch(51.48% 0.1119 156.53); /* #1D7A4C  in tolerance, synced */
+  --color-warn: oklch(57.53% 0.124 70.84); /* #A66A00  needs reason, pending */
+  --color-danger: oklch(53.64% 0.1529 38.19); /* #B4451F  out of tolerance     */
+
+  /* --- Type -------------------------------------------------------------
+     Urdu first in the Nastaliq stack because shop-floor screens are Urdu-first
+     (§8 principle 4). Inter carries the numerals in both languages: §8 RTL --
+     "Numerals stay Western Arabic (0-9) in both languages." */
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Inter Variable', serif;
+
+  /* §8 scale. Line heights are set on the utility, not here, because the
+     display size is a single number on a wall tablet and needs no leading. */
+  --text-display: 2.5rem; /* 40px / 600 -- the number being entered */
+  --text-h1: 1.5rem; /* 24px / 600 */
+  --text-h2: 1.125rem; /* 18px / 600 */
+  --text-body: 1rem; /* 16px / 400 -- never below this on the floor */
+  --text-label: 0.8125rem; /* 13px / 500 -- uppercase, 0.06em tracking */
+  --text-caption: 0.75rem; /* 12px / 400 */
+
+  /* --- Spacing, radius, border ------------------------------------------
+     §8: 4 / 8 / 12 / 16 / 24 / 32 / 48. Tailwind's 0.25rem base already gives
+     these as 1/2/3/4/6/8/12, so the scale is inherited rather than redefined. */
+  --radius-control: 0.375rem; /* 6px  controls */
+  --radius-card: 0.625rem; /* 10px cards    */
+
+  /* --- Touch targets, §8 ------------------------------------------------
+     Three densities, not a compromise between them. §8: "The interface has two
+     audiences with opposite needs. Do not compromise between them -- build
+     both." Office users need rows on screen; operators need to hit a key with
+     oily hands through a scratched protector. */
+  --size-touch-office: 2.25rem; /* 36px laptop        */
+  --size-touch-supervisor: 3rem; /* 48px tablet        */
+  --size-touch-operator: 4rem; /* 64px wall tablet   */
+  --size-touch-operator-primary: 4.5rem; /* 72px, full width   */
+}
+
+/* ===========================================================================
+   Base
+   =========================================================================== */
+
+@layer base {
+  /* §8: "Shadow none -- flat surfaces only." Enforced globally rather than
+     left to each component, because a shadow arrives by copy-paste. */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none;
+  }
+
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    /* Stops iOS inflating text in landscape, which would break the fixed
+       operator layout. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Urdu is not an afterthought (§8 principle 4). Setting the stack on [lang]
+     rather than a class means any subtree marked lang="ur" renders in Nastaliq
+     -- including a single Urdu label inside an English screen. */
+  :lang(ur) {
+    font-family: var(--font-urdu);
+    /* Nastaliq is a steeply sloped script; it clips at normal leading. */
+    line-height: 2.1;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-size: var(--text-body);
+  }
+
+  /* §8: "Numeric -- Inter with tabular-nums, always, for every weight."
+     Applied to the elements that carry numbers rather than globally, so a
+     column of weights aligns digit-for-digit and does not jitter as it
+     updates. A weight that shifts while the operator reads it is a misread. */
+  input[type='number'],
+  input[inputmode='decimal'],
+  table,
+  [data-numeric] {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Focus must be visible on a scratched screen in daylight. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* ===========================================================================
+   Density modes
+   ===========================================================================
+
+   DP-01: "Every shadcn primitive now carries a data-slot attribute, which is
+   the correct hook for the three density modes -- target [data-slot] rather
+   than adding wrapper classes."
+
+   Set data-density on any container and every control inside it resizes. A
+   screen declares its audience once; individual components never opt in, so a
+   control cannot end up at office size on a wall tablet because someone forgot
+   a class.
+
+   §8: "Do not apply operator spacing to office screens." The default is
+   office, so forgetting the attribute gives the dense layout, never the
+   64px one. */
+
+[data-density='office'] {
+  --density-target: var(--size-touch-office);
+  --density-text: var(--text-body);
+  --density-gap: 0.5rem;
+}
+
+[data-density='supervisor'] {
+  --density-target: var(--size-touch-supervisor);
+  --density-text: var(--text-body);
+  --density-gap: 0.75rem;
+}
+
+[data-density='operator'] {
+  --density-target: var(--size-touch-operator);
+  --density-text: var(--text-h2);
+  --density-gap: 1rem;
+}
+
+/* Applies to shadcn primitives by their data-slot, so no wrapper class is
+   needed and a component cannot forget to participate. */
+[data-density] :is([data-slot='button'], [data-slot='input'], [data-slot='select-trigger']) {
+  min-block-size: var(--density-target, var(--size-touch-office));
+  font-size: var(--density-text, var(--text-body));
+}
+
+/* §8: the operator primary action is 72px and full width -- a different rule
+   from the 64px cell, because it is the one control that must never be missed. */
+[data-density='operator'] [data-slot='button'][data-primary-action='true'] {
+  min-block-size: var(--size-touch-operator-primary);
+  inline-size: 100%;
+  font-size: var(--text-h1);
+}
+
+/* ===========================================================================
+   RTL
+   ===========================================================================
+
+   §8: "Tailwind logical properties throughout (ms-, me-, ps-, pe- -- never ml-,
+   pr-). Set dir on <html> from the language."
+
+   Logical properties do the work, so there are no [dir='rtl'] overrides here
+   and there should never need to be. The two exceptions below are for things
+   with no logical equivalent. */
+
+/* Numerals stay Western Arabic in both languages -- factory floors read them
+   that way (§8 RTL). Without this, a weight inside an RTL run can reorder. */
+[data-numeric],
+input[inputmode='decimal'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Icons that encode direction (chevrons, arrows) must mirror; icons that encode
+   a thing (a coil, a camera) must not. Opt in explicitly. */
+[dir='rtl'] [data-flip-rtl='true'] {
+  transform: scaleX(-1);
+}
+
+/* ===========================================================================
+   shadcn compatibility layer
+   ===========================================================================
+
+   shadcn primitives are written against their own palette -- bg-secondary,
+   bg-accent, bg-destructive, border-ring, text-muted-foreground. SYSTEM_DESIGN
+   §8 allows four semantic colours and says "Do not add a palette."
+
+   Rather than rewrite ten components (and every one added later), every shadcn
+   token name is ALIASED onto a §8 colour here. The components stay stock and
+   upgradable, and the constraint is enforced where it cannot be worked around:
+   there is no fifth colour to reach for, because none is defined. A future
+   `bg-accent` renders as --surface whether the author intended §8 or not.
+
+   Where shadcn distinguishes shades §8 does not -- secondary, muted and accent
+   are three names for "a quiet surface" -- they collapse onto one token. That
+   collapse is the point, not a shortcut. */
+
+@theme {
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+
+  --color-card: var(--color-bg);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-bg);
+  --color-popover-foreground: var(--color-ink);
+
+  /* --primary and --primary-fg are §8's own; only the alias name is added. */
+  --color-primary-foreground: var(--color-primary-fg);
+
+  /* Three shadcn names, one §8 surface. */
+  --color-secondary: var(--color-surface);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-surface);
+  --color-muted-foreground: var(--color-ink-2);
+  --color-accent: var(--color-surface);
+  --color-accent-foreground: var(--color-ink);
+
+  /* shadcn's "destructive" is §8's danger. One colour, two names. */
+  --color-destructive: var(--color-danger);
+  --color-destructive-foreground: var(--color-primary-fg);
+
+  --color-input: var(--color-border);
+  --color-ring: var(--color-primary);
+
+  /* §8: 6px controls, 10px cards. shadcn's rounded-md resolves through this. */
+  --radius: var(--radius-control);
+  --radius-sm: calc(var(--radius-control) - 2px);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-card);
+}

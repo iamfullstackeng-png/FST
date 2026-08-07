@@ -1,0 +1,59 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "search": "Search",
+    "loading": "Loading…",
+    "empty": "Nothing to show",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "kg": "kg",
+    "mm": "mm",
+    "metres": "m"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "office": "Office",
+    "supervisor": "Supervisor",
+    "operator": "Operator",
+    "masterData": "Master data",
+    "receipt": "Coil receipt",
+    "lots": "Lots",
+    "reports": "Reports",
+    "approvals": "Approvals",
+    "language": "Language"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "email": "Email",
+    "password": "Password",
+    "pin": "PIN",
+    "enterPin": "Enter your 6-digit PIN",
+    "invalidCredentials": "Those details did not match"
+  },
+  "sync": {
+    "synced": "Synced",
+    "pending": "Pending",
+    "offline": "Offline"
+  },
+  "tolerance": {
+    "ok": "Normal",
+    "warn": "Check",
+    "danger": "Approval needed"
+  },
+  "keypad": {
+    "decimal": "Decimal point",
+    "backspace": "Backspace"
+  },
+  "scanner": {
+    "manualEntry": "Or type the lot code",
+    "manualPlaceholder": "COIL-2026-0847",
+    "submit": "Go",
+    "cameraStarting": "Starting camera…",
+    "cameraUnavailable": "Camera unavailable — type the code below",
+    "unknownLot": "That lot code was not found",
+    "consumedLot": "That lot has already been used"
+  }
+}
