@@ -48,6 +48,17 @@ interface DetailState {
   scrap: ScrapRow[]
   ancestry: Ancestry[]
   prior: DeviationRow[]
+  /**
+   * Non-null when the card's detail did not load.
+   *
+   * THE SYSTEM MUST NEVER STATE A NEGATIVE FACT IT DID NOT DETERMINE. One catch
+   * here fed three separate claims -- "no photo attached", "none on record" for
+   * prior deviations, and an empty lot history. The middle one is the sharpest:
+   * a supervisor deciding whether a 12% loss is a bad shift or a failing machine
+   * reads "none on record" as evidence of the first, when the query that would
+   * have shown him the pattern simply did not answer.
+   */
+  failed: string | null
 }
 
 const EMPTY: DetailState = {
@@ -58,6 +69,7 @@ const EMPTY: DetailState = {
   scrap: [],
   ancestry: [],
   prior: [],
+  failed: null,
 }
 
 /** Marks a figure as computed rather than typed. */
@@ -126,10 +138,17 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
             ? Promise.resolve([])
             : fetchPriorDeviations(review.machine_id, review.worker_id, key),
         ])
-        if (!cancelled) setLoaded({ key, review, inputs, outputs, scrap, ancestry, prior })
+        if (!cancelled) {
+          setLoaded({ key, review, inputs, outputs, scrap, ancestry, prior, failed: null })
+        }
       } catch (error) {
-        console.error(error)
-        if (!cancelled) setLoaded({ ...EMPTY, key })
+        if (!cancelled) {
+          setLoaded({
+            ...EMPTY,
+            key,
+            failed: error instanceof Error ? error.message : 'the card detail did not load',
+          })
+        }
       }
     })()
     return () => {
@@ -139,6 +158,7 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
 
   const state = loaded.key === key ? loaded : EMPTY
   const review = state.review
+  const failed = state.failed
 
   if (jobCardId === null) {
     return (
@@ -250,25 +270,31 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
         coil_receipt only, so what exists is shown and the gap is recorded
         rather than faked with a placeholder.
       */}
-      <Section title={t('approvals.photo')}>
-        {photos.length === 0 ? (
-          <p className="px-3 pb-2 text-caption text-ink-3">{t('approvals.noPhoto')}</p>
-        ) : (
-          photos.map((row, index) => (
-            <img
-              key={index}
-              src={row.photo_path ?? ''}
-              alt={t('approvals.photo')}
-              className="mb-2 w-full max-w-xl rounded-card border border-border"
-            />
-          ))
-        )}
-      </Section>
+      <ClaimSection
+        title={t('approvals.photo')}
+        failed={failed}
+        isEmpty={photos.length === 0}
+        emptyLabel={t('approvals.noPhoto')}
+        failedLabel={t('approvals.detailFailed')}
+      >
+        {photos.map((row, index) => (
+          <img
+            key={index}
+            src={row.photo_path ?? ''}
+            alt={t('approvals.photo')}
+            className="mb-2 w-full max-w-xl rounded-card border border-border"
+          />
+        ))}
+      </ClaimSection>
 
-      <Section title={t('approvals.lotHistory')}>
-        {state.ancestry.length === 0 ? (
-          <p className="px-3 pb-2 text-caption text-ink-3">{t('common.empty')}</p>
-        ) : (
+      <ClaimSection
+        title={t('approvals.lotHistory')}
+        failed={failed}
+        isEmpty={state.ancestry.length === 0}
+        emptyLabel={t('common.empty')}
+        failedLabel={t('approvals.detailFailed')}
+      >
+        {
           <ol className="px-3 pb-2">
             {[...state.ancestry]
               .sort((a, b) => b.depth - a.depth)
@@ -291,48 +317,50 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
                 </li>
               ))}
           </ol>
-        )}
-      </Section>
+        }
+      </ClaimSection>
 
       {/*
         DP-01 M14: "Pattern is what turns an anomaly into a finding." One card
         at 8% is a bad shift. The same machine at 8% all week is a leaking seal,
         and nothing on the card in front of him would say so.
       */}
-      <Section title={t('approvals.priorDeviations')}>
-        {state.prior.length === 0 ? (
-          <p className="px-3 pb-2 text-caption text-ink-3">{t('approvals.noPrior')}</p>
-        ) : (
-          state.prior.map((row) => (
-            <div
-              key={row.job_card_id}
-              className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-3"
+      <ClaimSection
+        title={t('approvals.priorDeviations')}
+        failed={failed}
+        isEmpty={state.prior.length === 0}
+        emptyLabel={t('approvals.noPrior')}
+        failedLabel={t('approvals.detailFailed')}
+      >
+        {state.prior.map((row) => (
+          <div
+            key={row.job_card_id}
+            className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-3"
+          >
+            <span className="flex items-center gap-2 text-caption">
+              <span className="text-ink-2" data-numeric>
+                {row.shift_date}
+              </span>
+              <span className="text-ink-3" data-numeric>
+                {row.machine_code}
+              </span>
+              <span className="text-ink-3">{row.status}</span>
+            </span>
+            <span
+              className={`shrink-0 tabular-nums ${
+                row.tolerance_verdict === 'approval_required'
+                  ? 'text-danger'
+                  : row.tolerance_verdict === 'reason_required'
+                    ? 'text-warn'
+                    : 'text-ink-3'
+              }`}
+              data-numeric
             >
-              <span className="flex items-center gap-2 text-caption">
-                <span className="text-ink-2" data-numeric>
-                  {row.shift_date}
-                </span>
-                <span className="text-ink-3" data-numeric>
-                  {row.machine_code}
-                </span>
-                <span className="text-ink-3">{row.status}</span>
-              </span>
-              <span
-                className={`shrink-0 tabular-nums ${
-                  row.tolerance_verdict === 'approval_required'
-                    ? 'text-danger'
-                    : row.tolerance_verdict === 'reason_required'
-                      ? 'text-warn'
-                      : 'text-ink-3'
-                }`}
-                data-numeric
-              >
-                {formatPct(row.loss_pct)}
-              </span>
-            </div>
-          ))
-        )}
-      </Section>
+              {formatPct(row.loss_pct)}
+            </span>
+          </div>
+        ))}
+      </ClaimSection>
 
       {review.rejection_note !== null && (
         <div className="border-t border-border p-3">
@@ -358,6 +386,46 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </div>
       {children}
     </div>
+  )
+}
+
+/**
+ * A section whose empty state is a CLAIM, and the only place those claims may
+ * be made on this screen.
+ *
+ * "No photo attached." "None on record." Each needs a query that succeeded and
+ * returned nothing. One catch block used to feed all three of them here, so a
+ * single dropped request told the supervisor that this machine had no prior
+ * deviations -- which is exactly the evidence he is looking at the screen to
+ * find. Exported so the distinction is directly testable.
+ */
+export function ClaimSection({
+  title,
+  failed,
+  isEmpty,
+  emptyLabel,
+  failedLabel,
+  children,
+}: {
+  title: string
+  failed: string | null
+  isEmpty: boolean
+  emptyLabel: string
+  failedLabel: string
+  children?: React.ReactNode
+}) {
+  return (
+    <Section title={title}>
+      {failed !== null ? (
+        <p role="alert" className="px-3 pb-2 text-caption text-danger">
+          {failedLabel} — {failed}
+        </p>
+      ) : isEmpty ? (
+        <p className="px-3 pb-2 text-caption text-ink-3">{emptyLabel}</p>
+      ) : (
+        children
+      )}
+    </Section>
   )
 }
 

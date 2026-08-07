@@ -18,6 +18,17 @@ interface SummaryState {
   rows: ShiftSummaryRow[]
   scrap: ShiftScrapRow[]
   loaded: boolean
+  /**
+   * Non-null when the summary did not load, and separately when the scrap
+   * breakdown did not.
+   *
+   * THE SYSTEM MUST NEVER STATE A NEGATIVE FACT IT DID NOT DETERMINE. A shift
+   * with an empty scrap list is a claim that nothing was scrapped that shift --
+   * on a handover screen, that is the difference between "the line ran clean"
+   * and "we do not know what the line did".
+   */
+  failed: string | null
+  scrapFailed: string | null
 }
 
 function Stat({ label, value, tone = 'ink' }: { label: string; value: string; tone?: string }) {
@@ -34,18 +45,33 @@ function Stat({ label, value, tone = 'ink' }: { label: string; value: string; to
 export function ShiftSummary() {
   const { t, i18n } = useTranslation()
   const urdu = i18n.language === 'ur'
-  const [state, setState] = useState<SummaryState>({ rows: [], scrap: [], loaded: false })
+  const [state, setState] = useState<SummaryState>({
+    rows: [],
+    scrap: [],
+    loaded: false,
+    failed: null,
+    scrapFailed: null,
+  })
   const [selected, setSelected] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     fetchShiftSummary()
       .then((rows) => {
-        if (!cancelled) setState({ rows, scrap: [], loaded: true })
+        if (!cancelled) {
+          setState({ rows, scrap: [], loaded: true, failed: null, scrapFailed: null })
+        }
       })
       .catch((error: unknown) => {
-        console.error(error)
-        if (!cancelled) setState({ rows: [], scrap: [], loaded: true })
+        if (!cancelled) {
+          setState({
+            rows: [],
+            scrap: [],
+            loaded: true,
+            failed: error instanceof Error ? error.message : 'the shift summary did not load',
+            scrapFailed: null,
+          })
+        }
       })
     return () => {
       cancelled = true
@@ -57,13 +83,24 @@ export function ShiftSummary() {
     setSelected(key)
     void fetchShiftScrap(row.shift_date, row.shift_id)
       .then((scrap) => {
-        setState((previous) => ({ ...previous, scrap }))
+        setState((previous) => ({ ...previous, scrap, scrapFailed: null }))
       })
       .catch((error: unknown) => {
-        console.error(error)
+        setState((previous) => ({
+          ...previous,
+          scrap: [],
+          scrapFailed: error instanceof Error ? error.message : 'the scrap breakdown did not load',
+        }))
       })
   }
 
+  if (state.failed !== null) {
+    return (
+      <div role="alert" className="p-3 text-danger">
+        {t('approvals.summaryFailed')} — {state.failed}
+      </div>
+    )
+  }
   if (!state.loaded) return <div className="p-3 text-ink-3">{t('common.loading')}</div>
   if (state.rows.length === 0) return <div className="p-3 text-ink-3">{t('common.empty')}</div>
 
@@ -134,7 +171,11 @@ export function ShiftSummary() {
                   <div className="text-label uppercase tracking-[0.06em] text-ink-3">
                     {t('approvals.scrapByCategory')}
                   </div>
-                  {state.scrap.length === 0 ? (
+                  {state.scrapFailed !== null ? (
+                    <p role="alert" className="text-caption text-danger">
+                      {t('approvals.scrapFailed')} — {state.scrapFailed}
+                    </p>
+                  ) : state.scrap.length === 0 ? (
                     <p className="text-caption text-ink-3">{t('common.empty')}</p>
                   ) : (
                     state.scrap.map((scrapRow, index) => (
