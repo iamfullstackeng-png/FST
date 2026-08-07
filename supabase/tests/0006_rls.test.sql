@@ -451,11 +451,15 @@ select is(
 -- ATTACK: edit a card that has left draft. The USING clause filters it away, so
 -- this is the silent form of denial -- correct, because a row an operator may
 -- not edit should look the same as a row that is not there.
+-- M14 (0028) widened the USING clause to let an operator reach a card that was
+-- REJECTED back to them -- rejection is the one transition whose purpose is to
+-- return work. The WITH CHECK still refuses to leave it there, so a correction
+-- that does not resubmit is denied outright rather than silently filtered.
 select is(
   pg_temp.attempt($$ update public.job_card set loss_kg = 999.000
                      where id = 'c0000000-0000-4000-8000-000000000013' $$),
-  'affected 0',
-  'ATTACK operator UPDATEs their own card after status left draft -> no row matched'
+  'error 42501',
+  'ATTACK operator edits a rejected card without sending it back -> refused'
 );
 
 select is(
