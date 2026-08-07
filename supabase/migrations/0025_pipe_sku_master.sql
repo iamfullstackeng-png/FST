@@ -1,4 +1,4 @@
--- 0021_pipe_sku_master.sql  --  M06, pipe SKU master
+-- 0025_pipe_sku_master.sql  --  M06, pipe SKU master
 --
 -- Seeds the client's product range from "PRODUCT (PIPE) RANGE" (a photograph of
 -- a printed table, DP-01 Q-07). The source has four problems; each is handled

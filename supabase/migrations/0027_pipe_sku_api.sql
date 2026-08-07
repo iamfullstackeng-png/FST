@@ -1,4 +1,4 @@
--- 0023_pipe_sku_api.sql  --  M06 screens: a public entry point for versioning
+-- 0027_pipe_sku_api.sql  --  M06 screens: a public entry point for versioning
 --
 -- fn.version_pipe_sku lives in the `fn` schema, which is deliberately absent
 -- from [api] schemas in config.toml -- PostgREST exposes every function in an

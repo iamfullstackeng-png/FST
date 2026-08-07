@@ -43,12 +43,12 @@ select col_type_is('public', 'coil_receipt',      'actual_kg',   'numeric(12,3)'
 select col_type_is('public', 'lot',          'width_mm',     'numeric(10,2)', 'lot.width_mm is numeric(10,2)');
 select col_type_is('public', 'lot',          'thickness_mm', 'numeric(10,2)', 'lot.thickness_mm is numeric(10,2)');
 select col_type_is('public', 'coil_receipt', 'width_mm',     'numeric(10,2)', 'coil_receipt.width_mm is numeric(10,2)');
--- APPROVED EXCEPTION (0022): wall is numeric(10,3), not the numeric(10,2) every
+-- APPROVED EXCEPTION (0026): wall is numeric(10,3), not the numeric(10,2) every
 -- other dimension uses. It appears in every §5 formula and is multiplied within
 -- them, and its whole range is 0.6-1.6 mm, so a hundredth is ~1% of the value.
 -- Coil and strip widths above stay at (10,2) -- this is not a general
 -- relaxation, and the assertions on lot.width_mm hold it to that.
-select col_type_is('public', 'pipe_sku',     'wall_mm',      'numeric(10,3)', 'pipe_sku.wall_mm is numeric(10,3) -- approved exception, see 0022');
+select col_type_is('public', 'pipe_sku',     'wall_mm',      'numeric(10,3)', 'pipe_sku.wall_mm is numeric(10,3) -- approved exception, see 0026');
 
 select col_type_is('public', 'lot',      'length_m',     'numeric(10,3)', 'lot.length_m is numeric(10,3)');
 select col_type_is('public', 'pipe_sku', 'cut_length_m', 'numeric(10,3)', 'pipe_sku.cut_length_m is numeric(10,3)');

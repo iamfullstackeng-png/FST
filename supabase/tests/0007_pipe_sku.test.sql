@@ -222,7 +222,7 @@ select is(
   'every seeded gauge is SWG -- inferred from the stated range, pending client confirmation'
 );
 
--- The approved numeric(10,3) exception (0022). Asserted so a "tidy-up" back to
+-- The approved numeric(10,3) exception (0026). Asserted so a "tidy-up" back to
 -- the M01 convention fails here rather than silently truncating SWG again.
 select col_type_is('public', 'pipe_sku', 'wall_mm', 'numeric(10,3)',
   'pipe_sku.wall_mm is numeric(10,3) -- the approved exception for the one dimension that is multiplied');

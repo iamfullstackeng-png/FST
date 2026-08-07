@@ -1,4 +1,4 @@
--- 0022_wall_precision.sql  --  M06 review: wall thickness gains a third decimal
+-- 0026_wall_precision.sql  --  M06 review: wall thickness gains a third decimal
 --
 -- APPROVED DEVIATION from the M01 dimension convention.
 --
