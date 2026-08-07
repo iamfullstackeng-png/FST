@@ -4,6 +4,8 @@ import { fetchLots, fetchMachines, signIn } from './api'
 import { GenealogyTree } from './GenealogyTree'
 import { LotBrowser } from './LotBrowser'
 import { LotDetail } from './LotDetail'
+import { isEmptyArray, resolveQuery } from '@/shared/lib/query-state'
+
 import { EMPTY_FILTERS, type LotFilters, type LotRow, type Machine } from './types'
 
 /**
@@ -151,12 +153,20 @@ export function LotsPage() {
     }
   }, [authed, listKey, filters, machineIdsForStage])
 
-  const current = list.key === listKey ? list : EMPTY_LIST
-  const loading = authed && list.key !== listKey
+  // The error is read from `list` directly, NOT from a key-matched copy. Passing
+  // it through EMPTY_LIST on a stale key reset it to null, so a browser failing
+  // on every filter change rendered "No lots match these filters" -- a claim
+  // about the yard, produced by a failed request.
+  const listState = resolveQuery({
+    error: list.error ?? machinesError,
+    settled: list.key === listKey,
+    data: list.lots,
+    isEmpty: isEmptyArray,
+  })
 
   const selectedLot = useMemo(
-    () => current.lots.find((lot) => lot.id === selectedLotId) ?? null,
-    [current.lots, selectedLotId]
+    () => list.lots.find((lot) => lot.id === selectedLotId) ?? null,
+    [list.lots, selectedLotId]
   )
 
   const select = useCallback((lotId: string) => {
@@ -185,11 +195,9 @@ export function LotsPage() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="min-h-0 flex-1 border-b border-border lg:border-b-0 lg:border-e">
           <LotBrowser
-            lots={current.lots}
+            state={listState}
             machines={machines}
             filters={filters}
-            loading={loading}
-            error={current.error ?? machinesError}
             selectedLotId={selectedLotId}
             onFiltersChange={setFilters}
             onSelect={select}

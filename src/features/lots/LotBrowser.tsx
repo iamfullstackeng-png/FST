@@ -1,3 +1,5 @@
+import type { QueryState } from '@/shared/lib/query-state'
+
 import type { LotFilters, LotRow, Machine, ProcessType } from './types'
 import { PROCESS_ORDER } from './types'
 
@@ -38,24 +40,25 @@ const controlClass =
   'h-9 rounded-control border border-border bg-bg px-2 text-body text-ink outline-none focus:border-primary'
 
 export function LotBrowser({
-  lots,
+  state,
   machines,
   filters,
-  loading,
-  error,
   selectedLotId,
   onFiltersChange,
   onSelect,
 }: {
-  lots: LotRow[]
+  /**
+   * One value, so "failed" and "empty" cannot both be plausible at once. Two
+   * independent booleans is how a failing list came to render as an empty one.
+   */
+  state: QueryState<LotRow[]>
   machines: Machine[]
   filters: LotFilters
-  loading: boolean
-  error: string | null
   selectedLotId: string | null
   onFiltersChange: (next: LotFilters) => void
   onSelect: (lotId: string) => void
 }) {
+  const lots = state.kind === 'ready' ? state.data : []
   const set = <K extends keyof LotFilters>(key: K, value: LotFilters[K]) => {
     onFiltersChange({ ...filters, [key]: value })
   }
@@ -138,9 +141,15 @@ export function LotBrowser({
       </div>
 
       <div className="flex-1 overflow-auto">
-        {error !== null && <div className="p-3 text-danger">{error}</div>}
-        {error === null && loading && <div className="p-3 text-ink-3">Loading…</div>}
-        {error === null && !loading && lots.length === 0 && (
+        {state.kind === 'failed' && (
+          <div role="alert" className="p-3 text-danger">
+            {/* NOT "no lots match". The query did not answer, so nothing has
+                been established about what is standing in the yard. */}
+            Could not load lots — {state.message}
+          </div>
+        )}
+        {state.kind === 'loading' && <div className="p-3 text-ink-3">Loading…</div>}
+        {state.kind === 'empty' && (
           <div className="p-3 text-ink-3">No lots match these filters.</div>
         )}
 

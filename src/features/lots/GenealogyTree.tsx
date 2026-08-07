@@ -201,9 +201,95 @@ interface TreeState {
   ancestry: GenealogyRow[]
   rootLot: LotRow | null
   nodes: Map<string, TreeNode>
+  /**
+   * Non-null when the ancestry walk did not answer.
+   *
+   * Without it this screen rendered "no heat number on this chain" for a
+   * dropped connection -- a factual claim about physical steel, on the screen
+   * whose entire purpose is answering which heat a bundle came from. If a
+   * customer asks for traceability and that sentence appears, somebody believes
+   * it. The system must never state a negative fact it did not determine.
+   */
+  failed: string | null
 }
 
-const EMPTY_TREE: TreeState = { key: '', ancestry: [], rootLot: null, nodes: new Map() }
+const EMPTY_TREE: TreeState = {
+  key: '',
+  ancestry: [],
+  rootLot: null,
+  nodes: new Map(),
+  failed: null,
+}
+
+/**
+ * "Traces back to HEAT-2026-0847", or the honest alternatives.
+ *
+ * THE SYSTEM MUST NEVER STATE A NEGATIVE FACT IT DID NOT DETERMINE. This
+ * component is why that rule exists. It used to render "no heat number on this
+ * chain" whenever the ancestry walk threw -- a factual claim about physical
+ * steel, produced by a network error, on the one screen whose whole purpose is
+ * answering which heat a bundle came from. A customer asking for traceability
+ * would have been told, in the system's own voice, that there was none.
+ *
+ * Three outcomes, never two. Exported so the distinction is directly testable;
+ * see negative-claims.test.ts.
+ */
+export function TraceSummary({
+  failed,
+  heat,
+  ancestry,
+  onSelect,
+}: {
+  failed: string | null
+  heat: string | null
+  ancestry: GenealogyRow[]
+  onSelect: (lotId: string) => void
+}) {
+  return (
+    <div className="border-b border-border bg-surface px-3 py-2">
+      <div className="text-label uppercase tracking-[0.06em] text-ink-3">Traces back to</div>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        {failed !== null ? (
+          <span role="alert" className="text-danger">
+            could not trace this lot — {failed}
+          </span>
+        ) : heat === null ? (
+          <span className="text-ink-3">no heat number on this chain</span>
+        ) : (
+          <span className="text-h2 font-semibold text-ink" data-numeric>
+            {heat}
+          </span>
+        )}
+        {failed === null && (
+          <span className="text-caption text-ink-3">
+            {ancestry.length} generation{ancestry.length === 1 ? '' : 's'}
+          </span>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-caption text-ink-2">
+        {[...ancestry]
+          .sort((a, b) => b.depth - a.depth)
+          .map((row, index) => (
+            <span key={row.lot_id} className="flex items-center gap-1">
+              {index > 0 && <span className="text-ink-3">→</span>}
+              <button
+                type="button"
+                onClick={() => onSelect(row.lot_id)}
+                className="rounded-control px-1 py-0.5 hover:bg-bg"
+                data-numeric
+              >
+                {row.lot_code}
+              </button>
+              <span className="text-ink-3 tabular-nums" data-numeric>
+                {kg(row.weight_kg)}
+              </span>
+              {row.machine_code !== null && <span className="text-ink-3">@{row.machine_code}</span>}
+            </span>
+          ))}
+      </div>
+    </div>
+  )
+}
 
 export function GenealogyTree({
   rootLotId,
@@ -231,7 +317,7 @@ export function GenealogyTree({
           null
         )
         if (root === null) {
-          setTree({ key, ancestry, rootLot: null, nodes: new Map() })
+          setTree({ key, ancestry, rootLot: null, nodes: new Map(), failed: null })
           return
         }
         const asLot: LotRow = {
@@ -259,11 +345,17 @@ export function GenealogyTree({
               { lot: asLot, children: null, loading: false, expanded: false, error: null },
             ],
           ]),
+          failed: null,
         })
       })
       .catch((error: unknown) => {
-        console.error(error)
-        if (!cancelled) setTree({ ...EMPTY_TREE, key })
+        if (!cancelled) {
+          setTree({
+            ...EMPTY_TREE,
+            key,
+            failed: error instanceof Error ? error.message : 'the ancestry walk did not answer',
+          })
+        }
       })
     return () => {
       cancelled = true
@@ -360,49 +452,13 @@ export function GenealogyTree({
     )
   }
 
+  // Three outcomes, not two. A failed walk is not a lot without a heat number.
   const heat = ancestry.find((row) => row.heat_no !== null)?.heat_no ?? null
+  const failed = current.failed
 
   return (
     <div>
-      {/* Upward: the answer to "which heat is this?" in one line. */}
-      <div className="border-b border-border bg-surface px-3 py-2">
-        <div className="text-label uppercase tracking-[0.06em] text-ink-3">Traces back to</div>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
-          {heat === null ? (
-            <span className="text-ink-3">no heat number on this chain</span>
-          ) : (
-            <span className="text-h2 font-semibold text-ink" data-numeric>
-              {heat}
-            </span>
-          )}
-          <span className="text-caption text-ink-3">
-            {ancestry.length} generation{ancestry.length === 1 ? '' : 's'}
-          </span>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1 text-caption text-ink-2">
-          {[...ancestry]
-            .sort((a, b) => b.depth - a.depth)
-            .map((row, index) => (
-              <span key={row.lot_id} className="flex items-center gap-1">
-                {index > 0 && <span className="text-ink-3">→</span>}
-                <button
-                  type="button"
-                  onClick={() => onSelect(row.lot_id)}
-                  className="rounded-control px-1 py-0.5 hover:bg-bg"
-                  data-numeric
-                >
-                  {row.lot_code}
-                </button>
-                <span className="text-ink-3 tabular-nums" data-numeric>
-                  {kg(row.weight_kg)}
-                </span>
-                {row.machine_code !== null && (
-                  <span className="text-ink-3">@{row.machine_code}</span>
-                )}
-              </span>
-            ))}
-        </div>
-      </div>
+      <TraceSummary failed={failed} heat={heat} ancestry={ancestry} onSelect={onSelect} />
 
       {/* Downward: lazy. */}
       <div>

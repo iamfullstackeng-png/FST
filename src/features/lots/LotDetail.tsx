@@ -28,26 +28,56 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+/**
+ * One slot of a lot's history, and the only place the word "none" is allowed to
+ * appear on this screen.
+ *
+ * THE SYSTEM MUST NEVER STATE A NEGATIVE FACT IT DID NOT DETERMINE. "none"
+ * under Produced by is a claim that no job card ever produced this lot. It
+ * requires a query that succeeded and returned zero rows -- not a request that
+ * failed. Exported so the distinction is directly testable; see
+ * negative-claims.test.ts.
+ */
+export function HistorySlot({
+  title,
+  failed,
+  isEmpty,
+  children,
+}: {
+  title: string
+  failed: string | null
+  isEmpty: boolean
+  children?: React.ReactNode
+}) {
+  return (
+    <div>
+      <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
+      {failed !== null ? (
+        <div role="alert" className="px-3 pb-2 text-caption text-danger">
+          could not load — {failed}
+        </div>
+      ) : isEmpty ? (
+        <div className="px-3 pb-2 text-caption text-ink-3">none</div>
+      ) : (
+        children
+      )}
+    </div>
+  )
+}
+
 function CardList({
   title,
   links,
   machines,
+  failed,
 }: {
   title: string
   links: LotJobCardLink[]
   machines: Machine[]
+  failed: string | null
 }) {
-  if (links.length === 0) {
-    return (
-      <div>
-        <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
-        <div className="px-3 pb-2 text-caption text-ink-3">none</div>
-      </div>
-    )
-  }
   return (
-    <div>
-      <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
+    <HistorySlot title={title} failed={failed} isEmpty={links.length === 0}>
       {links.map((link, index) => {
         const machine = machines.find((m) => m.id === link.job_card?.machine_id)
         return (
@@ -70,7 +100,7 @@ function CardList({
           </div>
         )
       })}
-    </div>
+    </HistorySlot>
   )
 }
 
@@ -86,9 +116,23 @@ interface DetailState {
   consumedBy: LotJobCardLink[]
   producedBy: LotJobCardLink[]
   scrap: ScrapRow[]
+  /**
+   * Non-null when the history did not load.
+   *
+   * Without it, a dropped request rendered "none" under Produced by, Consumed
+   * by and Scrap attributed — three claims that this lot has no history, made
+   * on the strength of a network error.
+   */
+  failed: string | null
 }
 
-const EMPTY_DETAIL: DetailState = { key: '', consumedBy: [], producedBy: [], scrap: [] }
+const EMPTY_DETAIL: DetailState = {
+  key: '',
+  consumedBy: [],
+  producedBy: [],
+  scrap: [],
+  failed: null,
+}
 
 export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Machine[] }) {
   const [loaded, setLoaded] = useState<DetailState>(EMPTY_DETAIL)
@@ -105,18 +149,23 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
           .map((link) => link.job_card?.id)
           .filter((id): id is string => id !== undefined)
         const scrap = await fetchScrapForCards(cardIds)
-        if (!cancelled) setLoaded({ key: lotId, consumedBy, producedBy, scrap })
+        if (!cancelled) setLoaded({ key: lotId, consumedBy, producedBy, scrap, failed: null })
       })
       .catch((error: unknown) => {
-        console.error(error)
-        if (!cancelled) setLoaded({ ...EMPTY_DETAIL, key: lotId })
+        if (!cancelled) {
+          setLoaded({
+            ...EMPTY_DETAIL,
+            key: lotId,
+            failed: error instanceof Error ? error.message : 'the history did not load',
+          })
+        }
       })
     return () => {
       cancelled = true
     }
   }, [lotId])
 
-  const { consumedBy, producedBy, scrap } = loaded.key === lotId ? loaded : EMPTY_DETAIL
+  const { consumedBy, producedBy, scrap, failed } = loaded.key === lotId ? loaded : EMPTY_DETAIL
 
   if (lot === null) {
     return <div className="flex h-40 items-center justify-center text-ink-3">No lot selected.</div>
@@ -158,38 +207,31 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
       </Field>
       <Field label="Position">{lot.location ?? '—'}</Field>
 
-      <CardList title="Produced by" links={producedBy} machines={machines} />
-      <CardList title="Consumed by" links={consumedBy} machines={machines} />
+      <CardList title="Produced by" links={producedBy} machines={machines} failed={failed} />
+      <CardList title="Consumed by" links={consumedBy} machines={machines} failed={failed} />
 
-      <div>
-        <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">
-          Scrap attributed
-        </div>
-        {scrap.length === 0 ? (
-          <div className="px-3 pb-2 text-caption text-ink-3">none</div>
-        ) : (
-          scrap.map((row, index) => (
-            <div
-              key={`${row.scrap_reason?.code ?? 'x'}-${index}`}
-              className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
-            >
-              <span className="flex items-center gap-2 truncate">
-                <span className="text-ink">{row.scrap_reason?.label_en ?? 'unknown'}</span>
-                {/* DP-01 M12: derived scrap is computed, not typed. Reports must
-                    be able to tell them apart, so the screen does too. */}
-                {row.is_derived && (
-                  <span className="rounded-control bg-surface px-1.5 py-0.5 text-caption text-ink-3">
-                    derived
-                  </span>
-                )}
-              </span>
-              <span className="text-ink tabular-nums" data-numeric>
-                {kg(row.weight_kg)} kg
-              </span>
-            </div>
-          ))
-        )}
-      </div>
+      <HistorySlot title="Scrap attributed" failed={failed} isEmpty={scrap.length === 0}>
+        {scrap.map((row, index) => (
+          <div
+            key={`${row.scrap_reason?.code ?? 'x'}-${index}`}
+            className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <span className="text-ink">{row.scrap_reason?.label_en ?? 'unknown'}</span>
+              {/* DP-01 M12: derived scrap is computed, not typed. Reports must
+                  be able to tell them apart, so the screen does too. */}
+              {row.is_derived && (
+                <span className="rounded-control bg-surface px-1.5 py-0.5 text-caption text-ink-3">
+                  derived
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 tabular-nums text-ink" data-numeric>
+              {kg(row.weight_kg)} kg
+            </span>
+          </div>
+        ))}
+      </HistorySlot>
     </div>
   )
 }
