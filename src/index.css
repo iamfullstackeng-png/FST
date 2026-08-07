@@ -220,9 +220,34 @@ input[inputmode='decimal'] {
    there is no fifth colour to reach for, because none is defined. A future
    `bg-accent` renders as --surface whether the author intended §8 or not.
 
-   Where shadcn distinguishes shades §8 does not -- secondary, muted and accent
-   are three names for "a quiet surface" -- they collapse onto one token. That
-   collapse is the point, not a shortcut. */
+   ---------------------------------------------------------------------------
+   READ THIS BEFORE "FIXING" THE DUPLICATE VALUES BELOW
+   ---------------------------------------------------------------------------
+
+   You are about to notice that --color-secondary, --color-muted and
+   --color-accent all resolve to --color-surface, and that --color-destructive
+   is just --color-danger under another name. This looks like an unfinished
+   port. IT IS NOT. It is the SYSTEM_DESIGN §8 rule expressed in CSS:
+
+       "Only four semantic colours. Do not add a palette."
+
+   shadcn ships a palette with distinctions §8 deliberately does not make.
+   secondary, muted and accent are three names for "a quiet surface", and §8
+   has exactly one of those. Giving them separate values would reintroduce the
+   palette §8 rules out, one plausible-looking token at a time.
+
+   Colour carries STATUS here and nothing else (§8 principle 2). A green surface
+   means the entry is in tolerance; it never means "this is the primary
+   section". Any token that exists to create visual interest rather than to
+   report state is the wrong tool.
+
+   If a screen reads as mush -- and on a dense office table it might -- the
+   answer is BORDERS, SPACING and TYPE WEIGHT, never a fifth colour. §8 gives
+   you a 1px border, a seven-step spacing scale and three font weights for
+   exactly this. Reach for those.
+
+   Changing anything in this block is a design decision that needs SD-01
+   amended first. It is not an implementation detail. */
 
 @theme {
   --color-background: var(--color-bg);

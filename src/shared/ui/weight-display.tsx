@@ -10,6 +10,23 @@ import { cn } from '@/shared/lib/utils'
  * number as digits change, so a weight ticking up under the operator's eye
  * shifts sideways while they read it. `data-numeric` also isolates the run as
  * LTR, so a weight inside an Urdu sentence does not reorder.
+ *
+ * ---------------------------------------------------------------------------
+ * BINDING RULE — a missing weight renders as an em dash, NEVER as 0.
+ * ---------------------------------------------------------------------------
+ *
+ * `null` means "no reading yet". `0` means "weighed, and it was nothing".
+ * Those are different facts and an operator must never have to guess which one
+ * a screen is showing.
+ *
+ * This extends to M10: every derived field awaiting computation shows the dash
+ * too — output weight before derivation, loss before both weights are in, a
+ * strip weight before the width split runs. On a system whose entire purpose is
+ * that weights balance (SYSTEM_DESIGN §1), a null rendering as `0` would let an
+ * operator approve a card believing a weight was captured when nothing was.
+ *
+ * Do not add a `defaultValue` prop, and do not coalesce upstream. If a caller
+ * has a real zero it passes `0`, which renders as `0`.
  */
 export interface WeightDisplayProps {
   /** The value to show. `null` renders the placeholder, not a zero. */

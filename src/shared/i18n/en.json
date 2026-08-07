@@ -55,5 +55,18 @@
     "cameraUnavailable": "Camera unavailable — type the code below",
     "unknownLot": "That lot code was not found",
     "consumedLot": "That lot has already been used"
+  },
+  "operator": {
+    "weightOut": "Weight out",
+    "weightIn": "In",
+    "loss": "Loss",
+    "save": "SAVE",
+    "saved": "Saved",
+    "shift": "Shift",
+    "process": "Pickling",
+    "rustLight": "Light rust",
+    "rustModerate": "Moderate rust",
+    "rustHeavy": "Heavy rust",
+    "enterWeight": "Enter the weight"
   }
 }

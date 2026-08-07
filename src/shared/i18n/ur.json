@@ -55,5 +55,18 @@
     "cameraUnavailable": "کیمرہ دستیاب نہیں — نیچے کوڈ لکھیں",
     "unknownLot": "یہ لاٹ کوڈ نہیں ملا",
     "consumedLot": "یہ لاٹ پہلے استعمال ہو چکی ہے"
+  },
+  "operator": {
+    "weightOut": "وزن باہر",
+    "weightIn": "اندر",
+    "loss": "کمی",
+    "save": "محفوظ کریں",
+    "saved": "محفوظ ہو گیا",
+    "shift": "شفٹ",
+    "process": "پکلنگ",
+    "rustLight": "ہلکا زنگ",
+    "rustModerate": "درمیانہ زنگ",
+    "rustHeavy": "زیادہ زنگ",
+    "enterWeight": "وزن درج کریں"
   }
 }

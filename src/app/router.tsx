@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 
 import { DevComponents } from '@/app/dev-components'
+import { OperatorDemo } from '@/app/operator-demo'
 
 /**
  * Routing. SYSTEM_DESIGN §9 — `app/` owns routing, providers and layout shells.
@@ -12,6 +13,7 @@ import { DevComponents } from '@/app/dev-components'
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/dev/components" replace /> },
   { path: '/dev/components', element: <DevComponents /> },
+  { path: '/operator/demo', element: <OperatorDemo /> },
 ])
 
 export function AppRouter() {
