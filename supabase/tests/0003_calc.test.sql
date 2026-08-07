@@ -117,17 +117,17 @@ select ok(
 select is_empty(
   $$ select code
      from public.pipe_sku
-     where is_placeholder
+     where is_current
        and abs(strip_width_mm - calc.strip_width(shape, od_mm, side_a_mm, side_b_mm, wall_mm)) > 0.005 $$,
-  'every seeded pipe_sku.strip_width_mm matches calc.strip_width (to its stored 2dp)'
+  'every current pipe_sku.strip_width_mm matches calc.strip_width (to its stored 2dp)'
 );
 
 select is_empty(
   $$ select code
      from public.pipe_sku
-     where is_placeholder
+     where is_current
        and abs(kg_per_m - calc.kg_per_m(shape, od_mm, side_a_mm, side_b_mm, wall_mm)) > 0.00005 $$,
-  'every seeded pipe_sku.kg_per_m matches calc.kg_per_m (to its stored 4dp)'
+  'every current pipe_sku.kg_per_m matches calc.kg_per_m (to its stored 4dp)'
 );
 
 -- ===========================================================================

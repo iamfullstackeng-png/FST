@@ -33,7 +33,7 @@ select
   (select id from public.machine where code = 'SLT-01')          as slt_machine,
   (select id from public.machine where code = 'ROL-01')          as rol_machine,
   (select id from public.machine where code = 'MIL-01')          as mil_machine,
-  (select id from public.pipe_sku where code = 'RND-050-20')     as sku_id;
+  (select id from public.pipe_sku where code = 'RD-25.4-18G')    as sku_id;
 
 -- Named card ids. `order by created_at desc limit 1` would be non-deterministic
 -- here: every row in one transaction shares now(), so the ordering is arbitrary.
@@ -483,19 +483,21 @@ select lives_ok(
   '15a. pipe_mill derivation runs'
 );
 
--- 60 pieces x 6 m x 2.4068 kg/m = 866.448 kg.
+-- 60 pieces x 6.096 m x 0.7275 kg/m = 266.090 kg. The SKU changed at M06 when
+-- the placeholder range was replaced by the client's real one; the arithmetic
+-- is the same, the frozen kg_per_m is not.
 select is(
   (select weight_kg from public.production_output
    where bundle_lot_id = (select id from public.lot where lot_code = 'BDL-M03-0001')),
-  866.448::numeric(12,3),
-  '15. TEST 15 -- pipe_mill derives 866.448 kg from 60 pieces (never weighs a bundle)'
+  266.090::numeric(12,3),
+  '15. TEST 15 -- pipe_mill derives 266.090 kg from 60 pieces (never weighs a bundle)'
 );
 
 select is(
   (select se.weight_kg from public.scrap_entry se
    where se.job_card_id = (select id from cards where name = 'MILL') and se.is_derived),
-  133.552::numeric(12,3),
-  '15b. mill scrap is the residual, 133.552 kg'
+  733.910::numeric(12,3),
+  '15b. mill scrap is the residual, 733.910 kg'
 );
 
 -- ===========================================================================

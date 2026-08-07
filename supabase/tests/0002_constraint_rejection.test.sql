@@ -20,7 +20,7 @@ select
   (select id from public.machine where code = 'PKL-01')                     as machine_id,
   (select id from public.shift   where code = 'A')                          as shift_id,
   (select id from public.worker  where code = 'W-OPR-01')                   as worker_id,
-  (select id from public.pipe_sku where code = 'RND-050-20')                as sku_id,
+  (select id from public.pipe_sku where code = 'RD-25.4-18G')               as sku_id,
   (select id from public.scrap_reason where code = 'PKL-SCALE')             as scrap_reason_id;
 
 -- A valid coil receipt and root lot to hang the negative cases off.
@@ -269,7 +269,7 @@ select throws_ok(
 -- Only one current version per SKU code, so "the current SKU" is never ambiguous.
 select throws_ok(
   $$ insert into public.pipe_sku (plant_id, code, shape, od_mm, wall_mm, cut_length_m, version, is_current, strip_width_mm, kg_per_m)
-     select plant_id, 'RND-050-20', 'round', 50.80, 2.00, 6.000, 2, true, 153.31, 2.4068 from fx $$,
+     select plant_id, 'RD-25.4-18G', 'round', 25.40, 1.22, 6.096, 2, true, 75.96, 0.7275 from fx $$,
   '23505', null, 'a second is_current version of the same SKU code is rejected');
 
 -- ===========================================================================
