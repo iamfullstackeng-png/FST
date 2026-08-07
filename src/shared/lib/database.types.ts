@@ -1,0 +1,1333 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      audit_log: {
+        Row: {
+          actor_id: string | null
+          changed_at: string
+          device_id: string | null
+          field_name: string
+          id: number
+          new_value: string | null
+          old_value: string | null
+          operation: string
+          plant_id: string | null
+          record_id: string
+          table_name: string
+        }
+        Insert: {
+          actor_id?: string | null
+          changed_at?: string
+          device_id?: string | null
+          field_name: string
+          id?: never
+          new_value?: string | null
+          old_value?: string | null
+          operation: string
+          plant_id?: string | null
+          record_id: string
+          table_name: string
+        }
+        Update: {
+          actor_id?: string | null
+          changed_at?: string
+          device_id?: string | null
+          field_name?: string
+          id?: never
+          new_value?: string | null
+          old_value?: string | null
+          operation?: string
+          plant_id?: string | null
+          record_id?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      balance_setting: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edge_trim_mm: number
+          epsilon_kg: number
+          id: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"] | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edge_trim_mm?: number
+          epsilon_kg?: number
+          id?: string
+          plant_id: string
+          process_type?: Database["public"]["Enums"]["process_type"] | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edge_trim_mm?: number
+          epsilon_kg?: number
+          id?: string
+          plant_id?: string
+          process_type?: Database["public"]["Enums"]["process_type"] | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "balance_setting_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coil_receipt: {
+        Row: {
+          actual_kg: number
+          created_at: string
+          created_by: string | null
+          declared_kg: number
+          grade_id: string
+          heat_no: string
+          id: string
+          photo_path: string | null
+          plant_id: string
+          received_at: string
+          received_by: string | null
+          rust_condition: Database["public"]["Enums"]["rust_condition"]
+          supplier_id: string
+          thickness_mm: number
+          updated_at: string
+          variance_pct: number | null
+          vehicle_no: string | null
+          width_mm: number
+        }
+        Insert: {
+          actual_kg: number
+          created_at?: string
+          created_by?: string | null
+          declared_kg: number
+          grade_id: string
+          heat_no: string
+          id?: string
+          photo_path?: string | null
+          plant_id: string
+          received_at?: string
+          received_by?: string | null
+          rust_condition: Database["public"]["Enums"]["rust_condition"]
+          supplier_id: string
+          thickness_mm: number
+          updated_at?: string
+          variance_pct?: number | null
+          vehicle_no?: string | null
+          width_mm: number
+        }
+        Update: {
+          actual_kg?: number
+          created_at?: string
+          created_by?: string | null
+          declared_kg?: number
+          grade_id?: string
+          heat_no?: string
+          id?: string
+          photo_path?: string | null
+          plant_id?: string
+          received_at?: string
+          received_by?: string | null
+          rust_condition?: Database["public"]["Enums"]["rust_condition"]
+          supplier_id?: string
+          thickness_mm?: number
+          updated_at?: string
+          variance_pct?: number | null
+          vehicle_no?: string | null
+          width_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coil_receipt_grade_id_fkey"
+            columns: ["grade_id"]
+            isOneToOne: false
+            referencedRelation: "steel_grade"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coil_receipt_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coil_receipt_received_by_fkey"
+            columns: ["received_by"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coil_receipt_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "supplier"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_card: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          client_uuid: string
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          id: string
+          loss_kg: number
+          machine_id: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          rejection_note: string | null
+          shift_date: string
+          shift_id: string
+          started_at: string
+          status: Database["public"]["Enums"]["job_card_status"]
+          updated_at: string
+          work_order_id: string | null
+          worker_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_uuid?: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          loss_kg?: number
+          machine_id: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          rejection_note?: string | null
+          shift_date: string
+          shift_id: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["job_card_status"]
+          updated_at?: string
+          work_order_id?: string | null
+          worker_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_uuid?: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          loss_kg?: number
+          machine_id?: string
+          plant_id?: string
+          process_type?: Database["public"]["Enums"]["process_type"]
+          rejection_note?: string | null
+          shift_date?: string
+          shift_id?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["job_card_status"]
+          updated_at?: string
+          work_order_id?: string | null
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shift"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_input: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          job_card_id: string
+          lot_id: string
+          plant_id: string
+          updated_at: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id: string
+          lot_id: string
+          plant_id: string
+          updated_at?: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id?: string
+          lot_id?: string
+          plant_id?: string
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_input_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "job_card"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_input_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "lot"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_input_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_output: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          job_card_id: string
+          lot_id: string
+          plant_id: string
+          updated_at: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id: string
+          lot_id: string
+          plant_id: string
+          updated_at?: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id?: string
+          lot_id?: string
+          plant_id?: string
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "job_card"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_output_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "lot"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_output_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lot: {
+        Row: {
+          coil_receipt_id: string | null
+          cost_per_kg: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          length_m: number | null
+          location: string | null
+          lot_code: string
+          lot_type: Database["public"]["Enums"]["lot_type"]
+          parent_lot_id: string | null
+          piece_count: number | null
+          plant_id: string
+          qr_payload: string | null
+          sku_id: string | null
+          status: Database["public"]["Enums"]["lot_status"]
+          thickness_mm: number | null
+          updated_at: string
+          weight_kg: number
+          width_mm: number | null
+        }
+        Insert: {
+          coil_receipt_id?: string | null
+          cost_per_kg?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          length_m?: number | null
+          location?: string | null
+          lot_code: string
+          lot_type: Database["public"]["Enums"]["lot_type"]
+          parent_lot_id?: string | null
+          piece_count?: number | null
+          plant_id: string
+          qr_payload?: string | null
+          sku_id?: string | null
+          status?: Database["public"]["Enums"]["lot_status"]
+          thickness_mm?: number | null
+          updated_at?: string
+          weight_kg: number
+          width_mm?: number | null
+        }
+        Update: {
+          coil_receipt_id?: string | null
+          cost_per_kg?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          length_m?: number | null
+          location?: string | null
+          lot_code?: string
+          lot_type?: Database["public"]["Enums"]["lot_type"]
+          parent_lot_id?: string | null
+          piece_count?: number | null
+          plant_id?: string
+          qr_payload?: string | null
+          sku_id?: string | null
+          status?: Database["public"]["Enums"]["lot_status"]
+          thickness_mm?: number | null
+          updated_at?: string
+          weight_kg?: number
+          width_mm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_coil_receipt_id_fkey"
+            columns: ["coil_receipt_id"]
+            isOneToOne: false
+            referencedRelation: "coil_receipt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_parent_lot_id_fkey"
+            columns: ["parent_lot_id"]
+            isOneToOne: false
+            referencedRelation: "lot"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_sku_id_fkey"
+            columns: ["sku_id"]
+            isOneToOne: false
+            referencedRelation: "pipe_sku"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      machine: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          location: string | null
+          name_en: string
+          name_ur: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          location?: string | null
+          name_en: string
+          name_ur: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          location?: string | null
+          name_en?: string
+          name_ur?: string
+          plant_id?: string
+          process_type?: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "machine_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipe_sku: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          cut_length_m: number
+          id: string
+          is_active: boolean
+          is_current: boolean
+          is_placeholder: boolean
+          kg_per_m: number
+          od_mm: number | null
+          plant_id: string
+          shape: Database["public"]["Enums"]["pipe_shape"]
+          side_a_mm: number | null
+          side_b_mm: number | null
+          strip_width_mm: number
+          updated_at: string
+          version: number
+          wall_mm: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          cut_length_m: number
+          id?: string
+          is_active?: boolean
+          is_current?: boolean
+          is_placeholder?: boolean
+          kg_per_m: number
+          od_mm?: number | null
+          plant_id: string
+          shape: Database["public"]["Enums"]["pipe_shape"]
+          side_a_mm?: number | null
+          side_b_mm?: number | null
+          strip_width_mm: number
+          updated_at?: string
+          version?: number
+          wall_mm: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          cut_length_m?: number
+          id?: string
+          is_active?: boolean
+          is_current?: boolean
+          is_placeholder?: boolean
+          kg_per_m?: number
+          od_mm?: number | null
+          plant_id?: string
+          shape?: Database["public"]["Enums"]["pipe_shape"]
+          side_a_mm?: number | null
+          side_b_mm?: number | null
+          strip_width_mm?: number
+          updated_at?: string
+          version?: number
+          wall_mm?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipe_sku_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plant: {
+        Row: {
+          address: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      production_output: {
+        Row: {
+          bundle_lot_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          job_card_id: string
+          piece_count: number
+          plant_id: string
+          qc_status: Database["public"]["Enums"]["qc_status"]
+          sku_id: string
+          updated_at: string
+          weight_kg: number
+        }
+        Insert: {
+          bundle_lot_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id: string
+          piece_count: number
+          plant_id: string
+          qc_status?: Database["public"]["Enums"]["qc_status"]
+          sku_id: string
+          updated_at?: string
+          weight_kg: number
+        }
+        Update: {
+          bundle_lot_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id?: string
+          piece_count?: number
+          plant_id?: string
+          qc_status?: Database["public"]["Enums"]["qc_status"]
+          sku_id?: string
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_output_bundle_lot_id_fkey"
+            columns: ["bundle_lot_id"]
+            isOneToOne: true
+            referencedRelation: "lot"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "job_card"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_output_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_output_sku_id_fkey"
+            columns: ["sku_id"]
+            isOneToOne: false
+            referencedRelation: "pipe_sku"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quality_check: {
+        Row: {
+          check_type: string
+          created_at: string
+          created_by: string | null
+          id: string
+          job_card_id: string
+          measured_value: number
+          note: string | null
+          passed: boolean
+          plant_id: string
+          spec_value: number
+          tolerance_pct: number
+          updated_at: string
+        }
+        Insert: {
+          check_type: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id: string
+          measured_value: number
+          note?: string | null
+          passed: boolean
+          plant_id: string
+          spec_value: number
+          tolerance_pct: number
+          updated_at?: string
+        }
+        Update: {
+          check_type?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          job_card_id?: string
+          measured_value?: number
+          note?: string | null
+          passed?: boolean
+          plant_id?: string
+          spec_value?: number
+          tolerance_pct?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_check_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "job_card"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_check_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrap_entry: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_derived: boolean
+          job_card_id: string
+          note: string | null
+          photo_path: string | null
+          plant_id: string
+          scrap_reason_id: string
+          updated_at: string
+          weight_kg: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_derived?: boolean
+          job_card_id: string
+          note?: string | null
+          photo_path?: string | null
+          plant_id: string
+          scrap_reason_id: string
+          updated_at?: string
+          weight_kg: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_derived?: boolean
+          job_card_id?: string
+          note?: string | null
+          photo_path?: string | null
+          plant_id?: string
+          scrap_reason_id?: string
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrap_entry_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "job_card"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrap_entry_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrap_entry_scrap_reason_id_fkey"
+            columns: ["scrap_reason_id"]
+            isOneToOne: false
+            referencedRelation: "scrap_reason"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scrap_reason: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          is_derived_only: boolean
+          label_en: string
+          label_ur: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          is_derived_only?: boolean
+          label_en: string
+          label_ur: string
+          plant_id: string
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          is_derived_only?: boolean
+          label_en?: string
+          label_ur?: string
+          plant_id?: string
+          process_type?: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrap_reason_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          crosses_midnight: boolean | null
+          end_time: string
+          id: string
+          is_active: boolean
+          name_en: string
+          name_ur: string
+          plant_id: string
+          start_time: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          crosses_midnight?: boolean | null
+          end_time: string
+          id?: string
+          is_active?: boolean
+          name_en: string
+          name_ur: string
+          plant_id: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          crosses_midnight?: boolean | null
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_ur?: string
+          plant_id?: string
+          start_time?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      steel_grade: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          density_override: number | null
+          id: string
+          is_active: boolean
+          name: string
+          plant_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          density_override?: number | null
+          id?: string
+          is_active?: boolean
+          name: string
+          plant_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          density_override?: number | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          plant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "steel_grade_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          ntn: string | null
+          phone: string | null
+          plant_id: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          ntn?: string | null
+          phone?: string | null
+          plant_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          ntn?: string | null
+          phone?: string | null
+          plant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tolerance_rule: {
+        Row: {
+          action: Database["public"]["Enums"]["tolerance_action"]
+          condition_key: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          max_pct: number
+          min_pct: number
+          note: string | null
+          plant_id: string
+          priority: number
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at: string
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["tolerance_action"]
+          condition_key?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          max_pct: number
+          min_pct: number
+          note?: string | null
+          plant_id: string
+          priority?: number
+          process_type: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["tolerance_action"]
+          condition_key?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          max_pct?: number
+          min_pct?: number
+          note?: string | null
+          plant_id?: string
+          priority?: number
+          process_type?: Database["public"]["Enums"]["process_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tolerance_rule_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      worker: {
+        Row: {
+          auth_user_id: string | null
+          badge_code: string | null
+          code: string
+          created_at: string
+          created_by: string | null
+          full_name: string
+          id: string
+          is_active: boolean
+          machine_id: string | null
+          pin_hash: string | null
+          plant_id: string
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+        }
+        Insert: {
+          auth_user_id?: string | null
+          badge_code?: string | null
+          code: string
+          created_at?: string
+          created_by?: string | null
+          full_name: string
+          id?: string
+          is_active?: boolean
+          machine_id?: string | null
+          pin_hash?: string | null
+          plant_id: string
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+        }
+        Update: {
+          auth_user_id?: string | null
+          badge_code?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          machine_id?: string | null
+          pin_hash?: string | null
+          plant_id?: string
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      job_card_status: "draft" | "pending_approval" | "approved" | "rejected"
+      lot_status: "available" | "in_process" | "consumed" | "scrapped"
+      lot_type: "coil" | "strip" | "bundle"
+      pipe_shape: "round" | "square" | "rectangular"
+      process_type:
+        | "receipt"
+        | "hr_cutter"
+        | "pickling"
+        | "rolling"
+        | "slitting"
+        | "pipe_mill"
+      qc_status: "pending" | "pass" | "fail"
+      rust_condition: "light" | "moderate" | "heavy"
+      tolerance_action: "ok" | "reason_required" | "approval_required"
+      user_role: "owner" | "office" | "supervisor" | "operator"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      job_card_status: ["draft", "pending_approval", "approved", "rejected"],
+      lot_status: ["available", "in_process", "consumed", "scrapped"],
+      lot_type: ["coil", "strip", "bundle"],
+      pipe_shape: ["round", "square", "rectangular"],
+      process_type: [
+        "receipt",
+        "hr_cutter",
+        "pickling",
+        "rolling",
+        "slitting",
+        "pipe_mill",
+      ],
+      qc_status: ["pending", "pass", "fail"],
+      rust_condition: ["light", "moderate", "heavy"],
+      tolerance_action: ["ok", "reason_required", "approval_required"],
+      user_role: ["owner", "office", "supervisor", "operator"],
+    },
+  },
+} as const
+
