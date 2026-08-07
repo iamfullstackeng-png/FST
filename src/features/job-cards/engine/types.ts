@@ -116,24 +116,56 @@ export interface FieldSpec {
  * "Pickling did plain arithmetic" is exactly the local precedent that spreads.
  * It does not generalise. If a stage has a formula, declare `formula`.
  */
+/**
+ * NAMED, PER-FORMULA INPUTS -- not a positional string[].
+ *
+ * The earlier shape took `inputs: string[]` and checked only that each name
+ * existed. That left two failures a check cannot reach:
+ *
+ *   ARITY   millOutput with one of its three inputs passed validation.
+ *   ORDER   widthSplit with inputKg and inputWidthMm transposed returned a
+ *           plausible wrong number. calc.widthSplit runs at BOTH the HR cutter
+ *           and slitting, so a transposition there is wrong twice, silently,
+ *           and every card still balances.
+ *
+ * Naming each slot makes both impossible rather than validated: a missing key
+ * is a type error, and there is no order to get wrong. This is the file's own
+ * principle applied to itself -- everything that can be made structurally
+ * impossible is worth more than everything documented.
+ *
+ * `expectedUnits` below pins what each slot must be, so a millimetre cannot be
+ * passed where a kilogram belongs.
+ */
 export type DerivationKind =
   | { kind: 'residual'; of: BalanceSide }
   | {
       kind: 'formula'
-      formula: 'widthSplit' | 'millOutput' | 'coilLength' | 'stripWidth'
-      /**
-       * The fields this formula consumes, in order.
-       *
-       * Required, and validated to name declared fields. Without it a config
-       * could declare a piece count the operator types and a millOutput
-       * derivation, with NOTHING connecting them -- the count would be
-       * collected, ignored, and the output weight computed from whatever the
-       * engine happened to have. `inputs` is what makes a parameter provably
-       * wired to the derivation it feeds.
-       */
-      inputs: string[]
+      formula: 'widthSplit'
+      inputs: { inputKg: string; inputWidthMm: string; targetWidthMm: string }
     }
+  | {
+      kind: 'formula'
+      formula: 'millOutput'
+      inputs: { pieces: string; cutLengthM: string; kgPerM: string }
+    }
+  | {
+      kind: 'formula'
+      formula: 'coilLength'
+      inputs: { kg: string; thicknessMm: string; widthMm: string }
+    }
+  | { kind: 'formula'; formula: 'stripWidth'; inputs: { skuId: string } }
   | { kind: 'percentOf'; numerator: string; denominator: string }
+
+/**
+ * The unit each named formula slot must carry. Checked against the referenced
+ * field's declared unit, so a config cannot feed a width where a weight goes.
+ */
+export const FORMULA_INPUT_UNITS: Record<string, Record<string, FieldSpec['unit']>> = {
+  widthSplit: { inputKg: 'kg', inputWidthMm: 'mm', targetWidthMm: 'mm' },
+  millOutput: { pieces: 'pieces', cutLengthM: 'm', kgPerM: 'kg' },
+  coilLength: { kg: 'kg', thicknessMm: 'mm', widthMm: 'mm' },
+  stripWidth: { skuId: 'sku' },
+}
 
 export interface DerivedFieldSpec extends FieldSpec {
   derivation: DerivationKind
