@@ -31,7 +31,16 @@ import { describe, expect, it } from 'vitest'
 import { defineJobCardConfig } from './define-config'
 import type { JobCardConfig } from './types'
 
-/** Asserts the validator refuses this config, and returns its complaint. */
+/**
+ * Asserts the validator refuses this config, and returns its complaint.
+ *
+ * Callers must match the SPECIFIC guard they are probing, never merely that
+ * something threw. Two probes in the first version of this file passed while
+ * exercising nothing: O was rejected by the unit check before anything looked
+ * for a cycle, and B by the derive-a-side check before anything looked for an
+ * output. A loose pattern turns a probe into a test that the validator is
+ * unhappy, which it can be for any reason at all.
+ */
 function expectRejected(config: unknown): string {
   let message: string | null = null
   try {
@@ -75,23 +84,25 @@ describe('the balance rule cannot be declared away', () => {
         enteredFields: [INPUT, OUTPUT],
         derivedFields: [],
       })
-    ).toMatch(/derive/i)
+    ).toMatch(/no balance side is derived/)
   })
 
   it('B. rejects a config with no output side, entered or derived', () => {
     // Balances happily as input = scrap + loss, mints no output lot, and the
     // genealogy chain M08 exists to guarantee dead-ends there silently.
+    //
+    // Scrap is DERIVED here on purpose. The first version of this probe left
+    // derivedFields empty, so H fired first and the output guard was never
+    // reached -- the probe passed without exercising the thing it names. Same
+    // property as O. Satisfying H is what isolates B.
     expect(
       expectRejected({
         ...base,
         processType: 'pickling',
-        enteredFields: [
-          INPUT,
-          { key: 'note_kg', labelKey: 'x', side: 'scrap', unit: 'kg', precision: 3 },
-        ],
-        derivedFields: [],
+        enteredFields: [INPUT, { key: 'typed', labelKey: 'x', unit: 'kg', precision: 3 }],
+        derivedFields: [SCRAP_RESIDUAL],
       })
-    ).toMatch(/output/i)
+    ).toMatch(/no output side is declared/)
   })
 
   it('A. rejects the INPUT side derived as a residual', () => {
@@ -113,7 +124,7 @@ describe('the balance rule cannot be declared away', () => {
           },
         ],
       })
-    ).toMatch(/input/i)
+    ).toMatch(/derives the INPUT side as a residual/)
   })
 
   it('I. rejects two residuals — one equation cannot resolve two unknowns', () => {
@@ -141,7 +152,7 @@ describe('the balance rule cannot be declared away', () => {
           },
         ],
       })
-    ).toMatch(/residual/i)
+    ).toMatch(/2 residual derivations/)
   })
 })
 
@@ -163,7 +174,7 @@ describe('a value the operator types must be read by something', () => {
         ],
         derivedFields: [SCRAP_RESIDUAL],
       })
-    ).toMatch(/orphan|consumed|cardinality/i)
+    ).toMatch(/cardinalityCountField "orphan" is set but outputCardinality is "one"/)
   })
 })
 
@@ -185,7 +196,7 @@ describe('a derivation cannot reference what does not exist or itself', () => {
           },
         ],
       })
-    ).toMatch(/itself|circular|cycle|pct/i)
+    ).toMatch(/references ITSELF in slot "numerator"/)
   })
 
   it('E. rejects a quality check measuring a field that does not exist', () => {
@@ -199,7 +210,7 @@ describe('a derivation cannot reference what does not exist or itself', () => {
         derivedFields: [SCRAP_RESIDUAL],
         qualityChecks: [{ key: 'thickness', labelKey: 'x', specField: 'no_such_field' }],
       })
-    ).toMatch(/no_such_field|unknown/i)
+    ).toMatch(/measures against unknown field "no_such_field"/)
   })
 
   it('F. rejects a percentage taken across incompatible units', () => {
@@ -223,7 +234,7 @@ describe('a derivation cannot reference what does not exist or itself', () => {
           },
         ],
       })
-    ).toMatch(/unit|sku|kg/i)
+    ).toMatch(/A ratio between different units is not a percentage/)
   })
 })
 
