@@ -17,7 +17,14 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types typescript --local --schema public > src/shared/lib/database.types.ts",
+    "db:lint": "supabase db lint --level warning"
   },
   "dependencies": {
     "react": "19.2.8",
@@ -52,7 +59,7 @@
       "eslint --max-warnings=0",
       "prettier --write"
     ],
-    "*.{js,jsx,json,css,md,yml,yaml,sql}": [
+    "*.{js,jsx,json,css,md,yml,yaml}": [
       "prettier --write"
     ]
   }
