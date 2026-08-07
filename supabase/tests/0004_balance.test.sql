@@ -14,7 +14,7 @@
 -- weights, which is what a stale client sending its own arithmetic produces.
 
 begin;
-select plan(51);
+select plan(56);
 
 -- ===========================================================================
 -- Fixtures
@@ -296,6 +296,7 @@ select lives_ok(
      declare v_card uuid;
      begin
        v_card := pg_temp.make_pickling('EPS_OK', 1000.000, 500.000, 499.500);
+       perform fn.derive_outputs(v_card);
        delete from public.scrap_entry where job_card_id = v_card;
        -- 1000 vs 500 + 0 + 499.5 = 999.5 -> exactly 0.500 short
        perform fn.assert_balance(v_card, 499.500);
@@ -308,6 +309,7 @@ select throws_ok(
      declare v_card uuid;
      begin
        v_card := pg_temp.make_pickling('EPS_BAD', 1000.000, 500.000, 499.499);
+       perform fn.derive_outputs(v_card);
        delete from public.scrap_entry where job_card_id = v_card;
        -- 0.501 short -- one thousandth past epsilon
        perform fn.assert_balance(v_card, 499.499);
@@ -326,6 +328,7 @@ select throws_ok(
          (plant_id, process_type, machine_id, shift_id, worker_id, shift_date, loss_kg)
        values (f.plant_id, 'pickling', f.pkl_machine, f.shift_id, f.worker_id, current_date, 0)
        returning id into v_card;
+       perform fn.derive_outputs(v_card);
        perform fn.assert_balance(v_card, 0);
      end $inner$ $$,
   '23514', null,
@@ -338,6 +341,7 @@ select throws_ok(
      declare v_card uuid;
      begin
        v_card := pg_temp.make_pickling('NULLLOSS', 1000.000, 900.000, null);
+       perform fn.derive_outputs(v_card);
        perform fn.assert_balance(v_card, null);
      end $inner$ $$,
   '23514', null,
@@ -584,6 +588,65 @@ select is(
    where se.job_card_id = (select id from cards where name = 'STALE') and se.is_derived),
   2720.000::numeric(12,3),
   '17e. side trim is the residual against the LOT width, 2720 kg'
+);
+
+
+-- ===========================================================================
+-- 18. THE DERIVATION GUARD -- safety made explicit, not emergent
+-- ===========================================================================
+--
+-- From the M03 review: balance constrains loss_kg while derivation constrains
+-- the output weights, and only both together make a card trustworthy. That
+-- previously held because trg_job_card_status happened to call them in the
+-- right order -- which stops holding the moment a second call site appears.
+--
+-- fn.assert_balance now refuses to run unless fn.derive_outputs has stamped
+-- its transaction-local token for the same card.
+
+-- The cards are created OUTSIDE the failing blocks: an exception inside a DO
+-- block rolls back everything that block did, including the fixture.
+select lives_ok(
+  $$ select pg_temp.make_pickling('NODERIVE', 5000.000, 4900.000, 0.000) $$,
+  '18a. fixture: a card whose outputs have not been derived'
+);
+
+select throws_ok(
+  $$ do $inner$
+     begin
+       -- Deliberately NO fn.derive_outputs call.
+       perform fn.assert_balance((select id from cards where name = 'NODERIVE'), 0);
+     end $inner$ $$,
+  '55000', null,
+  '18. TEST 18 -- fn.assert_balance REFUSES a card whose outputs have not been derived'
+);
+
+-- And it is refused even though the numbers would have added up, which is the
+-- whole point: a clean sum over client-supplied weights proves nothing.
+select lives_ok(
+  $$ do $inner$
+     declare v_card uuid;
+     begin
+       select id into v_card from cards where name = 'NODERIVE';
+       perform fn.derive_outputs(v_card);
+       perform fn.assert_balance(v_card, 0);
+     end $inner$ $$,
+  '18b. the same card passes once fn.derive_outputs has run -- the guard is not simply refusing everything'
+);
+
+-- The token names one specific card, so deriving A does not license asserting B.
+select lives_ok(
+  $$ select pg_temp.make_pickling('OTHERCARD', 5000.000, 4900.000, 0.000) $$,
+  '18c0. fixture: a second card'
+);
+
+select throws_ok(
+  $$ do $inner$
+     begin
+       perform fn.derive_outputs((select id from cards where name = 'NODERIVE'));
+       perform fn.assert_balance((select id from cards where name = 'OTHERCARD'), 0);
+     end $inner$ $$,
+  '55000', null,
+  '18c. the token names ONE card -- deriving A does not license asserting B'
 );
 
 select * from finish();
