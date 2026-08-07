@@ -29,9 +29,24 @@
     "db:lint": "supabase db lint --level warning"
   },
   "dependencies": {
+    "@hookform/resolvers": "5.7.1",
+    "@supabase/supabase-js": "2.112.2",
+    "@tailwindcss/vite": "4.3.3",
+    "@tanstack/react-query": "5.101.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "i18next": "26.3.6",
+    "lucide-react": "1.30.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "zod": "4.4.3"
+    "react-hook-form": "7.84.0",
+    "react-i18next": "17.0.11",
+    "react-router-dom": "6.30.4",
+    "sonner": "2.0.7",
+    "tailwind-merge": "3.6.0",
+    "tailwindcss": "4.3.3",
+    "zod": "4.4.3",
+    "zustand": "5.0.14"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
