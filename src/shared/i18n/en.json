@@ -67,6 +67,8 @@
     "rustLight": "Light rust",
     "rustModerate": "Moderate rust",
     "rustHeavy": "Heavy rust",
-    "enterWeight": "Enter the weight"
+    "enterWeight": "Enter the weight",
+    "unsupportedTitle": "This screen is too small",
+    "unsupportedBody": "The operator screen needs a taller display. Use a tablet that meets the minimum height below, or rotate this device to portrait."
   }
 }
