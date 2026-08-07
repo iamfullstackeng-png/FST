@@ -21,6 +21,9 @@ export default tseslint.config(
       js.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,
       ...tseslint.configs.stylisticTypeChecked,
+      // v7 ships both shapes; `configs.flat.*` is the flat-config one and
+      // registers its own plugin. The top-level key is still eslintrc.
+      reactHooks.configs.flat['recommended-latest'],
     ],
     languageOptions: {
       ecmaVersion: 2022,
@@ -31,11 +34,9 @@ export default tseslint.config(
       },
     },
     plugins: {
-      'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
       // "TypeScript strict. No any. Use unknown and narrow." — no escape hatch,

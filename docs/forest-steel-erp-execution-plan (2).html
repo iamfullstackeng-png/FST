@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forest Steel ERP — Execution Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAFAF8;
+  --card:#FFFFFF;
+  --ink:#1A1D21;
+  --ink2:#5A6068;
+  --ink3:#8A9098;
+  --rule:#DEDFDA;
+  --rule2:#EDEEE9;
+  --teal:#0F5F52;
+  --teal-bg:#E8F1EE;
+  --rust:#B4451F;
+  --rust-bg:#FBEDE6;
+  --amber:#8A6212;
+  --amber-bg:#FBF2DF;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --disp:'Archivo',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+
+/* ---------- shell ---------- */
+.shell{display:flex;align-items:flex-start;max-width:1280px;margin:0 auto}
+.nav{width:246px;flex:0 0 246px;position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 18px 40px;border-right:1px solid var(--rule)}
+.main{flex:1;min-width:0;padding:0 40px 120px;max-width:880px}
+
+.nav-brand{font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.09em;text-transform:uppercase;line-height:1.3;margin-bottom:4px}
+.nav-sub{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.04em;margin-bottom:22px}
+.nav a{display:block;text-decoration:none;color:var(--ink2);font-size:13px;padding:5px 8px;border-radius:3px;border-left:2px solid transparent;line-height:1.4}
+.nav a:hover{background:var(--rule2);color:var(--ink)}
+.nav a.on{color:var(--teal);border-left-color:var(--teal);background:var(--teal-bg);font-weight:500}
+.nav a code{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-right:7px}
+.nav a.on code{color:var(--teal)}
+.nav-group{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:20px 0 7px 8px}
+
+/* ---------- title block ---------- */
+.titleblock{border:1px solid var(--ink);margin:34px 0 46px;background:var(--card)}
+.tb-top{padding:26px 26px 20px;border-bottom:1px solid var(--ink)}
+.tb-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rust);margin-bottom:12px}
+.tb-title{font-family:var(--disp);font-weight:700;font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+.tb-desc{color:var(--ink2);font-size:15px;margin:0;max-width:56ch}
+.tb-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.tb-cell{padding:13px 16px;border-right:1px solid var(--rule)}
+.tb-cell:last-child{border-right:none}
+.tb-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.tb-v{font-size:13px;font-weight:500}
+
+/* ---------- sections ---------- */
+section{padding-top:30px;margin-bottom:20px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:8px}
+.sec-ref{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--rust);flex:0 0 auto}
+.sec-title{font-family:var(--disp);font-weight:700;font-size:23px;letter-spacing:-.01em;margin:0;line-height:1.2}
+.sec-meta{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:auto;flex:0 0 auto;white-space:nowrap}
+.sec-intro{color:var(--ink2);margin:14px 0 24px;max-width:64ch}
+
+h3{font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.01em;margin:30px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
+h4{font-family:var(--sans);font-weight:600;font-size:14px;margin:20px 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+
+/* ---------- item rows (the spec-sheet gutter) ---------- */
+.items{border-top:1px solid var(--rule)}
+.item{display:flex;gap:0;border-bottom:1px solid var(--rule2);padding:11px 0;align-items:flex-start}
+.item:last-child{border-bottom:1px solid var(--rule)}
+.item-ref{flex:0 0 82px;font-family:var(--mono);font-size:11px;color:var(--ink3);padding-top:3px;letter-spacing:.02em}
+.item-box{flex:0 0 26px;padding-top:2px}
+.cb{width:14px;height:14px;border:1.5px solid var(--ink3);border-radius:2px;display:inline-block;cursor:pointer;position:relative;background:var(--card);vertical-align:middle}
+.cb:hover{border-color:var(--teal)}
+.cb.done{background:var(--teal);border-color:var(--teal)}
+.cb.done::after{content:"";position:absolute;left:3.5px;top:.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(43deg)}
+.item-body{flex:1;min-width:0}
+.item-t{font-weight:600;font-size:14px;line-height:1.45}
+.item-d{color:var(--ink2);font-size:13.5px;line-height:1.55;margin-top:2px}
+.item.done .item-t,.item.done .item-d{color:var(--ink3)}
+.item.done .item-t{text-decoration:line-through}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:13.5px}
+th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);font-weight:500;padding:0 12px 7px 0;border-bottom:1.5px solid var(--ink)}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:1px solid var(--rule)}
+td:last-child,th:last-child{padding-right:0}
+
+/* ---------- callouts ---------- */
+.note{border-left:3px solid var(--teal);background:var(--teal-bg);padding:13px 16px;margin:18px 0;font-size:13.5px;border-radius:0}
+.warn{border-left:3px solid var(--rust);background:var(--rust-bg);padding:13px 16px;margin:18px 0;font-size:13.5px;border-radius:0}
+.note-k,.warn-k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:5px;font-weight:500}
+.note-k{color:var(--teal)}
+.warn-k{color:var(--rust)}
+.note p,.warn p{margin:0;max-width:none}
+.note p+p,.warn p+p{margin-top:8px}
+
+/* ---------- misc ---------- */
+.formula{font-family:var(--mono);font-size:12.5px;background:var(--card);border:1px solid var(--rule);padding:11px 14px;margin:10px 0;overflow-x:auto;line-height:1.85}
+code{font-family:var(--mono);font-size:.89em;background:var(--rule2);padding:1px 5px;border-radius:2px}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:2px;font-weight:500;vertical-align:1px}
+.p-must{background:var(--rust-bg);color:var(--rust)}
+.p-core{background:var(--teal-bg);color:var(--teal)}
+.p-later{background:var(--rule2);color:var(--ink2)}
+.p-risk{background:var(--amber-bg);color:var(--amber)}
+.prog{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+ul.tight{margin:8px 0 14px;padding-left:19px}
+ul.tight li{margin-bottom:5px;line-height:1.55;max-width:64ch}
+/* routing panel */
+.routing{border:1px solid var(--ink);background:var(--card);padding:18px 20px;margin:22px 0 8px}
+.routing-k{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--rust);margin-bottom:14px}
+.routing-flow{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.rt{display:inline-flex;flex-direction:column;border:1px solid var(--rule);border-left:2px solid var(--teal);padding:6px 10px;min-width:0}
+.rt b{font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap}
+.rt i{font-family:var(--mono);font-style:normal;font-size:9.5px;color:var(--ink3);letter-spacing:.02em;white-space:nowrap;margin-top:1px}
+.rt-a{color:var(--ink3);font-size:13px}
+/* closed questions */
+.item.closed .item-t{color:var(--ink2)}
+.ans{margin-top:5px;padding:7px 11px;background:var(--teal-bg);border-left:2px solid var(--teal);font-size:13px;line-height:1.5;color:var(--ink)}
+.ans b{font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--teal);font-weight:500;display:block;margin-bottom:2px}
+.foot{margin-top:60px;padding-top:18px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:11px;color:var(--ink3);line-height:1.8}
+
+/* ---------- responsive ---------- */
+.navtoggle{display:none}
+@media(max-width:1000px){
+  .shell{display:block}
+  .nav{position:sticky;top:0;width:auto;height:auto;max-height:none;border-right:none;border-bottom:1px solid var(--rule);background:var(--paper);z-index:20;padding:12px 20px}
+  .nav-list{display:none}
+  .nav-list.open{display:block;max-height:60vh;overflow-y:auto;padding-top:10px}
+  .nav-sub{margin-bottom:0}
+  .navtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+  .main{padding:0 20px 80px;max-width:none}
+  .tb-grid{grid-template-columns:repeat(2,1fr)}
+  .tb-cell{border-bottom:1px solid var(--rule)}
+  .tb-cell:nth-child(2n){border-right:none}
+  .tb-title{font-size:27px}
+}
+@media(max-width:560px){
+  body{font-size:14.5px}
+  .item{flex-wrap:wrap}
+  .item-ref{flex:0 0 100%;padding-top:0;margin-bottom:3px}
+  .tb-grid{grid-template-columns:1fr}
+  .tb-cell{border-right:none}
+  table{font-size:12.5px}
+  td,th{padding-right:8px}
+  .routing-flow{flex-direction:column;align-items:stretch;gap:2px}
+  .rt{width:100%}
+  .rt-a{transform:rotate(90deg);align-self:center;font-size:11px}
+}
+
+/* ---------- print ---------- */
+@media print{
+  .nav,.navtoggle,.prog{display:none!important}
+  body{background:#fff;font-size:10.2pt;line-height:1.45}
+  .shell,.main{display:block;max-width:none;padding:0;margin:0}
+  section{page-break-inside:auto;padding-top:14px}
+  .sec-head{page-break-after:avoid}
+  h3,h4{page-break-after:avoid}
+  .item,tr,.note,.warn,.formula{page-break-inside:avoid}
+  .pagebreak{page-break-before:always}
+  .titleblock{margin:0 0 22px}
+  a{color:var(--ink);text-decoration:none}
+  .note,.warn{background:#fff}
+  @page{margin:16mm 14mm}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<nav class="nav">
+  <button class="navtoggle" onclick="document.getElementById('nl').classList.toggle('open')">
+    <span>
+      <span class="nav-brand">Forest Steel ERP</span><br>
+      <span class="nav-sub">Execution plan · v1.0</span>
+    </span>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--ink3)">MENU</span>
+  </button>
+  <div style="display:none" class="deskbrand">
+    <div class="nav-brand">Forest Steel ERP</div>
+    <div class="nav-sub">Execution plan · v1.0</div>
+  </div>
+  <div class="nav-list" id="nl">
+    <div class="nav-group">Before build</div>
+    <a href="#s0"><code>00</code>Open questions</a>
+    <a href="#p0"><code>P0</code>Discovery</a>
+    <div class="nav-group">Foundations</div>
+    <a href="#arch"><code>AR</code>Architecture</a>
+    <a href="#data"><code>DM</code>Data model</a>
+    <a href="#screens"><code>UX</code>Screens by role</a>
+    <div class="nav-group">Build phases</div>
+    <a href="#p1"><code>P1</code>Core &amp; demo</a>
+    <a href="#p2"><code>P2</code>Inventory &amp; QC</a>
+    <a href="#p3"><code>P3</code>Commercial</a>
+    <a href="#p4"><code>P4</code>Scale</a>
+    <div class="nav-group">Delivery</div>
+    <a href="#demo"><code>DE</code>Demo script</a>
+    <a href="#roll"><code>RO</code>Rollout</a>
+    <a href="#risk"><code>RK</code>Risk register</a>
+    <a href="#comm"><code>CM</code>Commercials</a>
+    <a href="#apx"><code>AP</code>Appendix</a>
+  </div>
+</nav>
+
+<main class="main">
+
+<div class="titleblock">
+  <div class="tb-top">
+    <div class="tb-eyebrow">Execution plan · Controlled document</div>
+    <h1 class="tb-title">Forest Steel Factory ERP</h1>
+    <p class="tb-desc">Coil-to-pipe production traceability, yield and wastage control for an ERW pipe mill. Progressive web app, four build phases.</p>
+  </div>
+  <div class="tb-grid">
+    <div class="tb-cell"><div class="tb-k">Client</div><div class="tb-v">Forest Steel Factory</div></div>
+    <div class="tb-cell"><div class="tb-k">Site</div><div class="tb-v">Faisalabad, Punjab</div></div>
+    <div class="tb-cell"><div class="tb-k">Doc ref</div><div class="tb-v">FSF-ERP-EP-01</div></div>
+    <div class="tb-cell"><div class="tb-k">Revision</div><div class="tb-v">v1.1 — 07 Aug 2026</div></div>
+    <div class="tb-cell"><div class="tb-k">Platform</div><div class="tb-v">Responsive PWA</div></div>
+    <div class="tb-cell"><div class="tb-k">Devices</div><div class="tb-v">Laptop · tablet · phone</div></div>
+    <div class="tb-cell"><div class="tb-k">Phase 1 target</div><div class="tb-v">8 weeks to demo</div></div>
+    <div class="tb-cell"><div class="tb-k">Status</div><div class="tb-v">Routing confirmed · schema ready</div></div>
+  </div>
+</div>
+
+<div class="note">
+  <span class="note-k">How to use this document</span>
+  <p>Every line item has a permanent reference code. Use it in stand-ups, invoices and change requests — "P1-14 is blocked" is unambiguous, "the scrap thing" is not. Tick boxes to track progress in the browser; ticks are for the current session only and are not saved, so print or export to PDF for a permanent record.</p>
+  <p>Codes never get reused. If an item is dropped, mark it dropped — do not renumber. New items get the next free number in their block, so codes are identifiers, not sort order.</p>
+</div>
+
+<div class="routing">
+  <div class="routing-k">Confirmed process route — verified on site, v1.1</div>
+  <div class="routing-flow">
+    <span class="rt"><b>Receipt</b><i>weigh</i></span><span class="rt-a">→</span>
+    <span class="rt"><b>HR cutter</b><i>width ↓ · derived</i></span><span class="rt-a">→</span>
+    <span class="rt"><b>Pickling</b><i>weigh out</i></span><span class="rt-a">→</span>
+    <span class="rt"><b>Rolling</b><i>thickness · weigh crop</i></span><span class="rt-a">→</span>
+    <span class="rt"><b>Slitting</b><i>strip width · derived</i></span><span class="rt-a">→</span>
+    <span class="rt"><b>Pipe mill</b><i>count pieces</i></span>
+  </div>
+  <p style="margin:12px 0 0;font-size:13px;color:var(--ink2);max-width:none">Width changes twice — at the HR cutter and at slitting. Pickling changes weight only, never dimensions. <strong>Three weighing points in the whole plant:</strong> receipt, pickling exit, rolling crop. Everything else is derived.</p>
+</div>
+
+<!-- ===================== 00 OPEN QUESTIONS ===================== -->
+<section id="s0">
+  <div class="sec-head">
+    <span class="sec-ref">00</span>
+    <h2 class="sec-title">Questions — 5 closed, 8 open</h2>
+    <span class="sec-meta prog" data-prog="Q">0 / 8</span>
+  </div>
+  <p class="sec-intro">Each of these can force a rebuild if answered wrong after the build starts. Six are now closed and their answers are recorded below — answers stay in the document permanently so nobody has to re-ask. One blocker remains before the SKU master can be built.</p>
+
+  <h3>Closed <span class="pill p-core">Answered on site</span></h3>
+  <div class="items">
+    <div class="item closed"><div class="item-ref">Q-01</div><div class="item-box"><span class="cb done"></span></div><div class="item-body"><div class="item-t">True process order</div><div class="ans"><b>Answer</b>Receipt → HR cutter → pickling → rolling (thickness) → slitting → pipe mill. Pickling sits before rolling, which is metallurgically correct. Routing is fixed, not per-order.</div></div></div>
+    <div class="item closed"><div class="item-ref">Q-02</div><div class="item-box"><span class="cb done"></span></div><div class="item-body"><div class="item-t">What does the HR cutter do?</div><div class="ans"><b>Answer</b>It cuts <strong>width</strong> — incoming coils are too wide to handle, so they are narrowed. Output is still a coil. Weight is therefore derived by width ratio; no scale needed. Scrap is side trim, calculated as the remainder.</div></div></div>
+    <div class="item closed"><div class="item-ref">Q-04</div><div class="item-box"><span class="cb done"></span></div><div class="item-body"><div class="item-t">Does the pickling line trim edges?</div><div class="ans"><b>Answer</b>No. No waste comes off pickling at all. Width carries through unchanged — pickling affects weight only. The entire weight difference is scale loss dissolved in the acid, which is exactly why weighing at this point matters.</div></div></div>
+    <div class="item closed"><div class="item-ref">Q-05</div><div class="item-box"><span class="cb done"></span></div><div class="item-body"><div class="item-t">Batch or continuous pickling line?</div><div class="ans"><b>Answer</b>Batch — implied by Q-04, since continuous push-pull lines almost always trim. Weight-out is cleanly separable per coil; no campaign reconciliation needed.</div></div></div>
+    <div class="item closed"><div class="item-ref">Q-09</div><div class="item-box"><span class="cb done"></span></div><div class="item-body"><div class="item-t">Who actually types the numbers?</div><div class="ans"><b>Answer</b>Supervisor today. Target state is each machine operator entering on a mobile device. Handled as a <strong>staged transition</strong> during rollout (RO-08, RO-09), not a day-one switch — see RK-01.</div></div></div>
+  </div>
+
+  <h3>Open — blocking</h3>
+  <div class="items" data-group="Q">
+    <div class="item"><div class="item-ref">Q-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Complete pipe SKU list <span class="pill p-must">Requested via WhatsApp</span></div><div class="item-d">Shape, size, wall thickness and standard cut length for every pipe produced. Drives the strip-width and kg/m master table (P1-05). Expect sizes in inches and thickness in gauge — confirm which gauge table they use rather than assuming. If a price list exists in Excel or PDF, take that instead; it usually carries weight per piece too, giving a free cross-check against the kg/m formula.</div></div></div>
+  </div>
+
+  <h3>Open — parked by client</h3>
+  <div class="items" data-group="Q">
+    <div class="item"><div class="item-ref">Q-11</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Signal survey at all six machines <span class="pill p-later">Parked</span></div><div class="item-d">Does not affect the data model, so it no longer blocks schema work. It does affect the quote — if machines are dead, a WiFi mesh goes in the budget and the client should hear that before signing. Collect it on the same visit as P0-02 and P0-03.</div></div></div>
+    <div class="item"><div class="item-ref">Q-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Does every coil go through rolling?</div><div class="item-d">If only some grades are cold-reduced, routing must be selectable per work order rather than fixed.</div></div></div>
+    <div class="item"><div class="item-ref">Q-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Is the coil oiled after pickling?</div><div class="item-d">Oil adds weight and will make scale loss read artificially low. Needs a standard allowance if so.</div></div></div>
+    <div class="item"><div class="item-ref">Q-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Which scales exist, where, and what accuracy?</div><div class="item-d">Only two locations now need confirming — coil receipt and pickling exit — plus a platform scale for rolling crop. Record the least count on each.</div></div></div>
+    <div class="item"><div class="item-ref">Q-10</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Make to order or make to stock, and coils per day</div><div class="item-d">Determines whether Phase 2 needs a planning engine or just a stock ledger. Volume sets performance targets.</div></div></div>
+    <div class="item"><div class="item-ref">Q-12</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Existing software the ERP must coexist with</div><div class="item-d">Accounting package, Excel registers, any tax filing tool. Defines Phase 3 export requirements.</div></div></div>
+    <div class="item"><div class="item-ref">Q-13</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Do operators rotate between machines? <span class="pill p-later">New in v1.1</span></div><div class="item-d">Raised by the Q-09 answer. If the same man runs pickling every day, person-based scorecards and coaching work. If they rotate each shift, reporting must be machine-based instead. Affects P4-04 and P4-07.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== P0 DISCOVERY ===================== -->
+<section id="p0">
+  <div class="sec-head">
+    <span class="sec-ref">P0</span>
+    <h2 class="sec-title">Phase 0 — Discovery</h2>
+    <span class="sec-meta prog" data-prog="P0">0 / 8</span>
+  </div>
+  <p class="sec-intro">One week. Billed separately from the build. Output is a signed requirements note that freezes the Phase 1 scope.</p>
+
+  <div class="items" data-group="P0">
+    <div class="item"><div class="item-ref">P0-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Full plant walk with checklist</div><div class="item-d">Close all twelve open questions above. Photograph each machine, each scale, and the current paper registers.</div></div></div>
+    <div class="item"><div class="item-ref">P0-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Collect sample documents</div><div class="item-d">Current GRN, job card, scrap register, delivery challan, invoice. The ERP should print things they already recognise.</div></div></div>
+    <div class="item"><div class="item-ref">P0-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Capture three to four real historical coils end to end</div><div class="item-d">Actual weights at every stage, actual pipe counts. This becomes the seed dataset used to validate the model in P1-31.</div></div></div>
+    <div class="item"><div class="item-ref">P0-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Stakeholder map and sponsorship</div><div class="item-d">Name the owner-level sponsor in writing. This system makes wastage visible; without visible backing from the top it will be quietly starved of data.</div></div></div>
+    <div class="item"><div class="item-ref">P0-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Network and power survey</div><div class="item-d">Signal at each machine, generator changeover time, whether the office has a fixed line. Confirms cloud hosting is viable.</div></div></div>
+    <div class="item"><div class="item-ref">P0-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Agree device plan and who buys</div><div class="item-d">Wall-mounted tablets per line, spares, mounts, screen protectors, charging. Client purchases; you specify.</div></div></div>
+    <div class="item"><div class="item-ref">P0-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Draft scrap reason-code list with the supervisor</div><div class="item-d">Codes must use their words, not textbook terms. Ten to fifteen codes maximum across all processes.</div></div></div>
+    <div class="item"><div class="item-ref">P0-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Sign-off note freezing Phase 1 scope</div><div class="item-d">One page, signed. Everything not on it is Phase 2. This is your only defence against scope creep.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== ARCHITECTURE ===================== -->
+<section id="arch" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">AR</span>
+    <h2 class="sec-title">Architecture decisions</h2>
+    <span class="sec-meta">Fixed at start</span>
+  </div>
+  <p class="sec-intro">These are load-bearing. Each one is cheap now and close to a rewrite later. Decide them before Phase 1 week 1, not during.</p>
+
+  <table>
+    <tr><th style="width:66px">Ref</th><th>Decision</th><th>Choice and reason</th></tr>
+    <tr><td><code>AR-01</code></td><td>Delivery format</td><td>Responsive PWA, installable to home screen. One codebase for laptop, tablet and phone. No app store, instant updates.</td></tr>
+    <tr><td><code>AR-02</code></td><td>Hosting</td><td>Cloud. Generators remove the outage argument for an on-site server. Owner gets dashboards anywhere; backups are automatic; no dusty box to maintain.</td></tr>
+    <tr><td><code>AR-03</code></td><td>Offline behaviour</td><td>Job card entries queue locally and sync on reconnect. Operator saves, sees confirmation, never knows the network was down. <strong>Built in from week 1</strong> — retrofitting is a rewrite.</td></tr>
+    <tr><td><code>AR-04</code></td><td>Cached master data</td><td>SKUs, machines, reason codes, tolerance config cached on device so screens open instantly on weak signal.</td></tr>
+    <tr><td><code>AR-05</code></td><td>Sync visibility</td><td>Per-device sync status visible to supervisors. Flags any device offline beyond a threshold.</td></tr>
+    <tr><td><code>AR-06</code></td><td>Language</td><td>Bilingual from day one. English for office and reports, Urdu for all shop-floor screens. Not a Phase 4 feature.</td></tr>
+    <tr><td><code>AR-07</code></td><td>Mass balance enforcement</td><td>Database-level constraint, not application logic. <code>input = output + scrap + loss</code> must hold before a job card can close.</td></tr>
+    <tr><td><code>AR-08</code></td><td>Lot genealogy</td><td><code>parent_lot_id</code> self-reference present in Phase 1 even though it is not surfaced until Phase 3. Retrofitting genealogy onto flat lot tables is a rewrite.</td></tr>
+    <tr><td><code>AR-09</code></td><td>Audit</td><td>Append-only log on every weight field. Who, when, old value, new value. No hard deletes anywhere in the system.</td></tr>
+    <tr><td><code>AR-10</code></td><td>Identity</td><td>Role-based: owner, office, supervisor, operator. Operator login by PIN or badge scan, not password — they will share passwords otherwise.</td></tr>
+    <tr><td><code>AR-11</code></td><td>Units</td><td>Store everything in kilograms and millimetres. Display conversions only. Never store a derived value that can be recomputed, except SKU strip width and kg/m which are frozen at SKU creation.</td></tr>
+    <tr><td><code>AR-12</code></td><td>Time</td><td>Job cards belong to a shift, not a calendar day. Night shift crossing midnight must not split across two reporting days.</td></tr>
+  </table>
+
+  <div class="warn">
+    <span class="warn-k">Common failure</span>
+    <p>Generators solve power. They do not solve signal inside a steel shed — metal roof, metal walls, electrical noise from the mill. Expect dead spots regardless of how good the office connection is. AR-03 is not optional.</p>
+  </div>
+</section>
+
+<!-- ===================== DATA MODEL ===================== -->
+<section id="data">
+  <div class="sec-head">
+    <span class="sec-ref">DM</span>
+    <h2 class="sec-title">Core data model</h2>
+    <span class="sec-meta">Phase 1</span>
+  </div>
+  <p class="sec-intro">Everything else in the system is CRUD. These eight tables carry the logic and must be right before anything is built on top.</p>
+
+  <table>
+    <tr><th style="width:66px">Ref</th><th style="width:150px">Table</th><th>Purpose and key fields</th></tr>
+    <tr><td><code>DM-01</code></td><td><code>coil_receipt</code></td><td>GRN. Supplier, heat number, grade, thickness, width, declared weight, actual weight, variance %, rust condition, photo, date, vehicle.</td></tr>
+    <tr><td><code>DM-02</code></td><td><code>lot</code></td><td><strong>The heart of the system.</strong> Self-referencing <code>parent_lot_id</code>. One coil becomes eight slit strips becomes forty pipe bundles, and any finished pipe traces back to its heat number. Fields: lot code, type, current weight, dimensions, status, location, QR payload.</td></tr>
+    <tr><td><code>DM-03</code></td><td><code>job_card</code></td><td>One generic table, configured six ways. Process type, machine, shift, operator, start, end, status, approver, approved_at.</td></tr>
+    <tr><td><code>DM-04</code></td><td><code>job_input</code></td><td>Many-to-many. Job card, lot, weight consumed.</td></tr>
+    <tr><td><code>DM-05</code></td><td><code>job_output</code></td><td>Many-to-many. Job card, new lot, weight produced, dimensions.</td></tr>
+    <tr><td><code>DM-06</code></td><td><code>scrap_entry</code></td><td>Job card, category, reason code, weight, entered_by, photo. Separate row per category — never one lumped scrap number.</td></tr>
+    <tr><td><code>DM-07</code></td><td><code>pipe_sku</code></td><td>OD, wall, length, shape, section. Strip width and kg/m derived once at creation and frozen. Changing a SKU creates a new version, never edits in place.</td></tr>
+    <tr><td><code>DM-08</code></td><td><code>production_output</code></td><td>Bundle ID, SKU, piece count, derived weight, QC status, location.</td></tr>
+    <tr><td><code>DM-09</code></td><td><code>audit_log</code></td><td>Append only. Entity, field, old value, new value, user, timestamp, device.</td></tr>
+    <tr><td><code>DM-10</code></td><td><code>tolerance_rule</code></td><td>Process, condition (e.g. rust grade), min %, max %, action (warn / reason required / supervisor approval).</td></tr>
+  </table>
+
+  <div class="note">
+    <span class="note-k">Why this is an ERP and not six forms</span>
+    <p>DM-02's self-reference is the single design decision that separates this from a data-entry app. Without it you have six disconnected registers. With it you have traceability, yield, and a defensible answer to "where did the steel go".</p>
+  </div>
+</section>
+
+<!-- ===================== SCREENS ===================== -->
+<section id="screens">
+  <div class="sec-head">
+    <span class="sec-ref">UX</span>
+    <h2 class="sec-title">Screens by role</h2>
+    <span class="sec-meta">Design constraint</span>
+  </div>
+  <p class="sec-intro">Responsive does not mean the same screen made smaller. Each role gets a different surface. This is where most factory web apps fail.</p>
+
+  <table>
+    <tr><th style="width:66px">Ref</th><th style="width:112px">Role</th><th style="width:104px">Device</th><th>What they see</th></tr>
+    <tr><td><code>UX-01</code></td><td>Owner / GM</td><td>Phone</td><td>Dashboards only, read-only. Yield, scrap, output, scrap reconciliation. No data entry, no clutter.</td></tr>
+    <tr><td><code>UX-02</code></td><td>Office / accounts</td><td>Laptop</td><td>GRN entry, master data, all reports, exports.</td></tr>
+    <tr><td><code>UX-03</code></td><td>Supervisor</td><td>Tablet</td><td>Approval queue, tolerance exceptions, open job cards, shift summary.</td></tr>
+    <tr><td><code>UX-04</code></td><td>Operator</td><td>Wall tablet / phone</td><td><strong>One job card. One number. One big save button.</strong> Full-width numeric field with a large keypad. No scrolling, no zooming, no forms.</td></tr>
+  </table>
+
+  <h3>Non-negotiable operator rules</h3>
+  <ul class="tight">
+    <li><strong>Enter two, derive the third.</strong> Never let anyone type input, output and scrap together. The system computes one and locks it, so the balance can never be satisfied by fudging a number.</li>
+    <li><strong>Scan, never type, lot IDs.</strong> Phone and tablet browsers read QR natively. Printed QR on every coil and bundle kills the largest source of manual error at zero hardware cost.</li>
+    <li><strong>Photo of the scale display</strong> attached to every weight entry. A file input on a phone. Costs nothing, and its existence alone changes behaviour.</li>
+    <li><strong>Urdu labels, large touch targets, high contrast.</strong> Readable in daylight through a screen protector with oily hands.</li>
+    <li>If an operator has to scroll or zoom, the design has failed and they will go back to the register.</li>
+  </ul>
+</section>
+
+<!-- ===================== PHASE 1 ===================== -->
+<section id="p1" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">P1</span>
+    <h2 class="sec-title">Phase 1 — Core traceability and demo</h2>
+    <span class="sec-meta prog" data-prog="P1">0 / 36</span>
+  </div>
+  <p class="sec-intro">Eight weeks including buffer. This phase alone answers all three questions the client asked: coil size and weight, wastage per process, pipes per process. Everything is built in dependency order — each block is worthless without the one before it. Routing is confirmed as of v1.1, so job cards P1-18 to P1-23 can be specified exactly.</p>
+
+  <h3>Weeks 1–2 · Foundation <span class="pill p-core">Blocking</span></h3>
+  <div class="items" data-group="P1">
+    <div class="item"><div class="item-ref">P1-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Project skeleton, PWA shell, service worker</div><div class="item-d">Installable, offline-capable shell before any feature work. Per AR-01 and AR-03.</div></div></div>
+    <div class="item"><div class="item-ref">P1-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Auth and role model</div><div class="item-d">Four roles per UX-01 to UX-04. PIN or badge login for operators.</div></div></div>
+    <div class="item"><div class="item-ref">P1-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Bilingual framework (EN / UR)</div><div class="item-d">String extraction from the first commit. Retrofitting translations is painful.</div></div></div>
+    <div class="item"><div class="item-ref">P1-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Master data: suppliers, grades, machines, shifts, operators</div><div class="item-d">Basic CRUD, office role only.</div></div></div>
+    <div class="item"><div class="item-ref">P1-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Pipe SKU master with derived values</div><div class="item-d">Strip width and kg/m computed on save from the formulas in AP-01. Versioned, never edited in place.</div></div></div>
+    <div class="item"><div class="item-ref">P1-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Scrap categories and reason codes</div><div class="item-d">Seeded from P0-07 in the supervisor's own words.</div></div></div>
+    <div class="item"><div class="item-ref">P1-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Tolerance rule engine</div><div class="item-d">Configurable per process and condition. Three actions: warn, reason required, supervisor approval.</div></div></div>
+    <div class="item"><div class="item-ref">P1-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Lot table with parent-child genealogy <span class="pill p-must">Critical</span></div><div class="item-d">Per DM-02 and AR-08. Get this wrong and everything downstream is wrong.</div></div></div>
+    <div class="item"><div class="item-ref">P1-09</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Mass balance constraint at database level <span class="pill p-must">Critical</span></div><div class="item-d">Per AR-07. Job card cannot close if the balance fails.</div></div></div>
+    <div class="item"><div class="item-ref">P1-10</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Append-only audit log</div><div class="item-d">Per AR-09. No hard deletes anywhere.</div></div></div>
+    <div class="item"><div class="item-ref">P1-11</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Offline queue and sync engine</div><div class="item-d">Local persistence, conflict handling, retry, sync status indicator per AR-03 and AR-05.</div></div></div>
+  </div>
+
+  <h3>Weeks 3–4 · Capture</h3>
+  <div class="items" data-group="P1">
+    <div class="item"><div class="item-ref">P1-12</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Coil receipt (GRN) screen</div><div class="item-d">Supplier, heat number, grade, thickness, width, declared weight, actual weight. Manual weight entry — no weighbridge integration in scope.</div></div></div>
+    <div class="item"><div class="item-ref">P1-13</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Derived coil length and supplier variance flag</div><div class="item-d">Length from AP-01. Auto-flag short weight against declared — coils are routinely 1–3% under and nobody is checking today.</div></div></div>
+    <div class="item"><div class="item-ref">P1-14</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Rust condition capture at receipt</div><div class="item-d">Light / moderate / heavy. Drives the pickling tolerance band in P1-19.</div></div></div>
+    <div class="item"><div class="item-ref">P1-15</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">QR label generation and printing</div><div class="item-d">One label per coil at receipt, per strip bundle at slitting, per pipe bundle at the mill.</div></div></div>
+    <div class="item"><div class="item-ref">P1-16</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">In-browser QR scanning</div><div class="item-d">Camera-based. Operator scans a lot instead of typing it. Pulled forward from Phase 4 because it costs nothing and removes the biggest error source.</div></div></div>
+    <div class="item"><div class="item-ref">P1-17</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Generic job card engine <span class="pill p-must">Critical</span></div><div class="item-d">Build once, configure six times. Do not write six screens.</div></div></div>
+    <div class="item"><div class="item-ref">P1-18</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Job card: HR cutter — zero weighing <span class="pill p-core">Revised v1.1</span></div><div class="item-d">Cuts width (Q-02). Output weight derived by width ratio; side trim is the remainder. Same engine as slitting, configured to a different target width. Operator enters the new width only.</div></div></div>
+    <div class="item"><div class="item-ref">P1-19</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Job card: pickling <span class="pill p-core">High value</span></div><div class="item-d">Weigh out — one number. Scale loss derived = in − out. No edge trim, no width change (Q-04). Tolerance band selected by rust condition. Oil allowance if Q-06 confirms.</div></div></div>
+    <div class="item"><div class="item-ref">P1-20</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Job card: rolling</div><div class="item-d">Weigh crop and reject. Output derived. Now isolated from pickling loss — this is the number the roll operator is accountable for.</div></div></div>
+    <div class="item"><div class="item-ref">P1-21</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Job card: slitting — zero weighing</div><div class="item-d">Strip weights split exactly by width ratio; side trim is the remainder. Accurate, not approximate, because thickness and length are uniform.</div></div></div>
+    <div class="item"><div class="item-ref">P1-22</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Slitting cut plan preview</div><div class="item-d">Given coil width and target SKU, show strips per coil and side trim before the job runs.</div></div></div>
+    <div class="item"><div class="item-ref">P1-35</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Thickness check at slitting <span class="pill p-core">New in v1.1</span></div><div class="item-d">They already gauge thickness at this stage but record it nowhere. Add measured value against SKU tolerance, pass or fail. Two seconds of entry. This makes rolling accountable — today, if pipe wall comes out wrong, nobody can prove whether it was the rolling mill or the pipe mill. Pulled forward from the Phase 2 QC module because it costs almost nothing.</div></div></div>
+    <div class="item"><div class="item-ref">P1-36</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Width chain integrity <span class="pill p-must">Critical</span></div><div class="item-d">Width changes twice: HR cutter, then slitting. Every stage must read width from its own input lot, never from the original coil record. A stale width breaks every pipe yield figure silently, with no error to catch it. Needs a dedicated test case in P1-31.</div></div></div>
+    <div class="item"><div class="item-ref">P1-23</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Job card: pipe mill — count, do not weigh</div><div class="item-d">Pieces × length × kg/m. Counting pipes in a bundle is far more reliable than hand-weighing it. Mill scrap derived from strip consumed minus pipes produced.</div></div></div>
+    <div class="item"><div class="item-ref">P1-24</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Scrap entry with categories</div><div class="item-d">Separate row per category per DM-06. Reason code mandatory outside tolerance.</div></div></div>
+    <div class="item"><div class="item-ref">P1-25</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Photo capture on weight entries</div><div class="item-d">Scale display photo attached to the entry.</div></div></div>
+    <div class="item"><div class="item-ref">P1-26</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Supervisor approval queue</div><div class="item-d">Out-of-tolerance entries land here. Job card locks on approval; edits after that are audit-logged, never silent.</div></div></div>
+  </div>
+
+  <h3>Week 5 · Reports — exactly four</h3>
+  <p>Resist building more. Four reports answer everything the client asked for, and a fifth dilutes the demo.</p>
+  <div class="items" data-group="P1">
+    <div class="item"><div class="item-ref">P1-27</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Coil-to-pipe yield</div><div class="item-d">One coil, all six stages, weight in and out at each. The headline report.</div></div></div>
+    <div class="item"><div class="item-ref">P1-28</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Scrap by process by shift</div><div class="item-d">Sliceable by machine, operator, date range. Shows who and where.</div></div></div>
+    <div class="item"><div class="item-ref">P1-29</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Theoretical vs actual pipe count</div><div class="item-d">Computed target versus produced, with the gap attributed stage by stage. The most valuable screen in the system.</div></div></div>
+    <div class="item"><div class="item-ref">P1-30</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Scrap reconciliation <span class="pill p-must">Sells the system</span></div><div class="item-d">Reported scrap versus scrap actually sold, monthly, within tolerance. If reported is consistently lower than sold, steel is walking out the gate. This one report can pay for the whole project.</div></div></div>
+  </div>
+
+  <h3>Weeks 6–8 · Validate and prepare</h3>
+  <div class="items" data-group="P1">
+    <div class="item"><div class="item-ref">P1-31</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Seed the P0-03 historical coils and validate <span class="pill p-must">Critical</span></div><div class="item-d">Enter three or four real coils they have already processed and check outputs against reality. Most teams skip this. It is where you discover the model is wrong while fixing it is still cheap.</div></div></div>
+    <div class="item"><div class="item-ref">P1-32</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Seed one deliberately bad coil</div><div class="item-d">Out-of-tolerance pickling loss, so the tolerance band and approval queue can be demonstrated live.</div></div></div>
+    <div class="item"><div class="item-ref">P1-33</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Device setup and on-site install test</div><div class="item-d">Install the PWA on the actual tablets, in the actual plant, on the actual network. Test with gloves and in daylight.</div></div></div>
+    <div class="item"><div class="item-ref">P1-34</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Demo rehearsal and buffer</div><div class="item-d">Assume slippage. There will be slippage.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== PHASE 2 ===================== -->
+<section id="p2" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">P2</span>
+    <h2 class="sec-title">Phase 2 — Inventory, planning and quality</h2>
+    <span class="sec-meta prog" data-prog="P2">0 / 14</span>
+  </div>
+  <p class="sec-intro">Six to eight weeks. Quoted only after Phase 1 is live and the parallel run has revealed how the plant actually behaves. Do not price this today.</p>
+
+  <div class="items" data-group="P2">
+    <div class="item"><div class="item-ref">P2-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Stock ledger by stage and location</div><div class="item-d">Live WIP: raw coils, pickled, rolled, slit strips, finished pipe. Every lot has a place.</div></div></div>
+    <div class="item"><div class="item-ref">P2-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Inventory valuation</div><div class="item-d">Weighted average cost carried through each stage transformation.</div></div></div>
+    <div class="item"><div class="item-ref">P2-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Physical stock take and variance</div><div class="item-d">Count sheet generation, blind count entry, variance approval workflow.</div></div></div>
+    <div class="item"><div class="item-ref">P2-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Light sales order intake</div><div class="item-d">Enough to drive planning. Full commercial module is Phase 3.</div></div></div>
+    <div class="item"><div class="item-ref">P2-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Work order and coil allocation</div><div class="item-d">Order → required tonnage → reserve specific coils. Depends on Q-10.</div></div></div>
+    <div class="item"><div class="item-ref">P2-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Cut plan optimiser <span class="pill p-core">High value</span></div><div class="item-d">Nest strip widths across the coil to minimise side trim, including mixed-SKU plans. Directly converts to money.</div></div></div>
+    <div class="item"><div class="item-ref">P2-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Machine load board</div><div class="item-d">Visual schedule per line, drag to reorder, shows bottleneck.</div></div></div>
+    <div class="item"><div class="item-ref">P2-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">QC checkpoints</div><div class="item-d">Dimensional check, weld integrity, hydro test, flattening test, visual. Pass / fail against SKU spec, recorded per bundle.</div></div></div>
+    <div class="item"><div class="item-ref">P2-09</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Rejection, rework and downgrade</div><div class="item-d">Reject routes to rework, scrap, or downgrade to a lower SKU. Genealogy preserved through the route.</div></div></div>
+    <div class="item"><div class="item-ref">P2-10</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Downtime capture and OEE</div><div class="item-d">Reason-coded stoppages per machine. Availability, performance, quality.</div></div></div>
+    <div class="item"><div class="item-ref">P2-11</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Acid and consumable consumption</div><div class="item-d">Pickling tank batches, acid strength, top-up log. Correlates with scale loss from P1-19 so tank change intervals become predictable instead of reactive.</div></div></div>
+    <div class="item"><div class="item-ref">P2-12</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Consumables and spares stock</div><div class="item-d">Welding consumables, rolls, blades, acid. Reorder alerts.</div></div></div>
+    <div class="item"><div class="item-ref">P2-13</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Supplier quality scorecard</div><div class="item-d">Average scale loss and weight variance by supplier over months. Heavily rusted coils cost real tonnage; this lets purchasing price it in for the first time.</div></div></div>
+    <div class="item"><div class="item-ref">P2-14</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Reorder and low-stock alerts</div><div class="item-d">Raw coil coverage in days against committed orders.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== PHASE 3 ===================== -->
+<section id="p3" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">P3</span>
+    <h2 class="sec-title">Phase 3 — Commercial and costing</h2>
+    <span class="sec-meta prog" data-prog="P3">0 / 13</span>
+  </div>
+  <p class="sec-intro">Six to eight weeks. They will ask for this in week three of Phase 1. Hold the line — costing built on unreliable production data is worse than no costing.</p>
+
+  <div class="items" data-group="P3">
+    <div class="item"><div class="item-ref">P3-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Purchase orders and supplier ledger</div><div class="item-d">PO → GRN link → payables. Closes the loop on P1-12.</div></div></div>
+    <div class="item"><div class="item-ref">P3-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Quotation and price list</div><div class="item-d">Per SKU, per customer tier, with margin visibility at quote time.</div></div></div>
+    <div class="item"><div class="item-ref">P3-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Sales order to delivery challan</div><div class="item-d">Order, allocation against finished stock, challan printing in their existing format from P0-02.</div></div></div>
+    <div class="item"><div class="item-ref">P3-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Gate pass and loading</div><div class="item-d">Vehicle, driver, bundle scan-out. Nothing leaves without a scanned bundle.</div></div></div>
+    <div class="item"><div class="item-ref">P3-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Sales tax invoice</div><div class="item-d">FBR-compliant format, NTN/STRN, withholding handling. Confirm current requirements at build time — rules change.</div></div></div>
+    <div class="item"><div class="item-ref">P3-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Customer ledger and receivables aging</div><div class="item-d">Outstanding by customer, aging buckets, payment recording.</div></div></div>
+    <div class="item"><div class="item-ref">P3-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Scrap sales module</div><div class="item-d">Scrap out-weighing, buyer, rate, recovery value. Feeds P1-30 reconciliation with real numbers instead of manual entry.</div></div></div>
+    <div class="item"><div class="item-ref">P3-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Cost element setup</div><div class="item-d">Steel, electricity, acid and chemicals, welding consumables, labour, overhead, minus scrap recovery.</div></div></div>
+    <div class="item"><div class="item-ref">P3-09</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Cost per tonne, per stage</div><div class="item-d">Built directly on Phase 1 job card data. This is the payoff for getting the mass balance right.</div></div></div>
+    <div class="item"><div class="item-ref">P3-10</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Cost and margin per sales order</div><div class="item-d">Actual cost of the specific coils consumed, not a standard rate.</div></div></div>
+    <div class="item"><div class="item-ref">P3-11</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Margin analysis by SKU and customer</div><div class="item-d">Which pipes and which customers actually make money.</div></div></div>
+    <div class="item"><div class="item-ref">P3-12</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Export to existing accounting package</div><div class="item-d">Format determined by Q-12. Do not attempt to replace their accounting system.</div></div></div>
+    <div class="item"><div class="item-ref">P3-13</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Full mill test certificate</div><div class="item-d">Heat number to finished bundle, printed for the customer. Only possible because of DM-02 genealogy. A commercial differentiator for them.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== PHASE 4 ===================== -->
+<section id="p4" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">P4</span>
+    <h2 class="sec-title">Phase 4 — Optimisation and scale</h2>
+    <span class="sec-meta prog" data-prog="P4">0 / 11</span>
+  </div>
+  <p class="sec-intro">Ongoing, prioritised by the client once the system is embedded. Treat as a backlog, not a fixed scope.</p>
+
+  <div class="items" data-group="P4">
+    <div class="item"><div class="item-ref">P4-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Owner mobile dashboard</div><div class="item-d">Yield, tonnage, scrap, dispatch — glanceable on a phone.</div></div></div>
+    <div class="item"><div class="item-ref">P4-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Daily WhatsApp or SMS summary</div><div class="item-d">Auto-sent at shift close. Highest-adoption feature in most Pakistani plants — the owner never has to open the app.</div></div></div>
+    <div class="item"><div class="item-ref">P4-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Trend analytics and BI</div><div class="item-d">Yield over time, seasonality, correlation between rust grade and loss.</div></div></div>
+    <div class="item"><div class="item-ref">P4-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Operator and shift scorecards</div><div class="item-d">Handle carefully. Use for coaching before incentives.</div></div></div>
+    <div class="item"><div class="item-ref">P4-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Preventive maintenance and spares</div><div class="item-d">Schedules per machine, work orders, spare consumption linked to P2-12.</div></div></div>
+    <div class="item"><div class="item-ref">P4-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Attendance and shift roster</div><div class="item-d">Same badge used for operator login.</div></div></div>
+    <div class="item"><div class="item-ref">P4-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Production-linked incentive calculation</div><div class="item-d">Only after scorecards are trusted. Tying pay to data people distrust will poison the data.</div></div></div>
+    <div class="item"><div class="item-ref">P4-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Energy consumption per tonne</div><div class="item-d">Meter readings per line. Feeds P3-08 costing with real numbers.</div></div></div>
+    <div class="item"><div class="item-ref">P4-09</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Label printer integration</div><div class="item-d">Direct print of QR labels rather than office printing.</div></div></div>
+    <div class="item"><div class="item-ref">P4-10</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Crane scale or weighbridge integration</div><div class="item-d">Out of scope today (manual entry confirmed). Once they see yield reports they usually want the accuracy. Design the weight field so a device feed can replace manual entry without a schema change.</div></div></div>
+    <div class="item"><div class="item-ref">P4-11</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Multi-line and multi-plant support</div><div class="item-d">Second mill or second site. Keep plant ID in the schema from Phase 1 even if always set to one.</div></div></div>
+  </div>
+</section>
+
+<!-- ===================== DEMO ===================== -->
+<section id="demo" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">DE</span>
+    <h2 class="sec-title">Demo script</h2>
+    <span class="sec-meta">End of Phase 1</span>
+  </div>
+  <p class="sec-intro">Do not walk them through six screens. Follow one coil end to end. The demo is a money conversation, not a software tour.</p>
+
+  <table>
+    <tr><th style="width:66px">Ref</th><th style="width:80px">Minute</th><th>Beat</th></tr>
+    <tr><td><code>DE-01</code></td><td>0–3</td><td>Receive a real 5,000 kg coil. Show derived length appear from weight and dimensions. Show the supplier short-weight flag fire.</td></tr>
+    <tr><td><code>DE-02</code></td><td>3–10</td><td>Run it through all six stages live, on a tablet, scanning the QR at each. One number per screen.</td></tr>
+    <tr><td><code>DE-03</code></td><td>10–13</td><td>The payoff screen: <strong>this coil should have made 316 pipes. It made 291. Here is where the missing 25 went, stage by stage.</strong></td></tr>
+    <tr><td><code>DE-04</code></td><td>13–16</td><td>Introduce the bad coil (P1-32). Out-of-tolerance pickling loss triggers the reason code, then the supervisor approval queue.</td></tr>
+    <tr><td><code>DE-05</code></td><td>16–20</td><td>Scrap reconciliation: reported scrap versus scrap sold. Let the number sit in silence. This is what sells the system.</td></tr>
+    <tr><td><code>DE-06</code></td><td>20–25</td><td>Owner's phone view. Hand him his own phone with the dashboard already loaded.</td></tr>
+    <tr><td><code>DE-07</code></td><td>25–30</td><td>Turn the tablet's network off mid-entry. Save anyway. Show it sync when reconnected. This is the moment they believe it will survive their plant.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== ROLLOUT ===================== -->
+<section id="roll">
+  <div class="sec-head">
+    <span class="sec-ref">RO</span>
+    <h2 class="sec-title">Rollout</h2>
+    <span class="sec-meta prog" data-prog="RO">0 / 9</span>
+  </div>
+  <p class="sec-intro">Never cut over directly. Paper continues exactly as today until the parallel run proves the system.</p>
+
+  <div class="items" data-group="RO">
+    <div class="item"><div class="item-ref">RO-01</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Pilot on pickling and slitting first</div><div class="item-d">Cleanest data of the six stages. Prove the model where it is easiest before touching the mill.</div></div></div>
+    <div class="item"><div class="item-ref">RO-02</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Parallel run, 4–6 weeks</div><div class="item-d">Paper and ERP together. Compare weekly. Do not shorten this to hit a date.</div></div></div>
+    <div class="item"><div class="item-ref">RO-03</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Weekly variance review with the supervisor</div><div class="item-d">Where paper and system disagree, find out why. Usually the system is right and the finding is valuable.</div></div></div>
+    <div class="item"><div class="item-ref">RO-04</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">On-floor support, two weeks minimum</div><div class="item-d">Someone sitting beside the operators. Two training sessions will not do it. Budget this properly.</div></div></div>
+    <div class="item"><div class="item-ref">RO-05</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Extend to remaining four stages</div><div class="item-d">Only after pilot stages are stable for two clean weeks.</div></div></div>
+    <div class="item"><div class="item-ref">RO-06</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Retire paper, stage by stage</div><div class="item-d">Only with the owner's explicit sign-off per stage.</div></div></div>
+    <div class="item"><div class="item-ref">RO-07</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Handover pack</div><div class="item-d">Urdu user guide with screenshots, admin guide, backup and restore procedure, support contact and response times.</div></div></div>
+    <div class="item"><div class="item-ref">RO-08</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Operator entry — first machine only <span class="pill p-core">New in v1.1</span></div><div class="item-d">Per Q-09, the target is operator entry, but not at go-live. Launch with the supervisor entering everything, exactly as today. Then hand one machine — pickling or slitting — to your best operator for two weeks, with the supervisor still reviewing every card.</div></div></div>
+    <div class="item"><div class="item-ref">RO-09</div><div class="item-box"><span class="cb"></span></div><div class="item-body"><div class="item-t">Extend operator entry machine by machine <span class="pill p-core">New in v1.1</span></div><div class="item-d">Only when the previous machine is clean. If it fails at one machine, fall back to supervisor entry for that machine alone — not the whole plant. Frame the supervisor's change as reviewing and approving rather than typing; same system, completely different reception.</div></div></div>
+  </div>
+
+  <div class="note">
+    <span class="note-k">Device choice — rollout decision, not a build decision</span>
+    <p>The PWA runs on anything, so this can be decided late. Budget for <strong>wall-mounted tablets per machine</strong>: always charged, always present, survive shift changes, can't go home, and a shared plant device doesn't feel like surveillance. Personal phones are a fallback for the supervisor only — not everyone has a smartphone or data, the phone leaves when the man leaves, and asking someone to install the factory's app on their own phone reads as monitoring.</p>
+  </div>
+</section>
+
+<!-- ===================== RISK ===================== -->
+<section id="risk" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">RK</span>
+    <h2 class="sec-title">Risk register</h2>
+    <span class="sec-meta">Review monthly</span>
+  </div>
+
+  <table>
+    <tr><th style="width:60px">Ref</th><th style="width:170px">Risk</th><th>Mitigation</th></tr>
+    <tr><td><code>RK-01</code></td><td>Operator resistance <span class="pill p-risk">High</span></td><td>The system makes wastage visible, and some people benefit from it staying invisible. Sharpened by Q-09: moving from one supervisor entering to six operators entering changes who is accountable for the numbers, not just who types them. Mitigated by the staged transition in RO-08 and RO-09, and by the owner's visible backing from day one (P0-04). If you cannot get that in writing, reconsider the project.</td></tr>
+    <tr><td><code>RK-11</code></td><td>Supervisor feels displaced <span class="pill p-risk">Medium</span></td><td>He controls the numbers today. "Operators will enter data now" reads as demotion; "you will review and approve instead of writing" reads as promotion. Same system. Brief him before the operators, not after.</td></tr>
+    <tr><td><code>RK-12</code></td><td>Stale width breaks yield silently <span class="pill p-risk">High</span></td><td>Two width changes before the pipe mill. No error fires if a stage reads the wrong one — the numbers just come out wrong. Covered by P1-36 and a dedicated test case in P1-31.</td></tr>
+    <tr><td><code>RK-02</code></td><td>Data entry discipline collapsing <span class="pill p-risk">High</span></td><td>One number per screen, scanning instead of typing, and P1-30 reconciliation catching drift within a month.</td></tr>
+    <tr><td><code>RK-03</code></td><td>Scope creep into accounting <span class="pill p-risk">High</span></td><td>They will ask in week three. The signed P0-08 note is the answer. Phase 3.</td></tr>
+    <tr><td><code>RK-04</code></td><td>Wrong process order discovered mid-build</td><td>Q-01 and Q-02 closed before schema. This is why P0 exists.</td></tr>
+    <tr><td><code>RK-05</code></td><td>Dead signal in the plant</td><td>AR-03 offline queue plus a WiFi mesh in the budget if Q-11 shows dead spots. Cheaper than a server.</td></tr>
+    <tr><td><code>RK-06</code></td><td>Manual weights typed carelessly</td><td>Tolerance bands, mandatory reason codes, scale photos, immutable audit, and reconciliation against scrap sold.</td></tr>
+    <tr><td><code>RK-07</code></td><td>Pickling loss not separable</td><td>Resolved — client agreed to weigh after pickling. If they later stop, the number degrades to a standard factor and must be labelled as an estimate, never shown as measured.</td></tr>
+    <tr><td><code>RK-08</code></td><td>Tablets damaged or stolen</td><td>Wall-mounted, not handheld. Buy spares. Cheap models. Steel dust and oil will kill some.</td></tr>
+    <tr><td><code>RK-09</code></td><td>Key-person dependency on your side</td><td>Documented schema, commented code, handover pack RO-07.</td></tr>
+    <tr><td><code>RK-10</code></td><td>Client expects all four phases at Phase 1 price</td><td>Quote P0 and P1 only. State clearly in writing that P2–P4 are scoped after the parallel run.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== COMMERCIAL ===================== -->
+<section id="comm">
+  <div class="sec-head">
+    <span class="sec-ref">CM</span>
+    <h2 class="sec-title">Commercial structure</h2>
+    <span class="sec-meta">Recommendation</span>
+  </div>
+
+  <table>
+    <tr><th style="width:66px">Ref</th><th style="width:150px">Stage</th><th>Basis</th></tr>
+    <tr><td><code>CM-01</code></td><td>Phase 0 discovery</td><td>Paid, fixed, one week. Deliverable is the signed scope note. Never do this free — free discovery gets treated as free scope changes later.</td></tr>
+    <tr><td><code>CM-02</code></td><td>Phase 1 build</td><td>Fixed scope, fixed price, milestone-based. Demo acceptance is the final milestone. Scope is exactly P1-01 to P1-34.</td></tr>
+    <tr><td><code>CM-03</code></td><td>Rollout support</td><td>Priced separately by week. This is where projects overrun and unpaid support kills margins.</td></tr>
+    <tr><td><code>CM-04</code></td><td>Phases 2–4</td><td>Quoted after the parallel run. Scope genuinely depends on what you learn. Say so upfront — it reads as competence, not evasion.</td></tr>
+    <tr><td><code>CM-05</code></td><td>Hosting and support</td><td>Monthly retainer covering cloud, backups, updates and a defined response time.</td></tr>
+    <tr><td><code>CM-06</code></td><td>Hardware</td><td>Client purchases directly against your specification. Do not resell tablets — you inherit the warranty problem.</td></tr>
+    <tr><td><code>CM-07</code></td><td>Change requests</td><td>Written, referenced by code, priced individually. "Can you just add…" is a change request.</td></tr>
+  </table>
+
+  <h3>Phase 1 acceptance criteria</h3>
+  <p>Demo passes when all four hold. Agree these in writing before the build starts.</p>
+  <ul class="tight">
+    <li>A coil can be traced from receipt to finished pipe bundle, with weight accounted for at every stage.</li>
+    <li>Every job card balances: <code>input = output + scrap + loss</code>, enforced by the system.</li>
+    <li>All four reports (P1-27 to P1-30) produce correct figures against the P0-03 historical coils.</li>
+    <li>A job card can be completed with the network disconnected and syncs correctly on reconnect.</li>
+  </ul>
+</section>
+
+<!-- ===================== APPENDIX ===================== -->
+<section id="apx" class="pagebreak">
+  <div class="sec-head">
+    <span class="sec-ref">AP</span>
+    <h2 class="sec-title">Appendix</h2>
+    <span class="sec-meta">Reference</span>
+  </div>
+
+  <h3>AP-01 · Calculation formulas</h3>
+  <p>All formulas assume steel density 7.85 g/cm³. Weights in kg, dimensions in mm, lengths in m.</p>
+  <div class="formula">
+Coil length (m)        = Weight(kg) × 1000 / (7.85 × thickness × width)
+
+Strip width, round     = π × (OD − t)
+Strip width, square    = 2 × (A + B) − 4.3 × t
+
+Strips per coil        = floor((coil width − edge trim) / strip width)
+Side trim scrap        = coil width − (strips × strip width)
+
+Pipe weight (kg/m)     = (OD − t) × t × 0.02466
+Square tube (kg/m)     = 0.0157 × t × (A + B − 2.86 × t)
+
+Width-cut output       = input weight × (new width / old width)
+Side trim scrap        = input weight − Σ output weights
+    (applies at BOTH the HR cutter and slitting — same engine)
+
+Slit strip weight      = input weight × (strip width / coil width)
+Mill output weight     = pieces × cut length × kg/m
+
+Mass balance           = input = output + scrap + loss
+  </div>
+
+  <h3>AP-02 · Worked example — validate the build against this</h3>
+  <table>
+    <tr><th>Step</th><th style="width:150px">Value</th><th>Working</th></tr>
+    <tr><td>Coil received</td><td>5,000 kg</td><td>1250 mm wide × 2.0 mm thick</td></tr>
+    <tr><td>Derived length</td><td>254.8 m</td><td>5000 × 1000 / (7.85 × 2 × 1250)</td></tr>
+    <tr><td>After pickling</td><td>4,900 kg</td><td>2% scale loss</td></tr>
+    <tr><td>Target SKU</td><td>50.8 OD × 2.0</td><td>6 m lengths, round</td></tr>
+    <tr><td>Strip width</td><td>153.3 mm</td><td>π × (50.8 − 2.0)</td></tr>
+    <tr><td>Strips per coil</td><td>8</td><td>1240 usable mm ÷ 153.3</td></tr>
+    <tr><td>Side trim</td><td>≈93 kg</td><td>23.6 mm of unused width</td></tr>
+    <tr><td>Good strip to mill</td><td>4,567 kg</td><td>4,807 kg × 95% mill yield</td></tr>
+    <tr><td>Pipe weight</td><td>2.407 kg/m</td><td>(50.8 − 2) × 2 × 0.02466</td></tr>
+    <tr><td><strong>Pipes produced</strong></td><td><strong>316</strong></td><td>4,567 ÷ 2.407 = 1,897 m ÷ 6 m</td></tr>
+  </table>
+
+  <h3>AP-03 · Scrap categories and expected ranges</h3>
+  <table>
+    <tr><th style="width:130px">Process</th><th style="width:180px">Scrap type</th><th style="width:90px">Typical</th><th>Capture</th></tr>
+    <tr><td>HR cutter</td><td>Side trim (width cut)</td><td>varies</td><td>Calculated — no weighing</td></tr>
+    <tr><td>Pickling</td><td>Scale loss</td><td>1–3%</td><td>Derived from weight in/out</td></tr>
+    <tr><td>Pickling</td><td>Edge trim</td><td>—</td><td>None — confirmed Q-04</td></tr>
+    <tr><td>Rolling</td><td>Edge crack, thickness reject</td><td>0.5–2%</td><td>Weighed</td></tr>
+    <tr><td>Slitting</td><td>Side trim</td><td>1–4%</td><td>Calculated — no weighing</td></tr>
+    <tr><td>Pipe mill</td><td>Weld reject</td><td rowspan="3">3–8% combined</td><td rowspan="3">Derived from strip in vs pipes out</td></tr>
+    <tr><td>Pipe mill</td><td>End crop</td></tr>
+    <tr><td>Pipe mill</td><td>Startup and changeover</td></tr>
+  </table>
+
+  <h3>AP-04 · Pickling tolerance bands</h3>
+  <p>Band selected by the rust condition recorded at receipt (P1-14). Outside band, reason code required. Above 5%, supervisor approval.</p>
+  <table>
+    <tr><th style="width:180px">Rust condition</th><th style="width:140px">Expected loss</th><th>Note</th></tr>
+    <tr><td>Light</td><td>1.0 – 1.5%</td><td rowspan="3">A suspiciously <em>low</em> figure usually means weight-out was copied from weight-in rather than read off the scale. Flag both directions.</td></tr>
+    <tr><td>Moderate</td><td>1.5 – 2.5%</td></tr>
+    <tr><td>Heavy</td><td>2.5 – 4.0%</td></tr>
+  </table>
+
+  <h3>AP-05 · Weighing points — final</h3>
+  <table>
+    <tr><th style="width:150px">Stage</th><th style="width:110px">Weighed?</th><th>Detail</th></tr>
+    <tr><td>Coil receipt</td><td><strong>Yes</strong></td><td>Net weight. Unavoidable. Length derived.</td></tr>
+    <tr><td>HR cutter</td><td>No</td><td>Cuts width. Weight split by width ratio, side trim is the remainder. Confirmed Q-02.</td></tr>
+    <tr><td>Pickling</td><td><strong>Yes</strong></td><td>Weight out. Highest-value weighing in the plant — the loss has no physical form, so this is the only way to see it. Scale loss derived.</td></tr>
+    <tr><td>Rolling</td><td>Crop only</td><td>Output derived. Loss now isolated from pickling.</td></tr>
+    <tr><td>Slitting</td><td>No</td><td>Split exactly by width ratio. Accurate, not approximate.</td></tr>
+    <tr><td>Pipe mill</td><td>No — count</td><td>Pieces × length × kg/m. Counting beats hand-weighing a bundle.</td></tr>
+  </table>
+
+  <h3>AP-06 · Glossary</h3>
+  <table>
+    <tr><th style="width:170px">Term</th><th>Meaning</th></tr>
+    <tr><td>HR coil</td><td>Hot-rolled steel coil, the raw material</td></tr>
+    <tr><td>Heat number</td><td>Mill batch identifier — the root of all traceability</td></tr>
+    <tr><td>Pickling</td><td>Acid bath removing mill scale and rust</td></tr>
+    <tr><td>Scale loss</td><td>Weight dissolved in the acid — invisible, only measurable by weighing</td></tr>
+    <tr><td>Slitting</td><td>Cutting a wide coil into narrow strips along its length</td></tr>
+    <tr><td>Side trim</td><td>Leftover coil width that does not fit a whole strip</td></tr>
+    <tr><td>ERW</td><td>Electric resistance welded — the pipe forming method</td></tr>
+    <tr><td>Lot</td><td>Any tracked quantity of material with a unique ID and known weight</td></tr>
+    <tr><td>Genealogy</td><td>The parent-child chain linking a finished pipe back to its coil</td></tr>
+    <tr><td>Mass balance</td><td>input = output + scrap + loss. The rule the whole system enforces</td></tr>
+  </table>
+
+  <div class="foot">
+    FSF-ERP-EP-01 · Revision v1.1 · 07 August 2026<br>
+    Changes in v1.1 — Q-01, Q-02, Q-04, Q-05, Q-09 closed with answers recorded. Confirmed routing panel added. HR cutter revised to derived weight, no scale (P1-18). Thickness check added at slitting (P1-35). Width chain integrity added (P1-36). Operator transition staged in rollout (RO-08, RO-09). Risks RK-11 and RK-12 added. Q-13 raised. Weighing points reduced from four to three.<br>
+    Reference codes are permanent. Dropped items are marked dropped, never renumbered.<br>
+    Next revision due on receipt of the Q-07 SKU list.
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.cb').forEach(function(cb){
+    cb.setAttribute('role','checkbox');
+    cb.setAttribute('tabindex','0');
+    cb.setAttribute('aria-checked','false');
+    function toggle(){
+      var on = cb.classList.toggle('done');
+      cb.setAttribute('aria-checked', on ? 'true':'false');
+      cb.closest('.item').classList.toggle('done', on);
+      updateProgress();
+    }
+    cb.addEventListener('click', toggle);
+    cb.addEventListener('keydown', function(e){
+      if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); }
+    });
+  });
+
+  function updateProgress(){
+    document.querySelectorAll('[data-prog]').forEach(function(el){
+      var g = el.getAttribute('data-prog');
+      var boxes = document.querySelectorAll('[data-group="'+g+'"] .cb');
+      var done = document.querySelectorAll('[data-group="'+g+'"] .cb.done');
+      el.textContent = done.length + ' / ' + boxes.length;
+    });
+  }
+  updateProgress();
+
+  var secs = Array.prototype.slice.call(document.querySelectorAll('section'));
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+  function spy(){
+    var pos = window.scrollY + 120, cur = secs[0];
+    secs.forEach(function(s){ if(s.offsetTop <= pos) cur = s; });
+    links.forEach(function(a){
+      a.classList.toggle('on', a.getAttribute('href') === '#'+cur.id);
+    });
+  }
+  window.addEventListener('scroll', spy, {passive:true});
+  spy();
+
+  if(window.innerWidth > 1000){
+    document.querySelector('.navtoggle').style.display='none';
+    document.querySelector('.deskbrand').style.display='block';
+    document.getElementById('nl').classList.add('open');
+  }
+})();
+</script>
+</body>
+</html>

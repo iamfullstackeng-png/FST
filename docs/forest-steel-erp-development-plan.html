@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forest Steel ERP — Development Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAFAF8;--card:#FFFFFF;--ink:#1A1D21;--ink2:#5A6068;--ink3:#8A9098;
+  --rule:#DEDFDA;--rule2:#EDEEE9;--teal:#0F5F52;--teal-bg:#E8F1EE;
+  --rust:#B4451F;--rust-bg:#FBEDE6;--amber:#8A6212;--amber-bg:#FBF2DF;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;--disp:'Archivo',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.shell{display:flex;align-items:flex-start;max-width:1320px;margin:0 auto}
+.nav{width:250px;flex:0 0 250px;position:sticky;top:0;height:100vh;overflow-y:auto;padding:26px 16px 40px;border-right:1px solid var(--rule)}
+.main{flex:1;min-width:0;padding:0 40px 120px;max-width:900px}
+.nav-brand{font-family:var(--disp);font-weight:700;font-size:13px;letter-spacing:.09em;text-transform:uppercase;line-height:1.3}
+.nav-sub{font-family:var(--mono);font-size:10.5px;color:var(--ink3);letter-spacing:.04em;margin-bottom:20px}
+.nav a{display:block;text-decoration:none;color:var(--ink2);font-size:12.5px;padding:4px 7px;border-radius:3px;border-left:2px solid transparent;line-height:1.4}
+.nav a:hover{background:var(--rule2);color:var(--ink)}
+.nav a.on{color:var(--teal);border-left-color:var(--teal);background:var(--teal-bg);font-weight:500}
+.nav a code{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-right:6px}
+.nav a.on code{color:var(--teal)}
+.nav-group{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:18px 0 6px 7px}
+.titleblock{border:1px solid var(--ink);margin:34px 0 40px;background:var(--card)}
+.tb-top{padding:26px 26px 20px;border-bottom:1px solid var(--ink)}
+.tb-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rust);margin-bottom:12px}
+.tb-title{font-family:var(--disp);font-weight:700;font-size:34px;line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+.tb-desc{color:var(--ink2);font-size:15px;margin:0;max-width:58ch}
+.tb-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.tb-cell{padding:13px 16px;border-right:1px solid var(--rule)}
+.tb-cell:last-child{border-right:none}
+.tb-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.tb-v{font-size:13px;font-weight:500}
+section{padding-top:30px;margin-bottom:16px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:8px}
+.sec-ref{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--rust);flex:0 0 auto}
+.sec-title{font-family:var(--disp);font-weight:700;font-size:23px;letter-spacing:-.01em;margin:0;line-height:1.2}
+.sec-meta{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-left:auto;flex:0 0 auto;white-space:nowrap}
+.sec-intro{color:var(--ink2);margin:14px 0 22px;max-width:64ch}
+h3{font-family:var(--disp);font-weight:600;font-size:15px;margin:28px 0 10px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
+p{margin:0 0 12px;max-width:66ch}
+/* module card */
+.mod{border:1px solid var(--rule);background:var(--card);margin:0 0 18px;page-break-inside:avoid}
+.mod-h{display:flex;align-items:baseline;gap:12px;padding:13px 18px;border-bottom:1px solid var(--rule);background:var(--paper);flex-wrap:wrap}
+.mod-ref{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--rust)}
+.mod-name{font-family:var(--disp);font-weight:600;font-size:16px;line-height:1.2}
+.mod-days{font-family:var(--mono);font-size:11px;color:var(--ink2);margin-inline-start:auto;white-space:nowrap}
+.mod-b{padding:15px 18px}
+.mod-p{font-size:14px;color:var(--ink2);margin:0 0 13px;max-width:none;line-height:1.6}
+.mrow{display:flex;gap:12px;border-top:1px solid var(--rule2);padding:9px 0;font-size:13.5px;align-items:flex-start}
+.mrow:first-of-type{border-top:1px solid var(--rule)}
+.mk{flex:0 0 96px;font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);padding-top:4px}
+.mv{flex:1;min-width:0;line-height:1.55}
+.mv ul{margin:0;padding-inline-start:17px}
+.mv li{margin-bottom:3px}
+.mv code,p code,td code{font-family:var(--mono);font-size:.87em;background:var(--rule2);padding:1px 5px;border-radius:2px}
+.dep{font-family:var(--mono);font-size:11.5px;color:var(--teal)}
+.acc{background:var(--teal-bg);border-inline-start:2px solid var(--teal);padding:8px 12px;font-size:13px;line-height:1.55}
+table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:13.5px}
+th{text-align:start;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);font-weight:500;padding:0 12px 7px 0;border-bottom:1.5px solid var(--ink)}
+td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule2);vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:1px solid var(--rule)}
+td:last-child,th:last-child{padding-inline-end:0}
+.note{border-inline-start:3px solid var(--teal);background:var(--teal-bg);padding:13px 16px;margin:18px 0;font-size:13.5px}
+.warn{border-inline-start:3px solid var(--rust);background:var(--rust-bg);padding:13px 16px;margin:18px 0;font-size:13.5px}
+.note-k,.warn-k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:5px;font-weight:500}
+.note-k{color:var(--teal)} .warn-k{color:var(--rust)}
+.note p,.warn p{margin:0;max-width:none} .note p+p,.warn p+p{margin-top:8px}
+.pill{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:2px;font-weight:500;vertical-align:2px}
+.p-crit{background:var(--rust-bg);color:var(--rust)}
+.p-core{background:var(--teal-bg);color:var(--teal)}
+.p-db{background:var(--amber-bg);color:var(--amber)}
+.chain{border:1px solid var(--ink);background:var(--card);padding:16px 18px;margin:18px 0;font-family:var(--mono);font-size:11.5px;line-height:2;overflow-x:auto;white-space:pre}
+.foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--rule);font-family:var(--mono);font-size:11px;color:var(--ink3);line-height:1.8}
+.navtoggle{display:none}
+@media(max-width:1040px){
+  .shell{display:block}
+  .nav{position:sticky;top:0;width:auto;height:auto;border-right:none;border-bottom:1px solid var(--rule);background:var(--paper);z-index:20;padding:12px 20px}
+  .nav-list{display:none} .nav-list.open{display:block;max-height:60vh;overflow-y:auto;padding-top:10px}
+  .nav-sub{margin-bottom:0}
+  .navtoggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:start}
+  .main{padding:0 20px 80px;max-width:none}
+  .tb-grid{grid-template-columns:repeat(2,1fr)}
+  .tb-cell{border-bottom:1px solid var(--rule)}
+  .tb-cell:nth-child(2n){border-right:none}
+  .tb-title{font-size:27px}
+}
+@media(max-width:560px){
+  body{font-size:14.5px}
+  .mrow{flex-direction:column;gap:2px}
+  .mk{flex:none;padding-top:0}
+  .tb-grid{grid-template-columns:1fr} .tb-cell{border-right:none}
+  table{font-size:12.5px} td,th{padding-inline-end:8px}
+  .mod-days{margin-inline-start:0;flex-basis:100%}
+}
+@media print{
+  .nav,.navtoggle{display:none!important}
+  body{background:#fff;font-size:10pt;line-height:1.42}
+  .shell,.main{display:block;max-width:none;padding:0;margin:0}
+  .sec-head,h3{page-break-after:avoid}
+  .mod,tr,.note,.warn,.chain{page-break-inside:avoid}
+  .pagebreak{page-break-before:always}
+  .titleblock{margin:0 0 20px}
+  a{color:var(--ink);text-decoration:none}
+  .note,.warn,.acc,.mod-h{background:#fff}
+  @page{margin:15mm 13mm}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<nav class="nav">
+  <button class="navtoggle" onclick="document.getElementById('nl').classList.toggle('open')">
+    <span><span class="nav-brand">Development Plan</span><br><span class="nav-sub">Module by module · v1.0</span></span>
+    <span style="font-family:var(--mono);font-size:11px;color:var(--ink3)">MENU</span>
+  </button>
+  <div class="deskbrand" style="display:none">
+    <div class="nav-brand">Development Plan</div>
+    <div class="nav-sub">Module by module · v1.0</div>
+  </div>
+  <div class="nav-list" id="nl">
+    <div class="nav-group">Overview</div>
+    <a href="#stack"><code>ST</code>Stack revisions</a>
+    <a href="#order"><code>BO</code>Build order</a>
+    <div class="nav-group">Layer 1 · Database</div>
+    <a href="#m01"><code>M01</code>Schema foundation</a>
+    <a href="#m02"><code>M02</code>Calculation engine</a>
+    <a href="#m03"><code>M03</code>Balance &amp; tolerance</a>
+    <a href="#m04"><code>M04</code>Audit &amp; RLS</a>
+    <div class="nav-group">Layer 2 · Master data</div>
+    <a href="#m05"><code>M05</code>Master data</a>
+    <a href="#m06"><code>M06</code>Pipe SKU master</a>
+    <div class="nav-group">Layer 3 · Material</div>
+    <a href="#m07"><code>M07</code>Coil receipt</a>
+    <a href="#m08"><code>M08</code>Lot engine</a>
+    <a href="#m09"><code>M09</code>QR labels</a>
+    <div class="nav-group">Layer 4 · Production</div>
+    <a href="#m10"><code>M10</code>Job card engine</a>
+    <a href="#m11"><code>M11</code>Six configs</a>
+    <a href="#m12"><code>M12</code>Scrap capture</a>
+    <a href="#m13"><code>M13</code>Quality check</a>
+    <a href="#m14"><code>M14</code>Approval queue</a>
+    <div class="nav-group">Layer 5 · Delivery</div>
+    <a href="#m15"><code>M15</code>Offline sync</a>
+    <a href="#m16"><code>M16</code>Reports</a>
+    <a href="#m17"><code>M17</code>Owner dashboard</a>
+    <a href="#m18"><code>M18</code>Admin</a>
+    <a href="#m19"><code>M19</code>Validation harness</a>
+    <a href="#m20"><code>M20</code>Hardening</a>
+    <div class="nav-group">Later</div>
+    <a href="#future"><code>P2</code>Phase 2–4 modules</a>
+    <a href="#sched"><code>SC</code>Schedule</a>
+  </div>
+</nav>
+
+<main class="main">
+
+<div class="titleblock">
+  <div class="tb-top">
+    <div class="tb-eyebrow">Development plan · Phase 1</div>
+    <h1 class="tb-title">Module-by-module build</h1>
+    <p class="tb-desc">Twenty modules in strict dependency order. Each names its dependencies, database objects, screens, rules and acceptance test. Nothing is built before what it rests on.</p>
+  </div>
+  <div class="tb-grid">
+    <div class="tb-cell"><div class="tb-k">Doc ref</div><div class="tb-v">FSF-ERP-DP-01</div></div>
+    <div class="tb-cell"><div class="tb-k">Revision</div><div class="tb-v">v1.0 — 07 Aug 2026</div></div>
+    <div class="tb-cell"><div class="tb-k">Companions</div><div class="tb-v">EP-01 plan · SD-01 design</div></div>
+    <div class="tb-cell"><div class="tb-k">Boilerplate</div><div class="tb-v">Complete</div></div>
+    <div class="tb-cell"><div class="tb-k">Modules</div><div class="tb-v">20</div></div>
+    <div class="tb-cell"><div class="tb-k">Effort</div><div class="tb-v">60 dev-days</div></div>
+    <div class="tb-cell"><div class="tb-k">Team</div><div class="tb-v">2 engineers</div></div>
+    <div class="tb-cell"><div class="tb-k">Elapsed</div><div class="tb-v">8 weeks with buffer</div></div>
+  </div>
+</div>
+
+<div class="warn">
+  <span class="warn-k">The one rule</span>
+  <p>Every module below exists to serve a single constraint: <code>input = output + scrap + loss</code>, enforced in the database at M03. If a module makes that constraint weaker, easier to bypass, or optional, it is wrong regardless of how well it is built.</p>
+</div>
+
+<!-- STACK -->
+<section id="stack">
+  <div class="sec-head"><span class="sec-ref">ST</span><h2 class="sec-title">Stack revisions</h2><span class="sec-meta">Apply now</span></div>
+  <p class="sec-intro">Two changes to the original spec, made at the cheapest possible moment — before any feature code exists.</p>
+  <table>
+    <tr><th style="width:130px">Package</th><th style="width:100px">Was</th><th style="width:100px">Now</th><th>Reason</th></tr>
+    <tr><td>tailwindcss</td><td>3.x</td><td><strong>4.x</strong></td><td>shadcn/ui components are updated for v4 and React 19. Building on v3 means adopting the deprecated default style before launch. Config becomes CSS-first <code>@theme inline</code>, not <code>tailwind.config.js</code>.</td></tr>
+    <tr><td>react / react-dom</td><td>18.3</td><td><strong>19.x</strong></td><td>Paired with the above. shadcn removed forwardRefs and adjusted types for 19.</td></tr>
+    <tr><td>vite</td><td>5.4</td><td><strong>latest</strong></td><td>Tailwind 4 uses the <code>@tailwindcss/vite</code> plugin rather than PostCSS; best tested on current Vite.</td></tr>
+    <tr><td>typescript</td><td colspan="2"><strong>hold at 5.9</strong></td><td>New compiler against an 8-week delivery is a bad trade. Revisit after Phase 1.</td></tr>
+    <tr><td>eslint</td><td colspan="2"><strong>hold at 9</strong></td><td>Plugin ecosystem still peers on ^9. Correct call.</td></tr>
+    <tr><td>zod</td><td>—</td><td><strong>4.x</strong></td><td>With <code>@hookform/resolvers</code> v5+.</td></tr>
+    <tr><td>toast</td><td>shadcn toast</td><td><strong>sonner</strong></td><td>toast is deprecated upstream.</td></tr>
+  </table>
+  <div class="note">
+    <span class="note-k">Design system consequence</span>
+    <p>SD-01 §8 tokens move from a JS theme extension into a CSS <code>@theme inline</code> block. Colours convert HSL → OKLCH (non-breaking). Every shadcn primitive now carries a <code>data-slot</code> attribute, which is the correct hook for the three density modes — target <code>[data-slot]</code> rather than adding wrapper classes.</p>
+  </div>
+</section>
+
+<!-- BUILD ORDER -->
+<section id="order">
+  <div class="sec-head"><span class="sec-ref">BO</span><h2 class="sec-title">Build order</h2><span class="sec-meta">Dependency chain</span></div>
+  <p class="sec-intro">Five layers. Nothing in a layer starts until the layer beneath it passes its acceptance test. The database is built first and almost completely — the frontend is a view onto rules that already exist.</p>
+
+  <div class="chain">LAYER 1  DATABASE          M01 ─→ M02 ─→ M03 ─→ M04
+         schema, maths,     schema  calc   balance  audit
+         rules, security                   tolerance  RLS
+                                  │
+LAYER 2  MASTER DATA       M05 ──┴── M06
+         reference tables   master    SKU
+                                  │
+LAYER 3  MATERIAL          M07 ─→ M08 ─→ M09
+         coils in, lots     GRN    lots   QR
+                                  │
+LAYER 4  PRODUCTION        M10 ─→ M11 ─→ M12 ─→ M13 ─→ M14
+         the six stages     engine configs scrap  QC   approve
+                                  │
+LAYER 5  DELIVERY          M15 ─→ M16 ─→ M17 ─→ M18 ─→ M19 ─→ M20
+         sync, reports,     sync   reports owner  admin valid  harden
+         validation, ship</div>
+
+  <div class="warn">
+    <span class="warn-k">Do not reorder</span>
+    <p>The temptation will be to build screens early so there is something to show. Resist it. M03 (mass balance) and M08 (lot genealogy) are the two modules that cannot be retrofitted — everything else can be rewritten in a week. Build them first, when they are cheap.</p>
+  </div>
+</section>
+
+<!-- ============ LAYER 1 ============ -->
+<section id="m01" class="pagebreak">
+  <div class="sec-head"><span class="sec-ref">L1</span><h2 class="sec-title">Layer 1 — Database</h2><span class="sec-meta">10 days</span></div>
+  <p class="sec-intro">All business logic lives here. An offline client running a stale build must not be able to write invalid data, which means the rules cannot live in React.</p>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M01</span><span class="mod-name">Schema foundation</span><span class="pill p-crit">Blocking</span><span class="mod-days">3 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The complete Phase 1 table set, written in one pass. Partial schemas invite migration churn later — write it all now, even tables not used until M16.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">Boilerplate migrations 0001–0005</div></div>
+      <div class="mrow"><div class="mk">DB objects</div><div class="mv"><code>supplier</code>, <code>steel_grade</code>, <code>pipe_sku</code>, <code>scrap_reason</code>, <code>tolerance_rule</code>, <code>coil_receipt</code>, <code>lot</code>, <code>job_card</code>, <code>job_input</code>, <code>job_output</code>, <code>scrap_entry</code>, <code>quality_check</code>, <code>production_output</code></div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Weights <code>numeric(12,3)</code> kg. Dimensions <code>numeric(10,2)</code> mm. Never floats.</li>
+        <li>Every weight column <code>CHECK (value &gt;= 0)</code></li>
+        <li><code>lot.parent_lot_id</code> self-FK, indexed</li>
+        <li><code>job_card.client_uuid</code> unique — idempotency</li>
+        <li><code>job_card</code> FK to <code>shift</code>, never a date column</li>
+        <li>No <code>ON DELETE CASCADE</code> anywhere. Status changes only.</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc"><code>db:reset</code> runs clean. <code>db:types</code> generates without error. Every FK and CHECK verified by a rejection test — insert bad data, expect failure.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M02</span><span class="mod-name">Calculation engine</span><span class="pill p-db">Postgres</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Every formula from SD-01 §5 as an immutable Postgres function. One definition each, called by triggers, views and the API alike. The TypeScript mirror in <code>shared/calc</code> is for instant UI feedback only and is never authoritative.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M01</div></div>
+      <div class="mrow"><div class="mk">Functions</div><div class="mv"><ul>
+        <li><code>calc_coil_length(kg, thickness, width)</code></li>
+        <li><code>calc_width_split(input_kg, old_w, new_w)</code> — used by HR cutter <em>and</em> slitting</li>
+        <li><code>calc_strip_width(shape, od, a, b, wall)</code></li>
+        <li><code>calc_strips_per_coil(width, strip_width, edge_trim)</code></li>
+        <li><code>calc_kg_per_m(shape, od, a, b, wall)</code></li>
+        <li><code>calc_mill_output(pieces, cut_length, kg_per_m)</code></li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">pgTAP suite reproducing the SD-01 §5 validation case exactly: 5,000 kg coil → 254.8 m → 8 strips → 93 kg side trim → <strong>316 pipes</strong>. Any deviation is a failing build, not a rounding note.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M03</span><span class="mod-name">Balance &amp; tolerance engine</span><span class="pill p-crit">Cannot retrofit</span><span class="mod-days">3 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The heart of the system. A job card cannot reach <code>approved</code> unless its weights balance. Tolerance evaluation runs in the same trigger, so a client cannot skip it.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M01, M02</div></div>
+      <div class="mrow"><div class="mk">Objects</div><div class="mv"><ul>
+        <li><code>fn_assert_balance(job_card_id)</code> — Σ inputs = Σ outputs + Σ scrap + loss, within epsilon (default 0.5 kg, configurable per process)</li>
+        <li><code>trg_job_card_status</code> — fires on transition to <code>pending_approval</code> and <code>approved</code></li>
+        <li><code>fn_evaluate_tolerance(process, condition, actual_pct)</code> → <code>ok | reason_required | approval_required</code></li>
+        <li><code>fn_derive_outputs(job_card_id)</code> — computes derived weights so the client never supplies them</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Out of tolerance <strong>never blocks recording</strong>. It demands a reason code and routes to approval. Never prevent an operator from recording reality.</li>
+        <li>Tolerance bands flag <em>both</em> directions — a suspiciously low pickling loss usually means weight-out was copied from weight-in.</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">pgTAP: an unbalanced job card cannot be approved by any path, including direct SQL as the service role. A 6% pickling loss produces <code>approval_required</code>; a 0.1% loss also flags.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M04</span><span class="mod-name">Audit &amp; RLS</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Access control enforced in the database, not by hiding UI. Audit is append-only and covers every weight field.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M01</div></div>
+      <div class="mrow"><div class="mk">Objects</div><div class="mv">Audit trigger attached to every weight-bearing table · RLS policies per role · <code>auth.user_role()</code>, <code>auth.user_machine()</code> · operator policy scoped to their own machine and open shift</div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">An operator JWT cannot read another machine's job cards, cannot approve anything, and cannot update an approved card. Every weight change appears in <code>audit_log</code> with old and new value. <code>audit_log</code> rejects UPDATE and DELETE.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAYER 2 ============ -->
+<section id="m05">
+  <div class="sec-head"><span class="sec-ref">L2</span><h2 class="sec-title">Layer 2 — Master data</h2><span class="sec-meta">5 days</span></div>
+  <p class="sec-intro">Office-facing CRUD. Low risk, but the SKU master carries frozen derived values and needs care.</p>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M05</span><span class="mod-name">Master data module</span><span class="mod-days">3 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Suppliers, grades, machines, shifts, workers, scrap reasons, tolerance rules. One generic table-and-drawer pattern reused across all seven.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M01, M04</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Office · list with search and filter · side-drawer create/edit · soft-delete with confirmation</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Scrap reasons and machines carry <code>label_en</code> and <code>label_ur</code> — both required</li>
+        <li>Shift definition includes <code>crosses_midnight</code>; reporting groups by shift, never by date</li>
+        <li>Worker PIN hashed with pgcrypto, never stored plain</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">All seven entities create, edit and soft-delete. Urdu labels render in Nastaliq. A referenced record cannot be hard-deleted.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M06</span><span class="mod-name">Pipe SKU master</span><span class="pill p-core">Blocked on Q-07</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Every SKU stores its strip width and kg/m, computed once at creation by M02 functions and then frozen. Editing a SKU creates a new version rather than mutating the old one — historic job cards must keep the values they were produced against.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M02, M05 · <strong>client SKU list (Q-07)</strong></div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Office · SKU list grouped by shape · create form with <strong>live derived preview</strong> of strip width and kg/m as dimensions are typed · version history</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Input in mm and gauge; store mm. Display both — the floor speaks inches and gauge.</li>
+        <li>Confirm which gauge table the client uses. Do not assume.</li>
+        <li>If their price list carries weight per piece, cross-check it against <code>calc_kg_per_m</code> and flag any SKU that disagrees by more than 2%.</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Full client SKU list loaded. Every derived kg/m within 2% of the client's own figure, or the discrepancy explained.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAYER 3 ============ -->
+<section id="m07" class="pagebreak">
+  <div class="sec-head"><span class="sec-ref">L3</span><h2 class="sec-title">Layer 3 — Material</h2><span class="sec-meta">9 days</span></div>
+  <p class="sec-intro">Steel enters the system and becomes traceable. M08 is the second module that cannot be retrofitted.</p>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M07</span><span class="mod-name">Coil receipt (GRN)</span><span class="mod-days">3 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The only place raw steel enters. One manual weight; everything else derived.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M02, M05, M08</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Office · GRN form · receipt register with variance column · coil detail</div></div>
+      <div class="mrow"><div class="mk">Fields</div><div class="mv">Supplier, heat number, grade, thickness, width, declared kg, actual kg, <strong>rust condition</strong> (light/moderate/heavy), vehicle, scale photo</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Length derived live from weight and dimensions as they type</li>
+        <li>Variance = (actual − declared) / declared. Flag beyond ±1%. Coils routinely run 1–3% under and nobody checks today.</li>
+        <li>Rust condition selects the pickling tolerance band later at M11 — mandatory field</li>
+        <li>Creates the root <code>lot</code> with <code>parent_lot_id = null</code></li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">A 5,000 kg × 1250 × 2.0 coil shows 254.8 m. A coil 3% under declared raises a visible flag. Root lot created and scannable.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M08</span><span class="mod-name">Lot engine &amp; genealogy</span><span class="pill p-crit">Cannot retrofit</span><span class="mod-days">4 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The table that makes this an ERP rather than six registers. Every transformation creates child lots pointing at their parent, so any finished bundle walks back to its heat number.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M01, M04</div></div>
+      <div class="mrow"><div class="mk">Objects</div><div class="mv"><ul>
+        <li><code>fn_lot_ancestry(lot_id)</code> — recursive CTE upward to root coil</li>
+        <li><code>fn_lot_descendants(lot_id)</code> — recursive CTE downward to bundles</li>
+        <li><code>fn_split_lot(parent, splits[])</code> — creates children, sets parent status <code>consumed</code>, asserts Σ children + scrap = parent</li>
+        <li><code>v_lot_current</code> — available lots by machine and stage</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Office and supervisor · lot browser with stage filter · <strong>genealogy tree view</strong> · lot detail with full history</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Lot codes are human-readable and sortable: <code>COIL-2026-0847</code>, <code>STRIP-0847-03</code>, <code>BDL-0847-03-12</code></li>
+        <li><strong>Width is read from the lot, never from the coil record.</strong> Width changes twice — HR cutter and slitting. This is EP-01 item P1-36.</li>
+        <li>A consumed lot cannot be an input again</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Seed a coil, split it three times, and walk back from a leaf bundle to the original heat number in one query. Dedicated test: a stage reading a stale width fails loudly rather than producing a wrong number.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M09</span><span class="mod-name">QR labels &amp; scanning</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Scanning replaces typing lot IDs. This removes the single largest source of manual error at zero hardware cost — the camera is already in the tablet.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M08</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Label preview and batch print (pdfmake) · <code>LotScanner</code> wired to real lots · manual-entry fallback always available</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Label carries lot code, weight, dimensions, SKU where applicable, and a large human-readable code for when the camera fails</li>
+        <li>Scanning an unknown or consumed lot gives a clear Urdu error, not a silent failure</li>
+        <li>Print sizes: coil label A5, strip label A6, bundle tag A7</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Print a label, scan it from a tablet at arm's length under shop lighting, resolve the correct lot. Test with a deliberately smudged print.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAYER 4 ============ -->
+<section id="m10" class="pagebreak">
+  <div class="sec-head"><span class="sec-ref">L4</span><h2 class="sec-title">Layer 4 — Production</h2><span class="sec-meta">16 days</span></div>
+  <p class="sec-intro">The six process stages. Built as one engine configured six ways — not six screens.</p>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M10</span><span class="mod-name">Job card engine</span><span class="pill p-crit">Build once</span><span class="mod-days">5 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">A declarative engine. Each process supplies a config object; the engine renders the screen, wires derivations, evaluates tolerance and writes the lots. Writing six separate screens would be six times the surface area and six places for the balance rule to drift.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M02, M03, M08, M09</div></div>
+      <div class="mrow"><div class="mk">Config shape</div><div class="mv"><ul>
+        <li><code>processType</code>, <code>inputLotType</code>, <code>outputLotType</code></li>
+        <li><code>enteredFields</code> — what the operator types (usually one)</li>
+        <li><code>derivedFields</code> — computed server-side, displayed read-only</li>
+        <li><code>scrapCategories</code>, <code>toleranceRule</code>, <code>qualityChecks</code></li>
+        <li><code>outputCardinality</code> — one-to-one or one-to-many</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Operator surface per SD-01 §8: status bar, scanned lot context, weight display, <strong>live derived readout</strong>, 64px keypad, 72px save. No back button, no menu.</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li><strong>Enter two, derive the third.</strong> The engine never accepts input, output and scrap together — one is always computed and locked, so the balance cannot be satisfied by fudging.</li>
+        <li>Derived values update as the operator types. This is the most valuable interaction in the system: the operator sees the consequence before committing.</li>
+        <li>Tolerance verdict inline, never a modal</li>
+        <li>Save writes to the outbox first, confirms immediately, syncs later</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">One config (pickling) runs end to end on a real tablet. Operator completes a card in under 15 seconds without scrolling or zooming.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M11</span><span class="mod-name">Six process configs</span><span class="mod-days">6 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Configuration, not code. If any of these needs engine changes, the engine abstraction is wrong — fix M10 rather than special-casing.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M10</div></div>
+      <div class="mrow"><div class="mk">Configs</div><div class="mv"><table style="margin:4px 0 0">
+        <tr><th style="width:96px">Stage</th><th style="width:96px">Entered</th><th>Derived</th></tr>
+        <tr><td>Receipt</td><td>Weight</td><td>Length</td></tr>
+        <tr><td>HR cutter</td><td>New width(s)</td><td>Output weights by width ratio · side trim</td></tr>
+        <tr><td>Pickling</td><td>Weight out</td><td>Scale loss · loss % · tolerance verdict</td></tr>
+        <tr><td>Rolling</td><td>Crop/reject kg</td><td>Output weight · new thickness</td></tr>
+        <tr><td>Slitting</td><td>SKU + strip count</td><td>Strip weights · side trim · cut plan preview</td></tr>
+        <tr><td>Pipe mill</td><td>Piece count</td><td>Output weight · mill scrap · yield %</td></tr>
+      </table></div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Pickling: <strong>no width change, no edge trim</strong> (confirmed Q-04). Tolerance band selected by the rust condition recorded at M07.</li>
+        <li>HR cutter and slitting share <code>calc_width_split</code> — same engine, different target width</li>
+        <li>Pipe mill counts pieces; it never weighs a bundle</li>
+        <li>Slitting shows strips-per-coil and side trim <em>before</em> the job runs</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">One coil passes through all six stages. Weight accounted at every step. Final pipe count matches the theoretical figure within expected yield.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M12</span><span class="mod-name">Scrap capture</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Scrap is never one lumped number. Separate row per category, because each has a different cause and a different person accountable.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M10, M05</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Inline within the job card · reason code picker in Urdu, large targets · optional photo</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Derived scrap (side trim, scale loss) is written automatically and marked <code>is_derived</code> — not typed</li>
+        <li>Manual scrap requires a reason code, always</li>
+        <li>Reason codes filtered by process — a mill operator never sees pickling codes</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Every scrap row carries a category. Derived and manual scrap are distinguishable in reports. Reason picker readable in daylight.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M13</span><span class="mod-name">Quality check — thickness at slitting</span><span class="pill p-core">EP-01 P1-35</span><span class="mod-days">1 day</span></div>
+    <div class="mod-b">
+      <p class="mod-p">They already gauge thickness at slitting and record it nowhere. One field makes rolling accountable: today, if pipe wall comes out wrong, nobody can prove whether it was the rolling mill or the pipe mill.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M10, M06</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">One numeric field on the slitting card · pass/fail against SKU tolerance, shown inline</div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Out-of-spec thickness records, flags, and appears in the approval queue. Two seconds of entry, no extra screen.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M14</span><span class="mod-name">Approval queue</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The supervisor's main surface. His job shifts from typing to reviewing — frame it that way when presenting, or it reads as demotion (EP-01 RK-11).</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M03, M10, M04</div></div>
+      <div class="mrow"><div class="mk">Screens</div><div class="mv">Tablet · pending queue sorted by severity · card detail with photo, derived figures and tolerance verdict · approve / reject with note · shift summary</div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv"><ul>
+        <li>Approval locks the card. Later edits are possible but audit-logged and re-enter the queue.</li>
+        <li>Rejection returns to the operator with a reason, in Urdu</li>
+        <li>Queue age visible — a card pending over one shift is escalated</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">An out-of-tolerance card appears within seconds of sync. Approval is impossible if the balance fails, even by direct API call.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAYER 5 ============ -->
+<section id="m15" class="pagebreak">
+  <div class="sec-head"><span class="sec-ref">L5</span><h2 class="sec-title">Layer 5 — Delivery</h2><span class="sec-meta">20 days</span></div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M15</span><span class="mod-name">Offline sync — real endpoints</span><span class="pill p-crit">Acceptance item</span><span class="mod-days">4 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The boilerplate outbox now points at real tables. Generators solve power; they do not solve signal inside a steel shed. Expect dead spots at the machines regardless of office connectivity.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M10, M11, M12</div></div>
+      <div class="mrow"><div class="mk">Scope</div><div class="mv"><ul>
+        <li>Master data cache: SKUs, machines, shifts, reason codes, tolerance rules, open lots at this machine</li>
+        <li>Outbox: job cards, scrap entries, quality checks, photos (compressed before queueing)</li>
+        <li>Server upserts on <code>client_uuid</code> — duplicate pushes are no-ops</li>
+        <li>Exponential backoff; permanent failures surface to the supervisor</li>
+        <li>Sync indicator on every screen; supervisor sees per-device sync age</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Playwright: enter a job card offline, close the tab for an hour, reopen, reconnect, assert exactly one row synced. Then push the same payload twice and assert still one row.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M16</span><span class="mod-name">Reports — exactly four</span><span class="mod-days">5 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Four reports answer everything the client asked for. A fifth dilutes the demo. Build these as Postgres views so the logic stays with the data.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M11, M12, M08</div></div>
+      <div class="mrow"><div class="mk">Reports</div><div class="mv"><ul>
+        <li><strong>Coil-to-pipe yield</strong> — one coil, six stages, weight in and out at each. The headline.</li>
+        <li><strong>Scrap by process by shift</strong> — sliceable by machine, operator, date range</li>
+        <li><strong>Theoretical vs actual pipe count</strong> — target vs produced, gap attributed stage by stage. The most valuable screen in the system.</li>
+        <li><strong>Scrap reconciliation</strong> — reported scrap vs scrap sold, monthly. If reported runs consistently below sold, steel is leaving the gate. This one report can pay for the project.</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Rules</div><div class="mv">Every report exports to Excel · date ranges snap to shift boundaries, never midnight · figures traceable to source job cards by click</div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">All four reproduce correct figures against the real historical coils seeded at M19.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M17</span><span class="mod-name">Owner dashboard</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Read-only, phone-first, glanceable. No entry, no filters, no clutter. If the owner has to think about how to use it, it has failed.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M16</div></div>
+      <div class="mrow"><div class="mk">Content</div><div class="mv">Today's tonnage in and out · yield % vs last week · scrap % by stage · pipes produced by SKU · exceptions pending approval</div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Loads in under two seconds on 3G. Readable one-handed. Nothing tappable that changes data.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M18</span><span class="mod-name">Admin &amp; settings</span><span class="mod-days">2 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Everything the client must be able to change without calling you. Anything hard-coded here becomes a support ticket forever.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M05, M03</div></div>
+      <div class="mrow"><div class="mk">Scope</div><div class="mv">User and role management · PIN reset · <strong>tolerance band editor</strong> · balance epsilon per process · edge-trim allowance · language default per role · label templates</div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Change a pickling tolerance band in the UI; the next job card evaluates against the new band with no deploy.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M19</span><span class="mod-name">Validation harness</span><span class="pill p-crit">Most-skipped step</span><span class="mod-days">3 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">Seed the real historical coils collected at P0-03 and check the system against reality. This is where you discover the model is wrong while fixing it is still cheap. Most teams skip it.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">M16 · <strong>real coil data (P0-03)</strong></div></div>
+      <div class="mrow"><div class="mk">Scope</div><div class="mv"><ul>
+        <li>Three or four real processed coils entered end to end</li>
+        <li>System output compared against the client's actual pipe counts</li>
+        <li>Discrepancies investigated, not explained away</li>
+        <li>One deliberately bad coil with out-of-tolerance pickling loss, for the demo (EP-01 P1-32)</li>
+        <li>Demo dataset frozen and reloadable by script</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">Every real coil reconciles within expected yield, or the gap is understood and documented. An unexplained gap means the model is wrong — stop and fix before demo.</div></div>
+    </div>
+  </div>
+
+  <div class="mod">
+    <div class="mod-h"><span class="mod-ref">M20</span><span class="mod-name">Hardening &amp; handover</span><span class="mod-days">4 days</span></div>
+    <div class="mod-b">
+      <p class="mod-p">The difference between a demo and a system someone else can run.</p>
+      <div class="mrow"><div class="mk">Depends</div><div class="mv dep">All</div></div>
+      <div class="mrow"><div class="mk">Scope</div><div class="mv"><ul>
+        <li>Full Urdu translation reviewed by a native speaker who works in a factory, not a translator</li>
+        <li>On-device testing: real tablets, real plant, daylight, gloves, screen protector</li>
+        <li>Error states and empty states on every screen</li>
+        <li>Sentry wired · database backup and restore rehearsed, not just configured</li>
+        <li>Urdu user guide with screenshots · admin guide · support contact and response times</li>
+        <li>Load test at 10× expected daily volume</li>
+      </ul></div></div>
+      <div class="mrow"><div class="mk">Accept</div><div class="mv acc">All four EP-01 Phase 1 acceptance criteria pass. A restore from backup is performed successfully, timed, and documented.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FUTURE -->
+<section id="future" class="pagebreak">
+  <div class="sec-head"><span class="sec-ref">P2</span><h2 class="sec-title">Phase 2–4 modules</h2><span class="sec-meta">Scoped later</span></div>
+  <p class="sec-intro">Listed so the Phase 1 schema leaves room for them. Do not build, do not price — scope after the parallel run.</p>
+  <table>
+    <tr><th style="width:66px">Ref</th><th style="width:190px">Module</th><th>Phase 1 provision needed</th></tr>
+    <tr><td><code>M21</code></td><td>Stock ledger &amp; WIP</td><td><code>lot.location</code> and <code>status</code> already carry it</td></tr>
+    <tr><td><code>M22</code></td><td>Inventory valuation</td><td>Add <code>cost_per_kg</code> to <code>lot</code> now, leave null</td></tr>
+    <tr><td><code>M23</code></td><td>Cut plan optimiser</td><td>Nesting across mixed SKUs — highest-value Phase 2 item</td></tr>
+    <tr><td><code>M24</code></td><td>Work orders &amp; allocation</td><td>Nullable <code>work_order_id</code> on <code>job_card</code></td></tr>
+    <tr><td><code>M25</code></td><td>Full QC suite</td><td><code>quality_check</code> table is already generic</td></tr>
+    <tr><td><code>M26</code></td><td>Downtime &amp; OEE</td><td>None</td></tr>
+    <tr><td><code>M27</code></td><td>Acid &amp; consumables</td><td>None</td></tr>
+    <tr><td><code>M28</code></td><td>Supplier scorecard</td><td>Rust condition and variance already captured at M07</td></tr>
+    <tr><td><code>M29</code></td><td>Purchase &amp; sales</td><td>None</td></tr>
+    <tr><td><code>M30</code></td><td>Costing per tonne / order</td><td>Rests entirely on M03 job card data</td></tr>
+    <tr><td><code>M31</code></td><td>Mill test certificate</td><td>Only possible because of M08 genealogy</td></tr>
+    <tr><td><code>M32</code></td><td>WhatsApp daily summary</td><td>Highest-adoption Phase 4 item — owner never opens the app</td></tr>
+  </table>
+  <div class="note">
+    <span class="note-k">Three columns to add now, leave null</span>
+    <p><code>lot.cost_per_kg</code>, <code>job_card.work_order_id</code>, <code>plant_id</code> on every table. Adding nullable columns today costs nothing; adding them to a populated production database costs a migration window.</p>
+  </div>
+</section>
+
+<!-- SCHEDULE -->
+<section id="sched">
+  <div class="sec-head"><span class="sec-ref">SC</span><h2 class="sec-title">Schedule</h2><span class="sec-meta">60 dev-days</span></div>
+  <table>
+    <tr><th style="width:70px">Week</th><th style="width:190px">Modules</th><th>Milestone</th></tr>
+    <tr><td>1</td><td>M01 · M02</td><td>Schema and formulas pass pgTAP against the 316-pipe case</td></tr>
+    <tr><td>2</td><td>M03 · M04</td><td><strong>Balance constraint provably unbypassable</strong></td></tr>
+    <tr><td>3</td><td>M05 · M06 · M08</td><td>Master data live, genealogy walks both directions</td></tr>
+    <tr><td>4</td><td>M07 · M09 · M10</td><td>First job card runs on a real tablet</td></tr>
+    <tr><td>5</td><td>M11 · M12 · M13</td><td><strong>One coil through all six stages</strong></td></tr>
+    <tr><td>6</td><td>M14 · M15 · M16</td><td>Offline sync proven, four reports correct</td></tr>
+    <tr><td>7</td><td>M17 · M18 · M19</td><td>Real historical coils reconcile</td></tr>
+    <tr><td>8</td><td>M20 · buffer</td><td>Demo</td></tr>
+  </table>
+  <div class="warn">
+    <span class="warn-k">Two hard gates</span>
+    <p><strong>End of week 2</strong> — if the balance constraint is bypassable, stop and fix. Everything above it inherits the weakness.</p>
+    <p><strong>End of week 7</strong> — if real coils don't reconcile, the model is wrong. Do not demo a system whose numbers you cannot defend; the client will test it against a coil they remember.</p>
+  </div>
+
+  <h3>What can run in parallel</h3>
+  <p>With two engineers: one owns Layer 1 and the database throughout; the other starts on M05/M06 from week 2 and takes the frontend from week 3. M10 is the natural convergence point — both should review the engine config shape before M11 begins, because six configs built on a wrong abstraction is the most expensive mistake available in this plan.</p>
+
+  <div class="foot">
+    FSF-ERP-DP-01 · Revision v1.0 · 07 August 2026<br>
+    Companion to FSF-ERP-EP-01 (execution plan) and FSF-ERP-SD-01 (system design).<br>
+    Module refs are permanent. Blocked on Q-07 (SKU list) at M06 and P0-03 (historical coils) at M19.
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+(function(){
+  var secs=[].slice.call(document.querySelectorAll('section'));
+  var links=[].slice.call(document.querySelectorAll('.nav a'));
+  function spy(){
+    var pos=window.scrollY+130,cur=secs[0];
+    secs.forEach(function(s){if(s.offsetTop<=pos)cur=s;});
+    links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur.id);});
+  }
+  window.addEventListener('scroll',spy,{passive:true});spy();
+  if(window.innerWidth>1040){
+    document.querySelector('.navtoggle').style.display='none';
+    document.querySelector('.deskbrand').style.display='block';
+    document.getElementById('nl').classList.add('open');
+  }
+})();
+</script>
+</body>
+</html>
