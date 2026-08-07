@@ -1,0 +1,27 @@
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+
+# Secrets — .env.example is the only env file that is committed.
+.env
+.env.*
+!.env.example
+
+# Supabase local state
+supabase/.temp
+supabase/.branches
+
+# Test artefacts
+playwright-report
+test-results
+blob-report
+.playwright
+
+# Editor / OS
+.DS_Store
+.idea
+*.swp
+.vscode/*
+!.vscode/extensions.json

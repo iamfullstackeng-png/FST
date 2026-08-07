@@ -1,0 +1,11 @@
+dist
+coverage
+node_modules
+pnpm-lock.yaml
+playwright-report
+test-results
+supabase/.temp
+
+# The authority document. Hand-drawn ASCII layouts and tables — a formatter
+# would reflow them and lose the operator-screen diagram in §8.
+SYSTEM_DESIGN.md

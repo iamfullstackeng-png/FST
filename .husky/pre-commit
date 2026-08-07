@@ -1,0 +1,8 @@
+set -e
+
+# Staged files: lint + format (lint-staged config in package.json).
+pnpm exec lint-staged
+
+# Whole-project typecheck. lint-staged only sees staged files, so a change that
+# breaks a type in an untouched file would otherwise sail through.
+pnpm run typecheck
