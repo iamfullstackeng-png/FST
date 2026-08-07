@@ -46,16 +46,42 @@ export type FieldSource = 'entered' | 'derived'
  */
 export type FieldOrigin = 'operator' | 'lot'
 
+/**
+ * How the operator supplies a value. Only meaningful when from === 'operator'.
+ *
+ * This is what makes SYSTEM_DESIGN §8 principle 1 -- "one number per screen" --
+ * checkable. The rule is about the KEYPAD, not about how many facts a card
+ * carries: slitting legitimately needs a SKU and a strip count, and only the
+ * count is a number being entered. One keypad field, any number of selections.
+ */
+export type FieldControl = 'keypad' | 'select' | 'scan'
+
 export interface FieldSpec {
   /** Stable key. Matches the column the value lands in. */
   key: string
   /** Defaults to 'operator'. */
   from?: FieldOrigin
+  /** How it is supplied. Defaults to 'keypad'. Ignored when from === 'lot'. */
+  control?: FieldControl
   /** i18n key for the label. Never a literal string — the floor reads Urdu. */
   labelKey: string
-  /** Which side of the balance this field contributes to, if any. */
+  /**
+   * Which side of the balance this field contributes to, IF ANY.
+   *
+   * Absent means the field is a PARAMETER: a value that feeds a derivation
+   * rather than sitting on the equation. The pipe mill's piece count is the
+   * case that matters -- the operator types a count, and
+   * calc.millOutput(pieces, cutLength, kgPerM) turns it into the output weight
+   * that does sit on the balance.
+   *
+   * There is deliberately no separate `role` field. "On the balance" is exactly
+   * "declares a side", and a second flag saying the same thing could disagree
+   * with this one -- the engine would then silently pick, which is the failure
+   * this config shape exists to prevent. A parameter is proven to be wired up
+   * by being named in a derivation's `inputs`, not by declaring itself so.
+   */
   side?: BalanceSide
-  unit: 'kg' | 'mm' | 'm' | 'pieces' | 'percent'
+  unit: 'kg' | 'mm' | 'm' | 'pieces' | 'percent' | 'sku'
   /** Decimal places. Weights are numeric(12,3); piece counts are integers. */
   precision: number
 }
@@ -92,7 +118,21 @@ export interface FieldSpec {
  */
 export type DerivationKind =
   | { kind: 'residual'; of: BalanceSide }
-  | { kind: 'formula'; formula: 'widthSplit' | 'millOutput' | 'coilLength' | 'stripWidth' }
+  | {
+      kind: 'formula'
+      formula: 'widthSplit' | 'millOutput' | 'coilLength' | 'stripWidth'
+      /**
+       * The fields this formula consumes, in order.
+       *
+       * Required, and validated to name declared fields. Without it a config
+       * could declare a piece count the operator types and a millOutput
+       * derivation, with NOTHING connecting them -- the count would be
+       * collected, ignored, and the output weight computed from whatever the
+       * engine happened to have. `inputs` is what makes a parameter provably
+       * wired to the derivation it feeds.
+       */
+      inputs: string[]
+    }
   | { kind: 'percentOf'; numerator: string; denominator: string }
 
 export interface DerivedFieldSpec extends FieldSpec {

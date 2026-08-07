@@ -104,11 +104,44 @@ describe('the calc.* boundary', () => {
   // The precedent guard. A residual balances BY CONSTRUCTION, so a config that
   // declares one where a formula exists is always balanced and always wrong.
   it.each(['hr_cutter', 'slitting', 'pipe_mill'] as const)(
-    'THROWS when %s declares a residual instead of a formula',
+    'THROWS when %s derives its OUTPUT as a residual',
     (processType) => {
-      expect(() => defineJobCardConfig({ ...base, processType })).toThrow(
-        /only valid for pickling and rolling/
-      )
+      expect(() =>
+        defineJobCardConfig({
+          ...base,
+          processType,
+          enteredFields: [
+            {
+              key: 'input_kg',
+              from: 'lot',
+              labelKey: 'x',
+              side: 'input',
+              unit: 'kg',
+              precision: 3,
+            },
+            { key: 'scrap_kg', labelKey: 'x', side: 'scrap', unit: 'kg', precision: 3 },
+          ],
+          derivedFields: [
+            {
+              key: 'output_kg',
+              labelKey: 'x',
+              side: 'output',
+              unit: 'kg',
+              precision: 3,
+              derivation: { kind: 'residual', of: 'output' },
+            },
+          ],
+        })
+      ).toThrow(/derives the OUTPUT side as a residual/)
+    }
+  )
+
+  // A residual SCRAP is what side trim and mill scrap genuinely are, and is
+  // what fn.derive_outputs computes. It must stay legal for every process.
+  it.each(['hr_cutter', 'slitting', 'pipe_mill'] as const)(
+    'ALLOWS %s to derive its SCRAP as a residual',
+    (processType) => {
+      expect(() => defineJobCardConfig({ ...base, processType })).not.toThrow()
     }
   )
 })
@@ -137,12 +170,63 @@ describe('outputCardinality "many"', () => {
         processType: 'rolling',
         outputCardinality: 'many',
         enteredFields: [
-          ...base.enteredFields,
-          { key: 'strip_count', labelKey: 'x', unit: 'pieces', precision: 0 },
+          { key: 'out_kg', from: 'lot', labelKey: 'x', side: 'output', unit: 'kg', precision: 3 },
+          { key: 'strip_count', labelKey: 'x', control: 'keypad', unit: 'pieces', precision: 0 },
         ],
+        derivedFields: [],
         cardinalityCountField: 'strip_count',
       })
     ).not.toThrow()
+  })
+})
+
+describe('one number per screen', () => {
+  it('THROWS on two keypad fields', () => {
+    expect(() =>
+      defineJobCardConfig({
+        ...base,
+        enteredFields: [
+          ...base.enteredFields,
+          { key: 'second_number', labelKey: 'x', control: 'keypad', unit: 'kg', precision: 3 },
+        ],
+      })
+    ).toThrow(/ONE number per operator screen/)
+  })
+
+  // Slitting needs a SKU and a count. A select is not a keypad, so the rule
+  // does not bite -- counting selections would have banned a screen §8 allows.
+  it('ALLOWS a selection alongside the one keypad field', () => {
+    expect(() =>
+      defineJobCardConfig({
+        ...base,
+        enteredFields: [
+          ...base.enteredFields,
+          { key: 'sku_id', labelKey: 'x', control: 'select', unit: 'sku', precision: 0 },
+        ],
+        derivedFields: [
+          ...base.derivedFields,
+          {
+            key: 'strip_width_mm',
+            labelKey: 'x',
+            unit: 'mm',
+            precision: 2,
+            derivation: { kind: 'formula', formula: 'stripWidth', inputs: ['sku_id'] },
+          },
+        ],
+      })
+    ).not.toThrow()
+  })
+
+  it('THROWS when an operator field feeds nothing', () => {
+    expect(() =>
+      defineJobCardConfig({
+        ...base,
+        enteredFields: [
+          ...base.enteredFields,
+          { key: 'orphan', labelKey: 'x', control: 'select', unit: 'sku', precision: 0 },
+        ],
+      })
+    ).toThrow(/consumed by no derivation/)
   })
 })
 
@@ -151,7 +235,10 @@ describe('field and tolerance wiring', () => {
     expect(() =>
       defineJobCardConfig({
         ...base,
-        enteredFields: [...base.enteredFields, ...base.enteredFields],
+        enteredFields: [
+          ...base.enteredFields,
+          { key: 'weight_out_kg', from: 'lot', labelKey: 'x', unit: 'kg', precision: 3 },
+        ],
       })
     ).toThrow(/duplicate field key/)
   })

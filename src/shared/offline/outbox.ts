@@ -22,8 +22,28 @@ const BASE_BACKOFF_MS = 2000
 
 /**
  * Attempts after which a row stops retrying and is surfaced to a supervisor
- * (SYSTEM_DESIGN §7, step 5). It is not discarded — a row that cannot sync is
- * still the only record that the work happened.
+ * (SYSTEM_DESIGN §7 step 5).
+ *
+ * ---------------------------------------------------------------------------
+ * AN EXHAUSTED ROW IS NEVER DISCARDED. DO NOT ADD A CLEANUP SWEEP.
+ * ---------------------------------------------------------------------------
+ *
+ * Until a row syncs, this device is the ONLY place the work exists. There is
+ * no server copy to fall back on — that is the entire premise of the outbox.
+ * Dropping a row that has run out of retries therefore deletes a coil's
+ * production data outright, and it does so with no trace: no audit_log entry,
+ * because audit_log lives in Postgres and this row never reached it.
+ *
+ * The failure is silent in the worst way. The mass balance would still close
+ * for every card that DID sync, so nothing downstream looks wrong. The steel
+ * simply stops being accounted for somewhere between the HR cutter and the
+ * mill, and surfaces weeks later as an unexplained yield gap in the M16
+ * reconciliation — the report whose whole job is to tell the client whether
+ * steel is leaving the gate.
+ *
+ * A row that cannot sync is a problem for a human to look at, not for a
+ * timer to tidy away. `discard()` exists and is deliberately never called by
+ * the sync worker.
  */
 export const MAX_ATTEMPTS = 8
 
