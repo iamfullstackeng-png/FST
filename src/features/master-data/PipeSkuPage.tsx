@@ -14,6 +14,7 @@ import {
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
+import { SignInGate } from '@/shared/ui/sign-in-gate'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 /**
@@ -31,6 +32,16 @@ function num(v: string): number | null {
 }
 
 export function PipeSkuPage() {
+  // Signed out and "no SKUs" are different screens. Without this the page
+  // rendered "0 current SKUs" over a database holding 136.
+  return (
+    <SignInGate suggestedEmail="office@foreststeel.local">
+      <PipeSkuTable />
+    </SignInGate>
+  )
+}
+
+function PipeSkuTable() {
   const { t } = useTranslation()
   const skus = usePipeSkus()
   const gauges = useWallGauges()

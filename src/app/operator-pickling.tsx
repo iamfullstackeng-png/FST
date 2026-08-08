@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { JobCardScreen } from '@/features/job-cards/engine/JobCardScreen'
 import { picklingConfig } from '@/features/job-cards/configs/pickling'
 import { supabase } from '@/shared/lib/supabase'
+import { SignInGate } from '@/shared/ui/sign-in-gate'
 
 /**
  * The live pickling screen, at /operator/pickling.
@@ -34,11 +35,24 @@ export function OperatorPickling() {
   const [ctx, setCtx] = useState<{ machineId: string; shiftId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const switched = useRef(false)
+  // ---------------------------------------------------------------------------
+  // URDU IS SCOPED TO THIS SCREEN, and restored on the way out.
+  // ---------------------------------------------------------------------------
+  //
+  // §8 principle 4 makes shop-floor screens Urdu-first and office screens
+  // English-first. Calling changeLanguage without restoring it changed the app
+  // GLOBALLY and PERSISTED to localStorage, so opening the operator screen once
+  // left the supervisor's approval queue in Urdu -- on his own laptop, until he
+  // found a language switcher.
+  //
+  // The previous language is captured on entry and put back on unmount, so this
+  // screen's preference never escapes it.
   useEffect(() => {
-    if (switched.current) return
-    switched.current = true
-    if (i18n.language !== 'ur') void i18n.changeLanguage('ur')
+    const previous = i18n.language
+    if (previous !== 'ur') void i18n.changeLanguage('ur')
+    return () => {
+      if (previous !== 'ur') void i18n.changeLanguage(previous)
+    }
   }, [i18n])
 
   useEffect(() => {
@@ -96,12 +110,14 @@ export function OperatorPickling() {
   }
 
   return (
-    <JobCardScreen
-      config={picklingConfig}
-      machineId={ctx.machineId}
-      shiftId={ctx.shiftId}
-      evaluateTolerance={evaluateTolerance}
-      reasonCodeFor={reasonCodeFor}
-    />
+    <SignInGate suggestedEmail="operator@foreststeel.local">
+      <JobCardScreen
+        config={picklingConfig}
+        machineId={ctx.machineId}
+        shiftId={ctx.shiftId}
+        evaluateTolerance={evaluateTolerance}
+        reasonCodeFor={reasonCodeFor}
+      />
+    </SignInGate>
   )
 }

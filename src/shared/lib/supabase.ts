@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Database } from './database.types'
+import { currentToken } from './session'
 
 /**
  * The Supabase client. SYSTEM_DESIGN §3, §9.
@@ -28,11 +29,19 @@ if (!url || !anonKey) {
 }
 
 export const supabase = createClient<Database>(url, anonKey, {
-  auth: {
-    // A wall tablet stays signed in across shifts; the operator never sees a
-    // login screen mid-entry because a token quietly expired.
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: false,
-  },
+  // ---------------------------------------------------------------------------
+  // The token comes from the SHARED session store, not from supabase-js's own.
+  // ---------------------------------------------------------------------------
+  //
+  // Every screen must agree on who is signed in. Agent B's features authenticate
+  // through shared/lib/session (a GoTrue call, token in sessionStorage), and
+  // this client previously kept a separate supabase-js session that was always
+  // empty -- so /office/skus and /operator/pickling sent the ANON key on every
+  // request and 401'd regardless of who had signed in elsewhere. M04 grants anon
+  // nothing, correctly.
+  //
+  // `accessToken` is called per request, so a sign-in on any screen takes effect
+  // on the next call from any other, with no reload and no second store to keep
+  // in step. Two session stores in one app is one more than can ever be right.
+  accessToken: () => Promise.resolve(currentToken() ?? ''),
 })
