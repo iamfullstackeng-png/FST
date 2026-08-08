@@ -162,6 +162,7 @@ export type Database = {
           id: string
           loss_kg: number | null
           machine_id: string
+          photo_path: string | null
           plant_id: string
           process_type: Database["public"]["Enums"]["process_type"]
           rejection_note: string | null
@@ -183,6 +184,7 @@ export type Database = {
           id?: string
           loss_kg?: number | null
           machine_id: string
+          photo_path?: string | null
           plant_id: string
           process_type: Database["public"]["Enums"]["process_type"]
           rejection_note?: string | null
@@ -204,6 +206,7 @@ export type Database = {
           id?: string
           loss_kg?: number | null
           machine_id?: string
+          photo_path?: string | null
           plant_id?: string
           process_type?: Database["public"]["Enums"]["process_type"]
           rejection_note?: string | null
@@ -229,6 +232,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "machine"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["machine_id"]
           },
           {
             foreignKeyName: "job_card_plant_id_fkey"
@@ -293,11 +303,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "job_input_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_approval_queue"
+            referencedColumns: ["job_card_id"]
+          },
+          {
+            foreignKeyName: "job_input_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_job_card_review"
+            referencedColumns: ["job_card_id"]
+          },
+          {
             foreignKeyName: "job_input_lot_id_fkey"
             columns: ["lot_id"]
             isOneToOne: false
             referencedRelation: "lot"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_input_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["lot_id"]
           },
           {
             foreignKeyName: "job_input_plant_id_fkey"
@@ -348,11 +379,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "job_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_approval_queue"
+            referencedColumns: ["job_card_id"]
+          },
+          {
+            foreignKeyName: "job_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_job_card_review"
+            referencedColumns: ["job_card_id"]
+          },
+          {
             foreignKeyName: "job_output_lot_id_fkey"
             columns: ["lot_id"]
             isOneToOne: false
             referencedRelation: "lot"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_output_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["lot_id"]
           },
           {
             foreignKeyName: "job_output_plant_id_fkey"
@@ -369,6 +421,7 @@ export type Database = {
           cost_per_kg: number | null
           created_at: string
           created_by: string | null
+          current_machine_id: string | null
           id: string
           length_m: number | null
           location: string | null
@@ -390,6 +443,7 @@ export type Database = {
           cost_per_kg?: number | null
           created_at?: string
           created_by?: string | null
+          current_machine_id?: string | null
           id?: string
           length_m?: number | null
           location?: string | null
@@ -411,6 +465,7 @@ export type Database = {
           cost_per_kg?: number | null
           created_at?: string
           created_by?: string | null
+          current_machine_id?: string | null
           id?: string
           length_m?: number | null
           location?: string | null
@@ -436,11 +491,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "lot_current_machine_same_plant"
+            columns: ["current_machine_id", "plant_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id", "plant_id"]
+          },
+          {
             foreignKeyName: "lot_parent_lot_id_fkey"
             columns: ["parent_lot_id"]
             isOneToOne: false
             referencedRelation: "lot"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_parent_lot_id_fkey"
+            columns: ["parent_lot_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["lot_id"]
           },
           {
             foreignKeyName: "lot_plant_id_fkey"
@@ -610,6 +679,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          timezone: string
           updated_at: string
         }
         Insert: {
@@ -620,6 +690,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          timezone?: string
           updated_at?: string
         }
         Update: {
@@ -630,6 +701,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          timezone?: string
           updated_at?: string
         }
         Relationships: []
@@ -713,11 +785,32 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "production_output_bundle_lot_id_fkey"
+            columns: ["bundle_lot_id"]
+            isOneToOne: true
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["lot_id"]
+          },
+          {
             foreignKeyName: "production_output_job_card_id_fkey"
             columns: ["job_card_id"]
             isOneToOne: false
             referencedRelation: "job_card"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_approval_queue"
+            referencedColumns: ["job_card_id"]
+          },
+          {
+            foreignKeyName: "production_output_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_job_card_review"
+            referencedColumns: ["job_card_id"]
           },
           {
             foreignKeyName: "production_output_plant_id_fkey"
@@ -787,6 +880,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "quality_check_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_approval_queue"
+            referencedColumns: ["job_card_id"]
+          },
+          {
+            foreignKeyName: "quality_check_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_job_card_review"
+            referencedColumns: ["job_card_id"]
+          },
+          {
             foreignKeyName: "quality_check_plant_id_fkey"
             columns: ["plant_id"]
             isOneToOne: false
@@ -844,6 +951,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "scrap_entry_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_approval_queue"
+            referencedColumns: ["job_card_id"]
+          },
+          {
+            foreignKeyName: "scrap_entry_job_card_id_fkey"
+            columns: ["job_card_id"]
+            isOneToOne: false
+            referencedRelation: "v_job_card_review"
+            referencedColumns: ["job_card_id"]
+          },
+          {
             foreignKeyName: "scrap_entry_plant_id_fkey"
             columns: ["plant_id"]
             isOneToOne: false
@@ -856,6 +977,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "scrap_reason"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrap_entry_scrap_reason_id_fkey"
+            columns: ["scrap_reason_id"]
+            isOneToOne: false
+            referencedRelation: "v_shift_scrap_by_reason"
+            referencedColumns: ["scrap_reason_id"]
           },
         ]
       }
@@ -1191,6 +1319,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "worker_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["machine_id"]
+          },
+          {
             foreignKeyName: "worker_plant_id_fkey"
             columns: ["plant_id"]
             isOneToOne: false
@@ -1201,9 +1336,364 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      v_approval_queue: {
+        Row: {
+          age: string | null
+          approved_at: string | null
+          approved_by: string | null
+          approved_by_name: string | null
+          condition_key: string | null
+          created_at: string | null
+          derived_figures: string[] | null
+          ended_at: string | null
+          escalated: boolean | null
+          has_bands: boolean | null
+          input_kg: number | null
+          job_card_id: string | null
+          loss_kg: number | null
+          loss_pct: number | null
+          machine_code: string | null
+          machine_id: string | null
+          machine_name_en: string | null
+          machine_name_ur: string | null
+          output_kg: number | null
+          plant_id: string | null
+          process_type: Database["public"]["Enums"]["process_type"] | null
+          rejection_note: string | null
+          scrap_kg: number | null
+          severity: number | null
+          shift_code: string | null
+          shift_date: string | null
+          shift_end_time: string | null
+          shift_id: string | null
+          shift_length: string | null
+          shift_name_en: string | null
+          shift_name_ur: string | null
+          shift_start_time: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["job_card_status"] | null
+          submitted_at: string | null
+          tolerance_verdict: string | null
+          updated_at: string | null
+          worker_code: string | null
+          worker_id: string | null
+          worker_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["machine_id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shift"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_job_card_review: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          approved_by_name: string | null
+          condition_key: string | null
+          created_at: string | null
+          derived_figures: string[] | null
+          ended_at: string | null
+          has_bands: boolean | null
+          input_kg: number | null
+          job_card_id: string | null
+          loss_kg: number | null
+          loss_pct: number | null
+          machine_code: string | null
+          machine_id: string | null
+          machine_name_en: string | null
+          machine_name_ur: string | null
+          output_kg: number | null
+          plant_id: string | null
+          process_type: Database["public"]["Enums"]["process_type"] | null
+          rejection_note: string | null
+          scrap_kg: number | null
+          severity: number | null
+          shift_code: string | null
+          shift_date: string | null
+          shift_end_time: string | null
+          shift_id: string | null
+          shift_length: string | null
+          shift_name_en: string | null
+          shift_name_ur: string | null
+          shift_start_time: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["job_card_status"] | null
+          submitted_at: string | null
+          tolerance_verdict: string | null
+          updated_at: string | null
+          worker_code: string | null
+          worker_id: string | null
+          worker_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["machine_id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shift"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "worker"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_lot_current: {
+        Row: {
+          created_at: string | null
+          length_m: number | null
+          location: string | null
+          lot_code: string | null
+          lot_id: string | null
+          lot_type: Database["public"]["Enums"]["lot_type"] | null
+          machine_code: string | null
+          machine_id: string | null
+          machine_name_en: string | null
+          machine_name_ur: string | null
+          parent_lot_id: string | null
+          piece_count: number | null
+          plant_id: string | null
+          sku_id: string | null
+          stage: Database["public"]["Enums"]["process_type"] | null
+          status: Database["public"]["Enums"]["lot_status"] | null
+          thickness_mm: number | null
+          updated_at: string | null
+          weight_kg: number | null
+          width_mm: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_parent_lot_id_fkey"
+            columns: ["parent_lot_id"]
+            isOneToOne: false
+            referencedRelation: "lot"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_parent_lot_id_fkey"
+            columns: ["parent_lot_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["lot_id"]
+          },
+          {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_sku_id_fkey"
+            columns: ["sku_id"]
+            isOneToOne: false
+            referencedRelation: "pipe_sku"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_shift_scrap_by_reason: {
+        Row: {
+          is_derived: boolean | null
+          plant_id: string | null
+          reason_code: string | null
+          reason_label_en: string | null
+          reason_label_ur: string | null
+          scrap_reason_id: string | null
+          shift_date: string | null
+          shift_id: string | null
+          weight_kg: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shift"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_shift_summary: {
+        Row: {
+          cards_approved: number | null
+          cards_draft: number | null
+          cards_pending: number | null
+          cards_rejected: number | null
+          cards_total: number | null
+          input_kg: number | null
+          loss_kg: number | null
+          output_kg: number | null
+          plant_id: string | null
+          scrap_kg: number | null
+          shift_code: string | null
+          shift_date: string | null
+          shift_id: string | null
+          shift_name_en: string | null
+          shift_name_ur: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shift"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
+      approve_job_card: { Args: { p_job_card_id: string }; Returns: undefined }
+      job_card_derived_figures: {
+        Args: { p_process: Database["public"]["Enums"]["process_type"] }
+        Returns: string[]
+      }
+      lot_ancestry: {
+        Args: { p_lot_id: string }
+        Returns: {
+          coil_receipt_id: string
+          depth: number
+          heat_no: string
+          lot_code: string
+          lot_id: string
+          lot_type: Database["public"]["Enums"]["lot_type"]
+          machine_code: string
+          parent_lot_id: string
+          piece_count: number
+          process_type: Database["public"]["Enums"]["process_type"]
+          produced_by_job_card_id: string
+          status: Database["public"]["Enums"]["lot_status"]
+          thickness_mm: number
+          weight_kg: number
+          width_mm: number
+        }[]
+      }
+      lot_descendants: {
+        Args: { p_lot_id: string }
+        Returns: {
+          coil_receipt_id: string
+          depth: number
+          heat_no: string
+          lot_code: string
+          lot_id: string
+          lot_type: Database["public"]["Enums"]["lot_type"]
+          machine_code: string
+          parent_lot_id: string
+          piece_count: number
+          process_type: Database["public"]["Enums"]["process_type"]
+          produced_by_job_card_id: string
+          status: Database["public"]["Enums"]["lot_status"]
+          thickness_mm: number
+          weight_kg: number
+          width_mm: number
+        }[]
+      }
+      reject_job_card: {
+        Args: { p_job_card_id: string; p_note: string }
+        Returns: undefined
+      }
+      reopen_job_card: {
+        Args: { p_job_card_id: string; p_reason: string }
+        Returns: undefined
+      }
+      submit_pickling_card: {
+        Args: {
+          p_client_uuid: string
+          p_input_lot_id: string
+          p_machine_id: string
+          p_output_kg: number
+          p_reason_code?: string
+          p_shift_id: string
+        }
+        Returns: string
+      }
       version_pipe_sku: {
         Args: {
           p_cut_length_m?: number

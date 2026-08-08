@@ -69,7 +69,12 @@
     "rustHeavy": "Heavy rust",
     "enterWeight": "Enter the weight",
     "unsupportedTitle": "This screen is too small",
-    "unsupportedBody": "The operator screen needs a taller display. Use a tablet that meets the minimum height below, or rotate this device to portrait."
+    "unsupportedBody": "The operator screen needs a taller display. Use a tablet that meets the minimum height below, or rotate this device to portrait.",
+    "chooseLot": "Choose a coil",
+    "noLots": "No coils at this machine",
+    "noLotsBody": "Nothing is waiting here right now.",
+    "lotsUnavailable": "Could not load the coil list",
+    "lotsUnavailableBody": "This is a connection problem, not an empty machine. There may still be steel waiting here. Try again."
   },
   "sku": {
     "title": "Pipe SKUs",

@@ -1,0 +1,103 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { enqueue, pendingCount } from '@/shared/offline/outbox'
+import { supabase } from '@/shared/lib/supabase'
+
+/**
+ * Saves a job card: outbox first, confirm immediately, sync after.
+ *
+ * SYSTEM_DESIGN §7, steps 1-3. The operator is told the entry is saved the
+ * moment it is durable ON THE DEVICE, never after a network round trip — a mill
+ * has dead spots, and an operator watching a spinner goes back to the paper
+ * register.
+ */
+
+export interface SaveJobCardInput {
+  clientUuid: string
+  plantId: string
+  machineId: string
+  shiftId: string
+  workerId: string
+  shiftDate: string
+  processType: 'pickling'
+  inputLotId: string
+  inputKg: number
+  outputKg: number
+  /** Required when the tolerance verdict is not ok. */
+  reasonCode?: string
+}
+
+/**
+ * What the client sends, and what it deliberately does NOT.
+ *
+ * No derived value is included. Not the scale loss, not the loss percentage,
+ * not the tolerance verdict — `fn.derive_outputs` recomputes every one of them
+ * server-side inside the trigger that asserts the balance (M03), and
+ * `fn.assert_balance` refuses to run at all unless derivation has stamped its
+ * token first (0019).
+ *
+ * Sending a derived weight would not corrupt anything, because the server
+ * overwrites it. It would do something worse: make the payload LOOK
+ * authoritative, so the next person to read this file wires a screen that
+ * trusts it.
+ */
+function toPayload(input: SaveJobCardInput) {
+  return {
+    client_uuid: input.clientUuid,
+    plant_id: input.plantId,
+    process_type: input.processType,
+    machine_id: input.machineId,
+    shift_id: input.shiftId,
+    worker_id: input.workerId,
+    shift_date: input.shiftDate,
+    loss_kg: 0,
+    input_lot_id: input.inputLotId,
+    input_kg: input.inputKg,
+    output_kg: input.outputKg,
+    reason_code: input.reasonCode ?? null,
+  }
+}
+
+export function useSaveJobCard() {
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: SaveJobCardInput): Promise<{ pending: number }> => {
+      // 1. Durable on the device. This is the only step the operator waits for.
+      await enqueue({
+        table: 'job_card_submission',
+        clientUuid: input.clientUuid,
+        payload: toPayload(input),
+      })
+
+      // 2. Try to push straight away if there is signal, but do NOT await the
+      //    result for the operator's benefit — the confirmation has been earned
+      //    already. A failure here is not a failed save; the row stays queued
+      //    and the sync worker retries with backoff.
+      void pushOne(input).catch(() => undefined)
+
+      return { pending: await pendingCount() }
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['v_lot_current'] })
+    },
+  })
+}
+
+/**
+ * One push attempt. Separate from the mutation so a network failure can never
+ * turn into a failed save from the operator's point of view.
+ */
+async function pushOne(input: SaveJobCardInput): Promise<void> {
+  // p_reason_code omitted rather than passed as undefined: the function
+  // defaults it to null, and exactOptionalPropertyTypes distinguishes the two.
+  const { error } = await supabase.rpc('submit_pickling_card', {
+    p_client_uuid: input.clientUuid,
+    p_machine_id: input.machineId,
+    p_shift_id: input.shiftId,
+    p_input_lot_id: input.inputLotId,
+    p_output_kg: input.outputKg,
+    ...(input.reasonCode !== undefined && { p_reason_code: input.reasonCode }),
+  })
+  if (error) throw new Error(error.message)
+}
