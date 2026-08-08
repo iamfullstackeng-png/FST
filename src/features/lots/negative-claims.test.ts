@@ -14,11 +14,21 @@
  * Each case asserts BOTH halves: that the failure is shown, AND that the
  * negative claim is absent. Asserting only the first would pass against a
  * screen that says "could not load" and "none" in the same breath.
+ *
+ * i18next is initialised with the REAL en.json rather than stubbed, so these
+ * assertions still read as the English a supervisor sees. It also means a key
+ * that does not exist fails here: i18next falls back to returning the key
+ * itself, so `lots.noMatch` would appear in the markup instead of "No lots
+ * match these filters" and the expectation would miss.
  */
 
+import i18n from 'i18next'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { initReactI18next } from 'react-i18next'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import en from '@/shared/i18n/en.json'
 
 import { isEmptyArray, resolveQuery } from '@/shared/lib/query-state'
 
@@ -26,6 +36,14 @@ import { GenealogyTree, TraceSummary } from './GenealogyTree'
 import { LotBrowser } from './LotBrowser'
 import { HistorySlot, LotDetail } from './LotDetail'
 import { EMPTY_FILTERS, type GenealogyRow, type LotRow } from './types'
+
+beforeAll(async () => {
+  await i18n.use(initReactI18next).init({
+    lng: 'en',
+    resources: { en: { translation: en } },
+    interpolation: { escapeValue: false },
+  })
+})
 
 const FAILURE = 'lot: 503 upstream connect error'
 
@@ -108,16 +126,17 @@ describe("a lot's history", () => {
     const html = renderToStaticMarkup(
       createElement(HistorySlot, { title: 'Produced by', failed: FAILURE, isEmpty: true })
     )
-    expect(html).toContain('could not load')
-    expect(html).not.toContain('none')
+    // Prefix only: renderToStaticMarkup escapes the apostrophe to &#x27;.
+    expect(html).toContain('Could not load this lot')
+    expect(html).not.toContain('Nothing to show')
   })
 
   it('says "none" only when the query succeeded and found nothing', () => {
     const html = renderToStaticMarkup(
       createElement(HistorySlot, { title: 'Produced by', failed: null, isEmpty: true })
     )
-    expect(html).toContain('none')
-    expect(html).not.toContain('could not load')
+    expect(html).toContain('Nothing to show')
+    expect(html).not.toContain('Could not load')
   })
 })
 
@@ -136,16 +155,16 @@ describe('the genealogy trace', () => {
         onSelect: () => undefined,
       })
     )
-    expect(html).toContain('could not trace this lot')
-    expect(html).not.toContain('no heat number')
+    expect(html).toContain('Could not trace this lot')
+    expect(html).not.toContain('No heat number')
   })
 
   it('says "no heat number" only when the walk succeeded and there was none', () => {
     const html = renderToStaticMarkup(
       createElement(TraceSummary, { failed: null, heat: null, ancestry, onSelect: () => undefined })
     )
-    expect(html).toContain('no heat number')
-    expect(html).not.toContain('could not trace')
+    expect(html).toContain('No heat number')
+    expect(html).not.toContain('Could not trace')
   })
 
   it('shows the heat number when the walk found one', () => {
@@ -158,7 +177,7 @@ describe('the genealogy trace', () => {
       })
     )
     expect(html).toContain('HEAT-DEMO-0847')
-    expect(html).not.toContain('no heat number')
+    expect(html).not.toContain('No heat number')
   })
 })
 

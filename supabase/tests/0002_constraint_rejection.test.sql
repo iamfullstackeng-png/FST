@@ -47,6 +47,12 @@ from fx f, public.coil_receipt cr where cr.heat_no = 'HEAT-TEST-001';
 --
 -- Same family as a fixture built against a permissive validator: this one was
 -- built against an empty database and encoded the emptiness.
+--
+-- The unqualified UPDATEs below were the worse half of it. `update job_card set
+-- loss_kg = -1.000` with no WHERE rewrites EVERY card in the table; it only
+-- ever tested a constraint because the table held exactly one row. With real
+-- data it reaches an approved card, M03's immutability guard raises 42501
+-- first, and the CHECK under test is never reached.
 insert into public.job_card
   (id, plant_id, process_type, machine_id, shift_id, worker_id, shift_date)
 select '00000002-0000-4000-8000-00000000000c', plant_id, 'pickling',
@@ -79,7 +85,7 @@ select throws_ok(
   '23514', null, 'scrap_entry.weight_kg rejects a negative weight');
 
 select throws_ok(
-  $$ update public.job_card set loss_kg = -1.000 $$,
+  $$ update public.job_card set loss_kg = -1.000 where id = '00000002-0000-4000-8000-00000000000c' $$,
   '23514', null, 'job_card.loss_kg rejects a negative weight');
 
 select throws_ok(
@@ -161,21 +167,21 @@ select throws_ok(
 -- ===========================================================================
 
 select throws_ok(
-  $$ update public.job_card set status = 'approved' $$,
+  $$ update public.job_card set status = 'approved' where id = '00000002-0000-4000-8000-00000000000c' $$,
   '23514', null, 'a job card cannot be approved without approved_by and approved_at');
 
 select throws_ok(
-  $$ update public.job_card set status = 'rejected' $$,
+  $$ update public.job_card set status = 'rejected' where id = '00000002-0000-4000-8000-00000000000c' $$,
   '23514', null, 'a job card cannot be rejected without a rejection_note');
 
 select throws_ok(
-  $$ update public.job_card set ended_at = started_at - interval '1 hour' $$,
+  $$ update public.job_card set ended_at = started_at - interval '1 hour' where id = '00000002-0000-4000-8000-00000000000c' $$,
   '23514', null, 'job_card rejects ended_at before started_at');
 
 select throws_ok(
   $$ insert into public.job_card (plant_id, process_type, machine_id, shift_id, worker_id, shift_date, client_uuid)
      select plant_id, 'pickling', machine_id, shift_id, worker_id, current_date,
-            (select client_uuid from public.job_card limit 1) from fx $$,
+            (select client_uuid from public.job_card where id = '00000002-0000-4000-8000-00000000000c') from fx $$,
   '23505', null, 'job_card.client_uuid is unique -- a replayed offline push cannot create a second card');
 
 -- ===========================================================================

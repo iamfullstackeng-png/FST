@@ -139,7 +139,7 @@ export function ApprovalQueue({
                     <span className="font-medium text-ink" data-numeric>
                       {row.machine_code}
                     </span>
-                    <span className="text-ink-2">{row.process_type}</span>
+                    <span className="text-ink-2">{t(`process.${row.process_type}`)}</span>
                     <Badge variant="outline">{row.shift_code}</Badge>
                     <span className="text-caption text-ink-3">{row.worker_name}</span>
                   </span>

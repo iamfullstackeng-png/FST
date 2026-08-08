@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { fetchAncestry, fetchChildren } from './api'
 import type { GenealogyRow, LotRow } from './types'
@@ -41,11 +42,12 @@ const typeTone: Record<string, string> = {
 }
 
 function TypeBadge({ type }: { type: string }) {
+  const { t } = useTranslation()
   return (
     <span
       className={`inline-flex items-center rounded-control px-1.5 py-0.5 text-caption font-medium ${typeTone[type] ?? 'bg-surface text-ink-2'}`}
     >
-      {type}
+      {t(`lotType.${type}`)}
     </span>
   )
 }
@@ -80,6 +82,7 @@ function UnaccountedLine({
   children: LotRow[]
   depth: number
 }) {
+  const { t } = useTranslation()
   if (children.length === 0) return null
   const missing = unaccountedKg(parent, children)
   // Below a tenth of a kilogram is rounding on a floor scale, not a finding.
@@ -90,12 +93,11 @@ function UnaccountedLine({
       style={{ paddingInlineStart: `${Math.min(depth, 6) * 14 + 52}px` }}
     >
       <span className={tone} data-numeric>
-        {missing >= 0 ? '\u2212' : '+'}
-        {kg(Math.abs(missing).toFixed(3))} kg unaccounted
+        {t('lots.unaccounted', {
+          kg: `${missing >= 0 ? '\u2212' : '+'}${kg(Math.abs(missing).toFixed(3))}`,
+        })}
       </span>
-      <span className="text-ink-3">
-        across {children.length} {children.length === 1 ? 'child' : 'children'}
-      </span>
+      <span className="text-ink-3">{t('lots.acrossChildren', { count: children.length })}</span>
     </div>
   )
 }
@@ -113,6 +115,7 @@ function TreeRow({
   onToggle: (lotId: string) => void
   onSelect: (lotId: string) => void
 }) {
+  const { t } = useTranslation()
   const isSelected = node.lot.id === selectedLotId
   // A leaf is a node we have loaded and found nothing under. Before that we do
   // not know, so the expander stays available rather than guessing.
@@ -134,7 +137,7 @@ function TreeRow({
           onClick={() => onToggle(node.lot.id)}
           disabled={isKnownLeaf}
           aria-expanded={node.expanded}
-          aria-label={node.expanded ? 'Collapse' : 'Expand'}
+          aria-label={node.expanded ? t('lots.collapse') : t('lots.expand')}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border text-ink-2 disabled:border-transparent disabled:text-ink-3"
         >
           {node.loading ? '…' : isKnownLeaf ? '·' : node.expanded ? '−' : '+'}
@@ -245,16 +248,19 @@ export function TraceSummary({
   ancestry: GenealogyRow[]
   onSelect: (lotId: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="border-b border-border bg-surface px-3 py-2">
-      <div className="text-label uppercase tracking-[0.06em] text-ink-3">Traces back to</div>
+      <div className="text-label uppercase tracking-[0.06em] text-ink-3">
+        {t('lots.tracesBackTo')}
+      </div>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         {failed !== null ? (
           <span role="alert" className="text-danger">
-            could not trace this lot — {failed}
+            {t('lots.ancestryFailed')} — {failed}
           </span>
         ) : heat === null ? (
-          <span className="text-ink-3">no heat number on this chain</span>
+          <span className="text-ink-3">{t('lots.noHeat')}</span>
         ) : (
           <span className="text-h2 font-semibold text-ink" data-numeric>
             {heat}
@@ -262,7 +268,7 @@ export function TraceSummary({
         )}
         {failed === null && (
           <span className="text-caption text-ink-3">
-            {ancestry.length} generation{ancestry.length === 1 ? '' : 's'}
+            {t('lots.generations', { count: ancestry.length })}
           </span>
         )}
       </div>
@@ -300,6 +306,7 @@ export function GenealogyTree({
   selectedLotId: string | null
   onSelect: (lotId: string) => void
 }) {
+  const { t } = useTranslation()
   const [tree, setTree] = useState<TreeState>(EMPTY_TREE)
   const key = rootLotId ?? ''
 
@@ -420,11 +427,11 @@ export function GenealogyTree({
           patch(lotId, (n) => ({
             ...n,
             loading: false,
-            error: error instanceof Error ? error.message : 'could not load children',
+            error: error instanceof Error ? error.message : t('lots.childrenFailed'),
           }))
         })
     },
-    [nodes]
+    [nodes, t]
   )
 
   /**
@@ -446,9 +453,7 @@ export function GenealogyTree({
 
   if (rootLotId === null) {
     return (
-      <div className="flex h-40 items-center justify-center text-ink-3">
-        Select a lot to see where it came from.
-      </div>
+      <div className="flex h-40 items-center justify-center text-ink-3">{t('lots.selectLot')}</div>
     )
   }
 
@@ -475,7 +480,7 @@ export function GenealogyTree({
       </div>
 
       <div className="px-3 py-2 text-caption text-ink-3">
-        {visible.length} node{visible.length === 1 ? '' : 's'} rendered. Children load on expand.
+        {t('lots.nodesRendered', { count: visible.length })}
       </div>
     </div>
   )

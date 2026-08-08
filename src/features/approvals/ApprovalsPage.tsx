@@ -5,6 +5,8 @@ import { Button } from '@/shared/ui/button'
 
 import { fetchMachines, fetchQueue, fetchReview, isSignedIn, signIn } from './api'
 import { ApprovalActions } from './ApprovalActions'
+import { LanguageSwitcher } from '@/app/language-switcher'
+
 import { ApprovalQueue, QueueCountBadge } from './ApprovalQueue'
 import { CardDetail } from './CardDetail'
 import { ShiftSummary } from './ShiftSummary'
@@ -205,7 +207,8 @@ export function ApprovalsPage() {
       <header className="flex min-h-12 flex-wrap items-center gap-4 border-b border-border px-3 py-2">
         <span className="text-h2 font-semibold text-ink">{t('approvals.title')}</span>
         <QueueCountBadge count={rows.length} escalated={escalatedCount} />
-        <div className="ms-auto flex gap-1">
+        <LanguageSwitcher className="ms-auto" />
+        <div className="flex gap-1">
           {(['queue', 'shift'] as const).map((value) => (
             <Button
               key={value}

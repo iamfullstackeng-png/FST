@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { LanguageSwitcher } from '@/app/language-switcher'
 
 import { isSignedIn } from '@/shared/lib/session'
 
@@ -26,6 +29,7 @@ import { EMPTY_FILTERS, type LotFilters, type LotRow, type Machine } from './typ
 type Tab = 'detail' | 'tree'
 
 function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('supervisor@foreststeel.local')
   const [password, setPassword] = useState('forest123')
   const [error, setError] = useState<string | null>(null)
@@ -47,12 +51,10 @@ function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <form onSubmit={submit} className="mx-auto mt-16 w-full max-w-sm px-4">
-      <h1 className="text-h1 font-semibold text-ink">Forest Steel — lots</h1>
-      <p className="mt-1 text-caption text-ink-2">
-        Sign in. What you can see is decided by the database, not by this screen.
-      </p>
+      <h1 className="text-h1 font-semibold text-ink">{t('lots.title')}</h1>
+      <p className="mt-1 text-caption text-ink-2">{t('lots.signInBody')}</p>
       <label className="mt-6 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">Email</span>
+        <span className="text-label uppercase tracking-[0.06em] text-ink-3">{t('auth.email')}</span>
         <input
           className="h-9 rounded-control border border-border bg-bg px-2 text-ink outline-none focus:border-primary"
           value={email}
@@ -60,7 +62,9 @@ function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
         />
       </label>
       <label className="mt-3 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">Password</span>
+        <span className="text-label uppercase tracking-[0.06em] text-ink-3">
+          {t('auth.password')}
+        </span>
         <input
           type="password"
           autoComplete="current-password"
@@ -75,7 +79,7 @@ function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
         disabled={busy}
         className="mt-5 h-9 w-full rounded-control bg-primary px-3 text-primary-fg disabled:opacity-60"
       >
-        {busy ? 'Signing in…' : 'Sign in'}
+        {busy ? t('common.loading') : t('auth.signIn')}
       </button>
     </form>
   )
@@ -97,6 +101,7 @@ interface ListState {
 const EMPTY_LIST: ListState = { key: '', lots: [], error: null }
 
 export function LotsPage() {
+  const { t } = useTranslation()
   // Seeded from the stored session, so arriving here with one already open
   // does not ask again. See shared/lib/session.
   const [authed, setAuthed] = useState(isSignedIn)
@@ -190,9 +195,10 @@ export function LotsPage() {
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex h-12 items-center justify-between border-b border-border px-3">
-        <span className="font-semibold text-ink">Lots</span>
-        <span className="text-caption text-ink-3">
-          Genealogy · SYSTEM_DESIGN §4 · width is read from the lot, never from the coil record
+        <span className="font-semibold text-ink">{t('lots.title')}</span>
+        <span className="flex items-center gap-3">
+          <span className="text-caption text-ink-3">{t('lots.strapline')}</span>
+          <LanguageSwitcher />
         </span>
       </header>
 
@@ -219,7 +225,7 @@ export function LotsPage() {
                   tab === value ? 'bg-primary text-primary-fg' : 'text-ink-2'
                 }`}
               >
-                {value === 'tree' ? 'Genealogy' : 'Detail'}
+                {value === 'tree' ? t('lots.tabTree') : t('lots.tabDetail')}
               </button>
             ))}
           </div>

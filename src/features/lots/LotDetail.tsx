@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { fetchConsumedBy, fetchProducedBy, fetchScrapForCards } from './api'
 import type { LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
@@ -10,6 +11,9 @@ import type { LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
  * Office/supervisor density — 36px rows, information first. SYSTEM_DESIGN §8:
  * "The interface has two audiences with opposite needs. Do not compromise
  * between them." Operator spacing does not belong here.
+ *
+ * Weights keep the 'en' locale in both languages: SYSTEM_DESIGN §8 RTL,
+ * "Numerals stay Western Arabic (0-9) in both languages."
  */
 
 function kg(value: string | null): string {
@@ -49,15 +53,16 @@ export function HistorySlot({
   isEmpty: boolean
   children?: React.ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <div>
       <div className="px-3 py-2 text-label uppercase tracking-[0.06em] text-ink-3">{title}</div>
       {failed !== null ? (
         <div role="alert" className="px-3 pb-2 text-caption text-danger">
-          could not load — {failed}
+          {t('lots.detailFailed')} — {failed}
         </div>
       ) : isEmpty ? (
-        <div className="px-3 pb-2 text-caption text-ink-3">none</div>
+        <div className="px-3 pb-2 text-caption text-ink-3">{t('common.empty')}</div>
       ) : (
         children
       )}
@@ -76,6 +81,7 @@ function CardList({
   machines: Machine[]
   failed: string | null
 }) {
+  const { t } = useTranslation()
   return (
     <HistorySlot title={title} failed={failed} isEmpty={links.length === 0}>
       {links.map((link, index) => {
@@ -86,7 +92,7 @@ function CardList({
             className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
           >
             <span className="truncate text-ink">
-              {link.job_card?.process_type ?? '—'}
+              {link.job_card ? t(`process.${link.job_card.process_type}`) : '—'}
               {machine !== undefined && <span className="text-ink-3"> @{machine.code}</span>}
             </span>
             <span className="flex items-center gap-3">
@@ -135,6 +141,7 @@ const EMPTY_DETAIL: DetailState = {
 }
 
 export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Machine[] }) {
+  const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<DetailState>(EMPTY_DETAIL)
   const lotId = lot?.id ?? ''
 
@@ -168,7 +175,11 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
   const { consumedBy, producedBy, scrap, failed } = loaded.key === lotId ? loaded : EMPTY_DETAIL
 
   if (lot === null) {
-    return <div className="flex h-40 items-center justify-center text-ink-3">No lot selected.</div>
+    return (
+      <div className="flex h-40 items-center justify-center text-ink-3">
+        {t('lots.noLotSelected')}
+      </div>
+    )
   }
 
   const machine = machines.find((m) => m.id === lot.current_machine_id)
@@ -180,49 +191,63 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
           {lot.lot_code}
         </div>
         <div className="mt-1 text-caption text-ink-2">
-          {lot.lot_type} · {lot.status}
+          {t(`lotType.${lot.lot_type}`)} · {t(`lotStatus.${lot.status}`)}
         </div>
       </div>
 
-      <Field label="Weight">{kg(lot.weight_kg)} kg</Field>
+      <Field label={t('lots.weight')}>{kg(lot.weight_kg)} kg</Field>
       {/*
         Width is the LOT's own. Not the width on the coil_receipt this lot
         descends from — those two numbers disagree from the HR cutter onward
         (SYSTEM_DESIGN §2), and the receipt width is not fetched anywhere in
         this feature so it cannot be shown by accident.
       */}
-      <Field label="Width (this lot)">
+      <Field label={t('lots.widthThisLot')}>
         {lot.width_mm === null ? '—' : `${Number(lot.width_mm).toFixed(2)} mm`}
       </Field>
-      <Field label="Thickness">
+      <Field label={t('lots.thickness')}>
         {lot.thickness_mm === null ? '—' : `${Number(lot.thickness_mm).toFixed(2)} mm`}
       </Field>
-      <Field label="Pieces">{lot.piece_count ?? '—'}</Field>
-      <Field label="Standing at">
+      <Field label={t('lots.pieces')}>{lot.piece_count ?? '—'}</Field>
+      <Field label={t('lots.standingAt')}>
         {machine === undefined ? (
-          <span className="text-ink-3">yard</span>
+          <span className="text-ink-3">{t('lots.yard')}</span>
         ) : (
-          `${machine.code} · ${machine.name_en}`
+          `${machine.code} · ${i18n.language === 'ur' ? machine.name_ur : machine.name_en}`
         )}
       </Field>
-      <Field label="Position">{lot.location ?? '—'}</Field>
+      <Field label={t('lots.position')}>{lot.location ?? '—'}</Field>
 
-      <CardList title="Produced by" links={producedBy} machines={machines} failed={failed} />
-      <CardList title="Consumed by" links={consumedBy} machines={machines} failed={failed} />
+      <CardList
+        title={t('lots.producedBy')}
+        links={producedBy}
+        machines={machines}
+        failed={failed}
+      />
+      <CardList
+        title={t('lots.consumedBy')}
+        links={consumedBy}
+        machines={machines}
+        failed={failed}
+      />
 
-      <HistorySlot title="Scrap attributed" failed={failed} isEmpty={scrap.length === 0}>
+      <HistorySlot title={t('lots.scrapAttributed')} failed={failed} isEmpty={scrap.length === 0}>
         {scrap.map((row, index) => (
           <div
             key={`${row.scrap_reason?.code ?? 'x'}-${index}`}
             className="flex h-9 items-center justify-between gap-3 border-b border-border px-3"
           >
             <span className="flex items-center gap-2 truncate">
-              <span className="text-ink">{row.scrap_reason?.label_en ?? 'unknown'}</span>
+              <span className="text-ink">
+                {(i18n.language === 'ur'
+                  ? row.scrap_reason?.label_ur
+                  : row.scrap_reason?.label_en) ?? t('lots.unknownReason')}
+              </span>
               {/* DP-01 M12: derived scrap is computed, not typed. Reports must
                   be able to tell them apart, so the screen does too. */}
               {row.is_derived && (
                 <span className="rounded-control bg-surface px-1.5 py-0.5 text-caption text-ink-3">
-                  derived
+                  {t('lots.derived')}
                 </span>
               )}
             </span>

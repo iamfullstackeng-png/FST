@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import type { QueryState } from '@/shared/lib/query-state'
 
 import type { LotFilters, LotRow, Machine, ProcessType } from './types'
@@ -12,6 +14,11 @@ import { PROCESS_ORDER } from './types'
  * applied by PostgREST against the database, not in the browser, so the row
  * limit means "the newest 200 matching" rather than "the newest 200, of which
  * some match".
+ *
+ * Weights keep the 'en' locale in both languages on purpose. SYSTEM_DESIGN §8,
+ * RTL: "Numerals stay Western Arabic (0-9) in both languages." A weight that
+ * changed digits with the interface language would be unreadable against the
+ * printed tag it is being checked against.
  */
 
 const STATUSES = ['available', 'in_process', 'consumed', 'scrapped'] as const
@@ -58,6 +65,7 @@ export function LotBrowser({
   onFiltersChange: (next: LotFilters) => void
   onSelect: (lotId: string) => void
 }) {
+  const { t } = useTranslation()
   const lots = state.kind === 'ready' ? state.data : []
   const set = <K extends keyof LotFilters>(key: K, value: LotFilters[K]) => {
     onFiltersChange({ ...filters, [key]: value })
@@ -66,7 +74,7 @@ export function LotBrowser({
   return (
     <div className="flex h-full flex-col">
       <div className="grid grid-cols-2 gap-3 border-b border-border p-3 lg:grid-cols-6">
-        <FilterShell label="Search code">
+        <FilterShell label={t('lots.searchCode')}>
           <input
             className={controlClass}
             value={filters.search}
@@ -76,43 +84,43 @@ export function LotBrowser({
           />
         </FilterShell>
 
-        <FilterShell label="Stage">
+        <FilterShell label={t('lots.stage')}>
           <select
             className={controlClass}
             value={filters.stage}
             onChange={(event) => set('stage', event.target.value as ProcessType | 'all')}
           >
-            <option value="all">All stages</option>
+            <option value="all">{t('lots.allStages')}</option>
             {PROCESS_ORDER.map((stage) => (
               <option key={stage} value={stage}>
-                {stage}
+                {t(`process.${stage}`)}
               </option>
             ))}
           </select>
         </FilterShell>
 
-        <FilterShell label="Status">
+        <FilterShell label={t('lots.colStatus')}>
           <select
             className={controlClass}
             value={filters.status}
             onChange={(event) => set('status', event.target.value as LotFilters['status'])}
           >
-            <option value="all">All statuses</option>
+            <option value="all">{t('lots.allStatuses')}</option>
             {STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {t(`lotStatus.${status}`)}
               </option>
             ))}
           </select>
         </FilterShell>
 
-        <FilterShell label="Machine">
+        <FilterShell label={t('lots.machine')}>
           <select
             className={controlClass}
             value={filters.machineId}
             onChange={(event) => set('machineId', event.target.value)}
           >
-            <option value="all">All machines</option>
+            <option value="all">{t('lots.allMachines')}</option>
             {machines.map((machine) => (
               <option key={machine.id} value={machine.id}>
                 {machine.code} — {machine.name_en}
@@ -121,7 +129,7 @@ export function LotBrowser({
           </select>
         </FilterShell>
 
-        <FilterShell label="From">
+        <FilterShell label={t('lots.from')}>
           <input
             type="date"
             className={controlClass}
@@ -130,7 +138,7 @@ export function LotBrowser({
           />
         </FilterShell>
 
-        <FilterShell label="To">
+        <FilterShell label={t('lots.to')}>
           <input
             type="date"
             className={controlClass}
@@ -145,25 +153,23 @@ export function LotBrowser({
           <div role="alert" className="p-3 text-danger">
             {/* NOT "no lots match". The query did not answer, so nothing has
                 been established about what is standing in the yard. */}
-            Could not load lots — {state.message}
+            {t('lots.loadFailed')} — {state.message}
           </div>
         )}
-        {state.kind === 'loading' && <div className="p-3 text-ink-3">Loading…</div>}
-        {state.kind === 'empty' && (
-          <div className="p-3 text-ink-3">No lots match these filters.</div>
-        )}
+        {state.kind === 'loading' && <div className="p-3 text-ink-3">{t('common.loading')}</div>}
+        {state.kind === 'empty' && <div className="p-3 text-ink-3">{t('lots.noMatch')}</div>}
 
         {lots.length > 0 && (
           <table className="w-full border-collapse text-body">
             <thead className="sticky top-0 bg-surface">
               <tr className="text-start text-label uppercase tracking-[0.06em] text-ink-3">
-                <th className="h-9 px-3 text-start font-medium">Code</th>
-                <th className="h-9 px-3 text-start font-medium">Type</th>
-                <th className="h-9 px-3 text-end font-medium">Weight</th>
+                <th className="h-9 px-3 text-start font-medium">{t('lots.colCode')}</th>
+                <th className="h-9 px-3 text-start font-medium">{t('lots.colType')}</th>
+                <th className="h-9 px-3 text-end font-medium">{t('lots.colWeight')}</th>
                 {/* The LOT's width. There is no receipt width on this screen. */}
-                <th className="h-9 px-3 text-end font-medium">Width</th>
-                <th className="h-9 px-3 text-start font-medium">Status</th>
-                <th className="h-9 px-3 text-start font-medium">At</th>
+                <th className="h-9 px-3 text-end font-medium">{t('lots.colWidth')}</th>
+                <th className="h-9 px-3 text-start font-medium">{t('lots.colStatus')}</th>
+                <th className="h-9 px-3 text-start font-medium">{t('lots.colAt')}</th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +186,7 @@ export function LotBrowser({
                     <td className="px-3 font-medium text-ink" data-numeric>
                       {lot.lot_code}
                     </td>
-                    <td className="px-3 text-ink-2">{lot.lot_type}</td>
+                    <td className="px-3 text-ink-2">{t(`lotType.${lot.lot_type}`)}</td>
                     <td className="px-3 text-end tabular-nums text-ink" data-numeric>
                       {kg(lot.weight_kg)}
                     </td>
@@ -188,15 +194,18 @@ export function LotBrowser({
                       {lot.width_mm === null ? '—' : Number(lot.width_mm).toFixed(2)}
                     </td>
                     <td className={`px-3 ${statusTone[lot.status] ?? 'text-ink-2'}`}>
-                      {lot.status}
+                      {t(`lotStatus.${lot.status}`)}
                     </td>
                     <td className="px-3 text-ink-2">
                       {machine === undefined ? (
-                        <span className="text-ink-3">yard</span>
+                        <span className="text-ink-3">{t('lots.yard')}</span>
                       ) : (
                         <>
                           {machine.code}
-                          <span className="text-ink-3"> · {machine.process_type}</span>
+                          <span className="text-ink-3">
+                            {' '}
+                            · {t(`process.${machine.process_type}`)}
+                          </span>
                         </>
                       )}
                     </td>
@@ -209,8 +218,8 @@ export function LotBrowser({
       </div>
 
       <div className="border-t border-border px-3 py-2 text-caption text-ink-3">
-        {lots.length} lot{lots.length === 1 ? '' : 's'}
-        {lots.length === 200 ? ' (limit reached — narrow the filters)' : ''}
+        {t('lots.count', { count: lots.length })}
+        {lots.length === 200 ? ` (${t('lots.limitReached')})` : ''}
       </div>
     </div>
   )
