@@ -13,6 +13,8 @@
  * lot the user should not see, the bug is a policy, not a query.
  */
 
+import { currentToken, signInWithPassword } from '@/shared/lib/session'
+
 import type { GenealogyRow, LotFilters, LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
 
 /**
@@ -37,36 +39,12 @@ function env(): { url: string; anonKey: string } {
   return { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY }
 }
 
-let accessToken: string | null = null
+// The token lives in shared/lib/session -- see the note in approvals/api.ts.
+export { currentToken, signOut } from '@/shared/lib/session'
 
-export function currentToken(): string | null {
-  return accessToken
-}
-
-/**
- * Signs in through GoTrue and keeps the access token for later requests.
- *
- * Office and supervisor sign in with email and password. Operators use a PIN
- * (SYSTEM_DESIGN §6) and do not reach these screens — the lot browser and the
- * genealogy tree are office/supervisor density by design (DP-01 M08 Part E).
- */
-export async function signIn(email: string, password: string): Promise<void> {
+export function signIn(email: string, password: string): Promise<void> {
   const { url, anonKey } = env()
-  const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: anonKey, 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-  if (!response.ok) {
-    throw new Error(`sign-in failed (${response.status})`)
-  }
-  const body = (await response.json()) as { access_token?: string }
-  if (!body.access_token) throw new Error('sign-in returned no access token')
-  accessToken = body.access_token
-}
-
-export function signOut(): void {
-  accessToken = null
+  return signInWithPassword(url, anonKey, email, password)
 }
 
 async function rest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -75,7 +53,7 @@ async function rest<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: {
       apikey: anonKey,
-      authorization: `Bearer ${accessToken ?? anonKey}`,
+      authorization: `Bearer ${currentToken() ?? anonKey}`,
       'content-type': 'application/json',
       ...init?.headers,
     },

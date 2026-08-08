@@ -36,9 +36,21 @@ insert into public.lot
 select f.plant_id, 'COIL-TEST-0001', 'coil', cr.id, 4950.000, 1250.00, 2.00, 'available'
 from fx f, public.coil_receipt cr where cr.heat_no = 'HEAT-TEST-001';
 
+-- A FIXED id, referenced explicitly below.
+--
+-- These negative cases used to hang their children off
+-- `'00000002-0000-4000-8000-00000000000c'`, which is only this card while the
+-- table holds nothing else. Load the demo plant and "limit 1" becomes an
+-- approved card, fn.guard_child_of_approved refuses the insert for a reason
+-- that has nothing to do with the constraint under test, and thirteen
+-- assertions fail somewhere they are not looking.
+--
+-- Same family as a fixture built against a permissive validator: this one was
+-- built against an empty database and encoded the emptiness.
 insert into public.job_card
-  (plant_id, process_type, machine_id, shift_id, worker_id, shift_date)
-select plant_id, 'pickling', machine_id, shift_id, worker_id, current_date from fx;
+  (id, plant_id, process_type, machine_id, shift_id, worker_id, shift_date)
+select '00000002-0000-4000-8000-00000000000c', plant_id, 'pickling',
+       machine_id, shift_id, worker_id, current_date from fx;
 
 -- ===========================================================================
 -- Weight CHECKs -- "Every weight column CHECK (value >= 0)"
@@ -53,17 +65,17 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.job_input (plant_id, job_card_id, lot_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), (select id from public.lot where lot_code='COIL-TEST-0001'), -0.001 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', (select id from public.lot where lot_code='COIL-TEST-0001'), -0.001 from fx $$,
   '23514', null, 'job_input.weight_kg rejects a negative weight');
 
 select throws_ok(
   $$ insert into public.job_output (plant_id, job_card_id, lot_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), (select id from public.lot where lot_code='COIL-TEST-0001'), -500.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', (select id from public.lot where lot_code='COIL-TEST-0001'), -500.000 from fx $$,
   '23514', null, 'job_output.weight_kg rejects a negative weight');
 
 select throws_ok(
   $$ insert into public.scrap_entry (plant_id, job_card_id, scrap_reason_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), scrap_reason_id, -10.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', scrap_reason_id, -10.000 from fx $$,
   '23514', null, 'scrap_entry.weight_kg rejects a negative weight');
 
 select throws_ok(
@@ -82,12 +94,12 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.production_output (plant_id, job_card_id, sku_id, bundle_lot_id, piece_count, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), sku_id, (select id from public.lot where lot_code='COIL-TEST-0001'), 10, -1.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', sku_id, (select id from public.lot where lot_code='COIL-TEST-0001'), 10, -1.000 from fx $$,
   '23514', null, 'production_output.weight_kg rejects a negative weight');
 
 select throws_ok(
   $$ insert into public.production_output (plant_id, job_card_id, sku_id, bundle_lot_id, piece_count, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), sku_id, (select id from public.lot where lot_code='COIL-TEST-0001'), 0, 100.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', sku_id, (select id from public.lot where lot_code='COIL-TEST-0001'), 0, 100.000 from fx $$,
   '23514', null, 'production_output.piece_count rejects zero pieces');
 
 -- ===========================================================================
@@ -192,17 +204,17 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.job_input (plant_id, job_card_id, lot_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), '00000000-0000-4000-8000-ffffffffffff', 100.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-ffffffffffff', 100.000 from fx $$,
   '23503', null, 'job_input.lot_id rejects a non-existent lot');
 
 select throws_ok(
   $$ insert into public.job_output (plant_id, job_card_id, lot_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), '00000000-0000-4000-8000-ffffffffffff', 100.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-ffffffffffff', 100.000 from fx $$,
   '23503', null, 'job_output.lot_id rejects a non-existent lot');
 
 select throws_ok(
   $$ insert into public.scrap_entry (plant_id, job_card_id, scrap_reason_id, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), '00000000-0000-4000-8000-ffffffffffff', 10.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-ffffffffffff', 10.000 from fx $$,
   '23503', null, 'scrap_entry.scrap_reason_id rejects a non-existent reason');
 
 select throws_ok(
@@ -222,7 +234,7 @@ select throws_ok(
 
 select throws_ok(
   $$ insert into public.production_output (plant_id, job_card_id, sku_id, bundle_lot_id, piece_count, weight_kg)
-     select plant_id, (select id from public.job_card limit 1), '00000000-0000-4000-8000-ffffffffffff', (select id from public.lot where lot_code='COIL-TEST-0001'), 10, 100.000 from fx $$,
+     select plant_id, '00000002-0000-4000-8000-00000000000c', '00000000-0000-4000-8000-ffffffffffff', (select id from public.lot where lot_code='COIL-TEST-0001'), 10, 100.000 from fx $$,
   '23503', null, 'production_output.sku_id rejects a non-existent SKU');
 
 -- ON DELETE RESTRICT actually restricts: a referenced row cannot be deleted.

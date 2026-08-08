@@ -18,29 +18,18 @@ import type {
   LotLine,
 } from './types'
 
+import { currentToken, signInWithPassword } from '@/shared/lib/session'
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-let accessToken: string | null = null
+// The token lives in shared/lib/session, not here. A per-feature copy meant
+// signing in on /lots left /approvals signed out -- invisible while building one
+// screen, obvious the moment anyone walks between them during a demo.
+export { isSignedIn, signOut } from '@/shared/lib/session'
 
-export function isSignedIn(): boolean {
-  return accessToken !== null
-}
-
-export async function signIn(email: string, password: string): Promise<void> {
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-  if (!response.ok) throw new Error(`sign-in failed (${response.status})`)
-  const body = (await response.json()) as { access_token?: string }
-  if (!body.access_token) throw new Error('sign-in returned no access token')
-  accessToken = body.access_token
-}
-
-export function signOut(): void {
-  accessToken = null
+export function signIn(email: string, password: string): Promise<void> {
+  return signInWithPassword(SUPABASE_URL, SUPABASE_ANON_KEY, email, password)
 }
 
 /**
@@ -62,7 +51,7 @@ async function rest<T>(path: string, init?: RequestInit, retried = false): Promi
     ...init,
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      authorization: `Bearer ${accessToken ?? SUPABASE_ANON_KEY}`,
+      authorization: `Bearer ${currentToken() ?? SUPABASE_ANON_KEY}`,
       'content-type': 'application/json',
       ...init?.headers,
     },

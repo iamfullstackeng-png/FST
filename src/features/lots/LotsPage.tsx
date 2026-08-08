@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { isSignedIn } from '@/shared/lib/session'
+
 import { fetchLots, fetchMachines, signIn } from './api'
 import { GenealogyTree } from './GenealogyTree'
 import { LotBrowser } from './LotBrowser'
@@ -95,7 +97,9 @@ interface ListState {
 const EMPTY_LIST: ListState = { key: '', lots: [], error: null }
 
 export function LotsPage() {
-  const [authed, setAuthed] = useState(false)
+  // Seeded from the stored session, so arriving here with one already open
+  // does not ask again. See shared/lib/session.
+  const [authed, setAuthed] = useState(isSignedIn)
   const [machines, setMachines] = useState<Machine[]>([])
   const [machinesError, setMachinesError] = useState<string | null>(null)
   const [list, setList] = useState<ListState>(EMPTY_LIST)
