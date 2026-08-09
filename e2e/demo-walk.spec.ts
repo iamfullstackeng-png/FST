@@ -55,7 +55,10 @@ test('/office/skus shows 136, not 0', async ({ page }) => {
 
   // The claim under test. Before the fix this read "0 current SKUs" over a
   // database holding 136, because a 401'd fetch was coalesced to an empty array.
-  const header = page.locator('header')
+  // The PAGE header, not the shell's. Adding app navigation introduced a
+  // second <header> and this selector matched both -- the test broke on a
+  // screen that had not changed.
+  const header = page.locator('header').last()
   await expect(header).toContainText('136', { timeout: 20_000 })
   await expect(header).not.toContainText('0 current')
 
