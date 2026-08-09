@@ -262,6 +262,30 @@
     "notBuilt": "Not built yet — module M17",
     "devTitle": "Development surfaces",
     "devComponents": "Design system",
-    "devOperatorDemo": "Operator shell (mock data)"
+    "devOperatorDemo": "Operator shell (mock data)",
+    "chooseRole": "Choose your role",
+    "officeTitle": "Office",
+    "officeBody": "Master data, pipe SKUs and the goods-received register.",
+    "credPin": "6-digit PIN",
+    "credPassword": "Email and password",
+    "deviceWallTablet": "Wall tablet",
+    "deviceTablet": "Tablet",
+    "deviceLaptop": "Laptop",
+    "devicePhone": "Phone",
+    "aboutTitle": "What this is",
+    "aboutBody": "An ERW pipe mill turns hot-rolled coil into pipe through six stages. Steel is lost at every one, and nobody currently knows how much or where. This tracks every kilogram from coil receipt to finished bundle.",
+    "ruleTitle": "The one rule",
+    "ruleBody": "Enforced in Postgres, not in the browser. A job card that does not balance cannot close — and an offline tablet on a stale build cannot get around it.",
+    "stagesTitle": "The route",
+    "statusTitle": "Build status",
+    "statusBody": "Database, calculation engine, balance and tolerance, audit and access control, lots and genealogy, pipe SKUs, the approval queue and the pickling job card are built. The other five process configs, reports and the owner dashboard are not.",
+    "stage": {
+      "receipt": "Receipt — weighed",
+      "hrCutter": "HR cutter — width down",
+      "pickling": "Pickling — weighed out",
+      "rolling": "Rolling — thickness",
+      "slitting": "Slitting — into strips",
+      "pipeMill": "Pipe mill — counts pieces"
+    }
   }
 }
