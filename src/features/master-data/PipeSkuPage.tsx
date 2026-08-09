@@ -101,11 +101,34 @@ function PipeSkuTable() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[length:--text-h1] font-semibold text-ink">{t('sku.title')}</h1>
-          <p className="text-[length:--text-body] text-ink-2">
-            <span data-numeric>{skus.data?.length ?? 0}</span> {t('sku.currentSkus')} ·{' '}
-            <span data-numeric>{skus.data?.filter((s) => s.is_produced).length ?? 0}</span>{' '}
-            {t('sku.produced')}
-          </p>
+          {/*
+            THE COUNT IS A CLAIM ABOUT THE DATABASE, so it is only made when the
+            database actually answered.
+
+            This line used to read `skus.data?.length ?? 0` and rendered
+            "0 current SKUs · 0 Produced" over a database holding 136 -- the
+            fetch had 401'd and the `?? 0` turned "we do not know" into a
+            confident, wrong number, on the first screen the client sees.
+
+            A count drawn from an array that never arrived is not a count. While
+            loading it says loading; if the fetch failed it says so and offers a
+            retry. Neither ever renders as a zero.
+          */}
+          {skus.isLoading && (
+            <p className="text-[length:--text-body] text-ink-2">{t('common.loading')}</p>
+          )}
+          {skus.isError && (
+            <p role="alert" className="text-[length:--text-body] font-medium text-danger">
+              {t('sku.countUnavailable')}
+            </p>
+          )}
+          {!skus.isLoading && !skus.isError && skus.data !== undefined && (
+            <p className="text-[length:--text-body] text-ink-2">
+              <span data-numeric>{skus.data.length}</span> {t('sku.currentSkus')} ·{' '}
+              <span data-numeric>{skus.data.filter((s) => s.is_produced).length}</span>{' '}
+              {t('sku.produced')}
+            </p>
+          )}
         </div>
         <div className="flex items-end gap-2">
           <Input
@@ -164,11 +187,17 @@ function PipeSkuTable() {
 
       {skus.isLoading && <p className="mt-6 text-ink-2">{t('common.loading')}</p>}
       {skus.isError && (
-        <p role="alert" className="mt-6 text-danger">
-          {t('common.error')}
-        </p>
+        <div role="alert" className="mt-6 flex flex-col items-start gap-3">
+          <p className="text-[length:--text-body] font-medium text-danger">{t('sku.loadFailed')}</p>
+          <p className="text-[length:--text-body] text-ink-2">
+            {skus.error instanceof Error ? skus.error.message : ''}
+          </p>
+          <Button variant="outline" onClick={() => void skus.refetch()}>
+            {t('common.retry')}
+          </Button>
+        </div>
       )}
-      {!skus.isLoading && rows.length === 0 && (
+      {!skus.isLoading && !skus.isError && rows.length === 0 && (
         <p className="mt-6 rounded-[--radius-card] border border-border bg-surface p-6 text-center text-ink-2">
           {t('common.empty')}
         </p>

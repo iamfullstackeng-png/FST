@@ -106,7 +106,9 @@
     "retired": "Retired",
     "status": "Status",
     "versionCreated": "New version created",
-    "updated": "SKUs updated"
+    "updated": "SKUs updated",
+    "countUnavailable": "SKU count unavailable",
+    "loadFailed": "Could not load the SKU list"
   },
   "approvals": {
     "age": "Waiting",

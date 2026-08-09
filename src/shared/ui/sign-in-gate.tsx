@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isSignedIn, signInWithPassword } from '@/shared/lib/session'
+import { currentSession, signIn } from '@/shared/lib/auth'
 
 /**
  * Blocks a screen until someone is signed in, and offers a way to do it.
@@ -31,11 +31,32 @@ export interface SignInGateProps {
 
 export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
   const { t } = useTranslation()
-  const [authed, setAuthed] = useState(isSignedIn)
+  // `undefined` while the persisted session is being read. Rendering the form
+  // during that check would flash a login screen at an operator who IS signed
+  // in -- the tablet reopens after a shift break and briefly claims otherwise.
+  const [authed, setAuthed] = useState<boolean | undefined>(undefined)
   const [email, setEmail] = useState(suggestedEmail)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void currentSession().then((token) => {
+      if (!cancelled) setAuthed(token !== null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (authed === undefined) {
+    return (
+      <div className="flex h-dvh items-center justify-center bg-bg">
+        <p className="text-[length:--text-h2] text-ink-2">{t('common.loading')}</p>
+      </div>
+    )
+  }
 
   if (authed) return <>{children}</>
 
@@ -43,12 +64,7 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
     setBusy(true)
     setError(null)
     try {
-      await signInWithPassword(
-        import.meta.env.VITE_SUPABASE_URL,
-        import.meta.env.VITE_SUPABASE_ANON_KEY,
-        email.trim(),
-        password
-      )
+      await signIn(email.trim(), password)
       setAuthed(true)
     } catch (e: unknown) {
       // Says sign-in failed. Never "no data" — that was the original bug.
