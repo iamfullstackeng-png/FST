@@ -21,7 +21,8 @@ import { Client } from 'pg'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SQL_PATH = join(HERE, '..', 'supabase', 'demo', 'demo-seed.sql')
-const DB_URL = process.env['SUPABASE_DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+const DB_URL =
+  process.env['SUPABASE_DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
 
 const resetOnly = process.argv.includes('--reset')
 

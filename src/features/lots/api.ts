@@ -15,7 +15,16 @@
 
 import { currentToken, signInWithPassword } from '@/shared/lib/session'
 
-import type { GenealogyRow, LotFilters, LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
+import type {
+  GenealogyRow,
+  LotFilters,
+  LotJobCardLink,
+  LotPage,
+  LotRow,
+  Machine,
+  ScrapRow,
+} from './types'
+import { EMPTY_PAGE } from './types'
 
 /**
  * Literal `import.meta.env.VITE_*` access, which is the only form Vite replaces
@@ -81,20 +90,34 @@ const LOT_COLUMNS =
   'parent_lot_id,coil_receipt_id,current_machine_id,location,created_at'
 
 /**
+ * How many rows the browser shows, and the reason it asks for one more.
+ *
+ * The footer used to say "limit reached" when the row count EQUALLED the cap.
+ * That is a statement about rows the query never looked at, inferred from a
+ * coincidence: a yard holding exactly 200 matching lots got told there were
+ * more, and a yard holding 201 could not tell the difference. Asking for 201
+ * and keeping 200 makes the claim something the database answered — the 201st
+ * row either came back or it did not.
+ *
+ * Same rule as the empty list: never state a fact the system did not determine.
+ */
+const PAGE_SIZE = 200
+
+/**
  * The browser list.
  *
  * Stage is a property of the MACHINE a lot is standing at, so filtering by
  * stage means filtering by the set of machines that perform it — resolved by
  * the caller, which already has the machine list.
  */
-export function fetchLots(
+export async function fetchLots(
   filters: LotFilters,
   machineIdsForStage: string[] | null
-): Promise<LotRow[]> {
+): Promise<LotPage> {
   const query = new URLSearchParams()
   query.set('select', LOT_COLUMNS)
   query.set('order', 'created_at.desc')
-  query.set('limit', '200')
+  query.set('limit', String(PAGE_SIZE + 1))
 
   if (filters.search.trim() !== '') {
     query.set('lot_code', `ilike.*${filters.search.trim()}*`)
@@ -106,13 +129,14 @@ export function fetchLots(
     query.set('current_machine_id', `eq.${filters.machineId}`)
   } else if (machineIdsForStage !== null) {
     // No machine performs this stage: ask for nothing rather than everything.
-    if (machineIdsForStage.length === 0) return Promise.resolve([])
+    if (machineIdsForStage.length === 0) return EMPTY_PAGE
     query.set('current_machine_id', `in.(${machineIdsForStage.join(',')})`)
   }
   if (filters.from !== '') query.append('created_at', `gte.${filters.from}`)
   if (filters.to !== '') query.append('created_at', `lte.${filters.to}T23:59:59`)
 
-  return rest<LotRow[]>(`lot?${query.toString()}`)
+  const rows = await rest<LotRow[]>(`lot?${query.toString()}`)
+  return { rows: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE }
 }
 
 /** One generation down. This is what makes the tree lazy — see GenealogyTree. */

@@ -11,7 +11,7 @@ import { LotBrowser } from './LotBrowser'
 import { LotDetail } from './LotDetail'
 import { isEmptyArray, resolveQuery } from '@/shared/lib/query-state'
 
-import { EMPTY_FILTERS, type LotFilters, type LotRow, type Machine } from './types'
+import { EMPTY_FILTERS, EMPTY_PAGE, type LotFilters, type LotPage, type Machine } from './types'
 
 /**
  * The lots module: browser on the left, detail and genealogy on the right.
@@ -94,11 +94,11 @@ function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
  */
 interface ListState {
   key: string
-  lots: LotRow[]
+  page: LotPage
   error: string | null
 }
 
-const EMPTY_LIST: ListState = { key: '', lots: [], error: null }
+const EMPTY_LIST: ListState = { key: '', page: EMPTY_PAGE, error: null }
 
 export function LotsPage() {
   const { t } = useTranslation()
@@ -145,14 +145,14 @@ export function LotsPage() {
     if (!authed) return
     let cancelled = false
     fetchLots(filters, machineIdsForStage)
-      .then((rows) => {
-        if (!cancelled) setList({ key: listKey, lots: rows, error: null })
+      .then((page) => {
+        if (!cancelled) setList({ key: listKey, page, error: null })
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
           setList({
             key: listKey,
-            lots: [],
+            page: EMPTY_PAGE,
             error: cause instanceof Error ? cause.message : 'could not load lots',
           })
         }
@@ -169,13 +169,13 @@ export function LotsPage() {
   const listState = resolveQuery({
     error: list.error ?? machinesError,
     settled: list.key === listKey,
-    data: list.lots,
-    isEmpty: isEmptyArray,
+    data: list.page,
+    isEmpty: (page: LotPage) => isEmptyArray(page.rows),
   })
 
   const selectedLot = useMemo(
-    () => list.lots.find((lot) => lot.id === selectedLotId) ?? null,
-    [list.lots, selectedLotId]
+    () => list.page.rows.find((lot) => lot.id === selectedLotId) ?? null,
+    [list.page, selectedLotId]
   )
 
   const select = useCallback((lotId: string) => {

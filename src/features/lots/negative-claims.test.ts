@@ -119,6 +119,53 @@ describe('the lot browser', () => {
     expect(html).not.toContain('No lots match')
     expect(html).not.toContain('Could not load lots')
   })
+
+  /**
+   * The positive twin of the rule. "Limit reached" is a claim about rows the
+   * screen never received, and a full page is not evidence of a further one.
+   * The footer used to infer it from `rows.length === 200`, so a yard holding
+   * exactly 200 matching lots was told to narrow its filters and had nothing to
+   * narrow. `more` comes from the 201st row the query asks for and either gets
+   * or does not.
+   */
+  const lotRow = (index: number): LotRow => ({
+    id: `lot-${index}`,
+    lot_code: `STRIP-0001-${index}`,
+    lot_type: 'strip',
+    status: 'available',
+    weight_kg: '1000.000',
+    width_mm: '295.00',
+    thickness_mm: '1.80',
+    piece_count: null,
+    parent_lot_id: null,
+    coil_receipt_id: null,
+    current_machine_id: null,
+    location: null,
+    created_at: '2026-08-09T06:00:00Z',
+  })
+
+  const page = (count: number, more: boolean) => ({
+    kind: 'ready' as const,
+    data: {
+      rows: Array.from({ length: count }, (_unused, index) => lotRow(index)),
+      more,
+    },
+  })
+
+  it('does not say the limit was reached on a page that is merely full', () => {
+    const html = renderToStaticMarkup(
+      createElement(LotBrowser, { ...props, state: page(200, false) })
+    )
+    expect(html).toContain('200 lots')
+    expect(html).not.toContain('limit reached')
+  })
+
+  it('says so when the database answered that there are more', () => {
+    const html = renderToStaticMarkup(
+      createElement(LotBrowser, { ...props, state: page(200, true) })
+    )
+    expect(html).toContain('limit reached')
+  })
 })
 
 describe("a lot's history", () => {

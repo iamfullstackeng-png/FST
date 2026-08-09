@@ -12,9 +12,17 @@ begin;
 select plan(47);
 
 -- Fixtures. Everything hangs off the seeded plant from migration 0008.
+--
+-- Named by CODE like every other row here. `limit 1` with no ORDER BY returns
+-- whatever the heap scan reaches first, which is not the insertion order and
+-- not stable: adding a second plant and then touching the first one's name --
+-- an office user fixing a typo -- moves the original to the end of the heap and
+-- silently repoints this fixture at the new plant. Measured on 2026-08-09: 57
+-- assertions across three files failed from exactly that, and the message they
+-- printed was about foreign keys.
 create temporary table fx as
 select
-  (select id from public.plant  limit 1)                                    as plant_id,
+  (select id from public.plant  where code = 'FSF-01')                      as plant_id,
   (select id from public.supplier where name = 'Amreli Steels')             as supplier_id,
   (select id from public.steel_grade where code = 'CR-HR')                  as grade_id,
   (select id from public.machine where code = 'PKL-01')                     as machine_id,

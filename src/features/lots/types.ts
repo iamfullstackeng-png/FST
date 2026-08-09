@@ -112,3 +112,23 @@ export const EMPTY_FILTERS: LotFilters = {
   from: '',
   to: '',
 }
+
+/**
+ * One page of the browser's list, and whether the database had more to give.
+ *
+ * `more` travels WITH the rows rather than beside them, so a screen cannot
+ * report "there are more" from a stale flag left over from a query that has
+ * since failed. Same reason the list is one QueryState and not a row array plus
+ * two booleans.
+ */
+export interface LotPage {
+  rows: LotRow[]
+  /**
+   * DETERMINED, never inferred. It is true because a row past the page size
+   * came back, not because the count happened to equal the cap -- see
+   * PAGE_SIZE in api.ts.
+   */
+  more: boolean
+}
+
+export const EMPTY_PAGE: LotPage = { rows: [], more: false }

@@ -14,7 +14,7 @@
 -- has to be proved is that a client holding a token is.
 
 begin;
-select plan(50);
+select plan(51);
 
 -- ===========================================================================
 -- A real JWT, signed and verified
@@ -628,6 +628,25 @@ select is(
 -- correct state until M16/M17 build the views.
 
 reset role;
+
+-- The zeros below are the point of the section, so first establish that they
+-- are RLS refusing and not an empty database agreeing. Read as postgres, which
+-- has BYPASSRLS: every one of these tables has rows in it right now.
+--
+-- Without this, the whole owner section passes unchanged against a schema with
+-- no policies at all, provided nobody had inserted anything -- the instrument
+-- reporting the reading it was built to expect.
+select ok(
+  (select count(*) from public.plant)        > 0 and
+  (select count(*) from public.shift)        > 0 and
+  (select count(*) from public.machine)      > 0 and
+  (select count(*) from public.worker)       > 0 and
+  (select count(*) from public.lot)          > 0 and
+  (select count(*) from public.coil_receipt) > 0 and
+  (select count(*) from public.audit_log)    > 0,
+  'every table the owner attack reads is non-empty, so its zeros mean refusal'
+);
+
 select is(
   pg_temp.sign_in('0f5e5f52-1111-4000-8000-000000000001'),
   'owner',

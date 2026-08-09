@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { QueryState } from '@/shared/lib/query-state'
 
-import type { LotFilters, LotRow, Machine, ProcessType } from './types'
+import type { LotFilters, LotPage, Machine, ProcessType } from './types'
 import { PROCESS_ORDER } from './types'
 
 /**
@@ -57,8 +57,12 @@ export function LotBrowser({
   /**
    * One value, so "failed" and "empty" cannot both be plausible at once. Two
    * independent booleans is how a failing list came to render as an empty one.
+   *
+   * The truncation flag rides INSIDE the ready data for the same reason: a
+   * screen whose query has just failed has no rows and therefore nothing to
+   * say about whether more of them exist.
    */
-  state: QueryState<LotRow[]>
+  state: QueryState<LotPage>
   machines: Machine[]
   filters: LotFilters
   selectedLotId: string | null
@@ -66,7 +70,8 @@ export function LotBrowser({
   onSelect: (lotId: string) => void
 }) {
   const { t } = useTranslation()
-  const lots = state.kind === 'ready' ? state.data : []
+  const page = state.kind === 'ready' ? state.data : null
+  const lots = page?.rows ?? []
   const set = <K extends keyof LotFilters>(key: K, value: LotFilters[K]) => {
     onFiltersChange({ ...filters, [key]: value })
   }
@@ -219,7 +224,10 @@ export function LotBrowser({
 
       <div className="border-t border-border px-3 py-2 text-caption text-ink-3">
         {t('lots.count', { count: lots.length })}
-        {lots.length === 200 ? ` (${t('lots.limitReached')})` : ''}
+        {/* `page.more` and not `lots.length === PAGE_SIZE`: a full page is not
+            evidence of a further one, and 200 exactly is the yard's real total
+            as often as it is a truncation. */}
+        {page?.more === true ? ` (${t('lots.limitReached')})` : ''}
       </div>
     </div>
   )
