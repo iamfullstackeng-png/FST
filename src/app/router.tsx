@@ -1,6 +1,8 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 
 import { DevComponents } from '@/app/dev-components'
+import { Home } from '@/app/home'
+import { Shell } from '@/app/shell'
 import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorPickling } from '@/app/operator-pickling'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
@@ -45,16 +47,50 @@ function setLanguage(lng: 'en' | 'ur') {
   }
 }
 const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/dev/components" replace /> },
+  // The landing screen. Scaffold deliverable 4 replaces this with a
+  // role-based post-login redirect; until then it is how the system is walked.
+  {
+    path: '/',
+    element: (
+      <Shell>
+        <Home />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
   { path: '/dev/components', element: <DevComponents />, loader: setLanguage('en') },
   { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
   { path: '/operator/pickling', element: <OperatorPickling />, loader: setLanguage('ur') },
-  { path: '/office/skus', element: <PipeSkuPage />, loader: setLanguage('en') },
+  {
+    path: '/office/skus',
+    element: (
+      <Shell>
+        <PipeSkuPage />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
   // M08. Office/supervisor surface; the role shells that will own it land with
   // scaffold deliverable 4.
-  { path: '/lots', element: <LotsPage />, loader: setLanguage('en') },
+  {
+    path: '/lots',
+    element: (
+      <Shell>
+        <LotsPage />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
   // M14. Supervisor surface, tablet density.
-  { path: '/approvals', element: <ApprovalsPage />, loader: setLanguage('en') },
+  {
+    path: '/approvals',
+    element: (
+      <Shell>
+        <ApprovalsPage />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
 ])
 
 export function AppRouter() {

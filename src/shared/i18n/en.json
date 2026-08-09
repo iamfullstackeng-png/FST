@@ -22,7 +22,9 @@
     "lots": "Lots",
     "reports": "Reports",
     "approvals": "Approvals",
-    "language": "Language"
+    "language": "Language",
+    "skus": "Pipe SKUs",
+    "owner": "Owner"
   },
   "auth": {
     "signIn": "Sign in",
@@ -239,5 +241,27 @@
     "childrenFailed": "Could not load what came from this lot",
     "expand": "Expand",
     "collapse": "Collapse"
+  },
+  "app": {
+    "name": "Forest Steel",
+    "sections": "Sections"
+  },
+  "home": {
+    "title": "Forest Steel ERP",
+    "subtitle": "Every kilogram from coil receipt to finished bundle. Each role has its own surface and its own device.",
+    "operatorTitle": "Pickling line",
+    "operatorBody": "Scan a coil, enter the weight out, see the loss and the tolerance verdict before you save.",
+    "approvalsTitle": "Approval queue",
+    "approvalsBody": "Cards routed here by the tolerance engine. Approve or reject with a reason.",
+    "skusTitle": "Pipe SKUs",
+    "skusBody": "136 SKUs across 17 sizes and 8 gauges, with live derived strip width and kg per metre.",
+    "lotsTitle": "Lots and genealogy",
+    "lotsBody": "Walk any bundle back to the heat number it came from.",
+    "dashboardTitle": "Owner dashboard",
+    "dashboardBody": "Tonnage, yield and exceptions at a glance. Read-only.",
+    "notBuilt": "Not built yet — module M17",
+    "devTitle": "Development surfaces",
+    "devComponents": "Design system",
+    "devOperatorDemo": "Operator shell (mock data)"
   }
 }
