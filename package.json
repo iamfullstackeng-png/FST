@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Forest Steel ERP — production traceability for an ERW pipe mill",
+  "description": "Forest Steel ERP \u2014 production traceability for an ERW pipe mill",
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=20.19.0"
@@ -28,7 +28,8 @@
     "db:types": "supabase gen types typescript --local --schema public > src/shared/lib/database.types.ts",
     "db:lint": "supabase db lint --level warning",
     "demo:seed": "node scripts/demo-seed.mjs",
-    "demo:reset": "node scripts/demo-seed.mjs --reset"
+    "demo:reset": "node scripts/demo-seed.mjs --reset",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.2.5",
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.58.2",
     "@types/node": "22.13.5",
     "@types/pg": "8.20.4",
     "@types/react": "19.2.18",

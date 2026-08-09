@@ -30,7 +30,27 @@ function reasonCodeFor(status: 'warn' | 'danger'): string {
   return status === 'danger' ? 'PKL-OVER' : 'PKL-SURFACE'
 }
 
+// §8 principle 4 makes shop-floor screens Urdu-first, but that is a preference
+// of THIS screen and must not persist to the supervisor's laptop.
+let operatorScreenMounts = 0
+let languageBeforeOperatorScreen = 'en'
+
+/**
+ * Sign-in wraps the WHOLE screen, not just the inner one.
+ *
+ * With the gate inside, the worker and shift queries ran before anyone had
+ * signed in, 401'd, and rendered the error branch -- so the sign-in form never
+ * appeared and the operator met a permission error instead of a login.
+ */
 export function OperatorPickling() {
+  return (
+    <SignInGate suggestedEmail="operator@foreststeel.local">
+      <OperatorPicklingScreen />
+    </SignInGate>
+  )
+}
+
+function OperatorPicklingScreen() {
   const { t, i18n } = useTranslation()
   const [ctx, setCtx] = useState<{ machineId: string; shiftId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -48,10 +68,26 @@ export function OperatorPickling() {
   // The previous language is captured on entry and put back on unmount, so this
   // screen's preference never escapes it.
   useEffect(() => {
-    const previous = i18n.language
-    if (previous !== 'ur') void i18n.changeLanguage('ur')
+    // A module-level count, not component state: React StrictMode mounts,
+    // unmounts and mounts again, and an effect that switched the language on
+    // mount and restored it on cleanup toggled it on every one of those --
+    // which re-entered react-i18next's store, re-rendered, and looped until
+    // "Maximum update depth exceeded" killed the screen before the lot picker
+    // ever rendered.
+    //
+    // Only the FIRST mount switches and only the LAST unmount restores, so the
+    // language moves exactly twice however many times React remounts.
+    if (operatorScreenMounts === 0) {
+      languageBeforeOperatorScreen = i18n.language
+      if (i18n.language !== 'ur') void i18n.changeLanguage('ur')
+    }
+    operatorScreenMounts += 1
+
     return () => {
-      if (previous !== 'ur') void i18n.changeLanguage(previous)
+      operatorScreenMounts -= 1
+      if (operatorScreenMounts === 0 && languageBeforeOperatorScreen !== 'ur') {
+        void i18n.changeLanguage(languageBeforeOperatorScreen)
+      }
     }
   }, [i18n])
 

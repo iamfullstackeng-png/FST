@@ -25,16 +25,41 @@ import { useSyncExternalStore } from 'react'
  */
 export const MIN_OPERATOR_VIEWPORT_PX = 680
 
+/**
+ * ONE MediaQueryList for the module, created lazily.
+ *
+ * Calling window.matchMedia() inside getSnapshot built a NEW MediaQueryList on
+ * every read. useSyncExternalStore calls getSnapshot during render and again
+ * while committing, and a fresh object each time is what React reads as "the
+ * store changed" -- so it re-rendered, read again, saw another new object, and
+ * looped until it hit the update-depth limit. The operator screen died with
+ * "Maximum update depth exceeded" and never reached the lot picker.
+ *
+ * A unit test would not have caught this: the hook is correct in isolation and
+ * only loops once React drives it in a browser.
+ */
+let mediaQuery: MediaQueryList | null = null
+
+function query(): MediaQueryList {
+  mediaQuery ??= window.matchMedia(`(min-height: ${MIN_OPERATOR_VIEWPORT_PX}px)`)
+  return mediaQuery
+}
+
 function subscribe(onChange: () => void): () => void {
-  const query = window.matchMedia(`(min-height: ${MIN_OPERATOR_VIEWPORT_PX}px)`)
-  query.addEventListener('change', onChange)
+  const q = query()
+  q.addEventListener('change', onChange)
   return () => {
-    query.removeEventListener('change', onChange)
+    q.removeEventListener('change', onChange)
   }
 }
 
 function getSnapshot(): boolean {
-  return window.matchMedia(`(min-height: ${MIN_OPERATOR_VIEWPORT_PX}px)`).matches
+  return query().matches
+}
+
+// Stable identity. An inline arrow here is a new function every render.
+function getServerSnapshot(): boolean {
+  return true
 }
 
 /**
@@ -46,5 +71,5 @@ function getSnapshot(): boolean {
 export function useViewportFits(): boolean {
   // Server snapshot returns true: nothing is rendered headlessly here, and
   // assuming failure would flash the error on every hydration.
-  return useSyncExternalStore(subscribe, getSnapshot, () => true)
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
