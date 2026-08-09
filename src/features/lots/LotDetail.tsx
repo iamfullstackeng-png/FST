@@ -16,7 +16,7 @@ import type { LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
  * "Numerals stay Western Arabic (0-9) in both languages."
  */
 
-function kg(value: string | null): string {
+function kg(value: number | null): string {
   if (value === null) return '—'
   return Number(value).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
@@ -203,10 +203,10 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
         this feature so it cannot be shown by accident.
       */}
       <Field label={t('lots.widthThisLot')}>
-        {lot.width_mm === null ? '—' : `${Number(lot.width_mm).toFixed(2)} mm`}
+        {lot.width_mm === null ? '—' : `${lot.width_mm.toFixed(2)} mm`}
       </Field>
       <Field label={t('lots.thickness')}>
-        {lot.thickness_mm === null ? '—' : `${Number(lot.thickness_mm).toFixed(2)} mm`}
+        {lot.thickness_mm === null ? '—' : `${lot.thickness_mm.toFixed(2)} mm`}
       </Field>
       <Field label={t('lots.pieces')}>{lot.piece_count ?? '—'}</Field>
       <Field label={t('lots.standingAt')}>

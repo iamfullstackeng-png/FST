@@ -1,5 +1,4 @@
 import { supabase } from './supabase'
-import { clearToken, setToken } from './session'
 
 /**
  * Sign-in for the whole app. supabase-js owns the session.
@@ -21,22 +20,6 @@ export interface SignInResult {
   accessToken: string
 }
 
-/**
- * TRANSITIONAL BRIDGE, delete with session.ts.
- *
- * Agent B's two api.ts files still read the token from shared/lib/session, and
- * they are being converted in parallel rather than in the same commit. Mirroring
- * the token there keeps their screens working during the changeover instead of
- * leaving a window where /lots and /approvals are signed out.
- *
- * It is a mirror, never a source: supabase-js is authoritative and refreshes on
- * its own. Once B's conversion lands, this function and session.ts both go.
- */
-function mirrorToLegacyStore(accessToken: string | null): void {
-  if (accessToken === null) clearToken()
-  else setToken(accessToken)
-}
-
 export async function signIn(email: string, password: string): Promise<SignInResult> {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) throw new Error(error.message)
@@ -46,7 +29,6 @@ export async function signIn(email: string, password: string): Promise<SignInRes
     throw new Error('sign-in returned no session')
   }
 
-  mirrorToLegacyStore(accessToken)
   return { accessToken }
 }
 
@@ -63,7 +45,6 @@ export async function signInWithPin(email: string, pin: string): Promise<SignInR
 
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut()
-  mirrorToLegacyStore(null)
 }
 
 /**
@@ -75,7 +56,5 @@ export async function signOut(): Promise<void> {
  */
 export async function currentSession(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
-  const token = data.session?.access_token ?? null
-  mirrorToLegacyStore(token)
-  return token
+  return data.session?.access_token ?? null
 }

@@ -35,7 +35,7 @@ import {
 interface Ancestry {
   depth: number
   lot_code: string
-  weight_kg: string
+  weight_kg: number
   machine_code: string | null
   heat_no: string | null
 }

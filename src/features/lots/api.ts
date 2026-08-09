@@ -1,19 +1,26 @@
 /**
  * Data access for the lot screens.
  *
- * A direct PostgREST client rather than `@supabase/supabase-js`, deliberately:
- * this module is being built on its own branch alongside M05, and taking a
- * dependency on a package.json that is still in flight would make neither
- * branch buildable on its own. It is ~80 lines and swaps for the shared client
- * in one place when the two branches meet.
+ * The shared typed client, not a hand-rolled fetch layer. The original was ~80
+ * lines of PostgREST URL building, written when M05 was still in flight and
+ * taking a dependency on a package.json under active edit would have made
+ * neither branch buildable. That reason expired when the two branches met.
  *
- * Every request carries the caller's own access token. RLS is the access
- * boundary (SYSTEM_DESIGN §3, §6) — there is no filtering here that the
+ * Dropping it settles the session question by construction: this module never
+ * sees an access token, so it cannot hold a stale one. supabase-js attaches the
+ * header, persists the session and refreshes it before expiry — a wall tablet
+ * open for an eight-hour shift keeps working, which the token store this file
+ * used to read from did not.
+ *
+ * Every request still carries the caller's own identity and RLS is still the
+ * access boundary (SYSTEM_DESIGN §3, §6). There is no filtering here that the
  * database is not already doing, and there must never be. If a screen shows a
  * lot the user should not see, the bug is a policy, not a query.
  */
 
-import { currentToken, signInWithPassword } from '@/shared/lib/session'
+import type { PostgrestError } from '@supabase/supabase-js'
+
+import { supabase } from '@/shared/lib/supabase'
 
 import type {
   GenealogyRow,
@@ -27,50 +34,23 @@ import type {
 import { EMPTY_PAGE } from './types'
 
 /**
- * Literal `import.meta.env.VITE_*` access, which is the only form Vite replaces
- * statically. Reading it through a variable or a cast leaves `undefined` in the
- * bundle and the app silently falls back to whatever default the code offers —
- * which is how the first version of this file spent a while talking to the
- * wrong database.
+ * Turns a PostgREST error into something a person can act on.
  *
- * No defaults, per src/vite-env.d.ts: "a missing one is a broken build, not a
- * runtime branch — validate at startup, fail loudly."
+ * `hint` is not decoration here: the database's own exceptions are written to
+ * be read — fn.assert_balance prints both sides of the equation and the size of
+ * the imbalance. Dropping it would leave a supervisor with "400 Bad Request"
+ * where the system had already explained itself.
  */
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-function env(): { url: string; anonKey: string } {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set — copy .env.example to .env.local'
-    )
-  }
-  return { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY }
+function fail(error: PostgrestError, what: string): never {
+  throw new Error(error.hint ? `${error.message} — ${error.hint}` : `${what}: ${error.message}`)
 }
 
-// The token lives in shared/lib/session -- see the note in approvals/api.ts.
-export { currentToken, signOut } from '@/shared/lib/session'
-
-export function signIn(email: string, password: string): Promise<void> {
-  const { url, anonKey } = env()
-  return signInWithPassword(url, anonKey, email, password)
-}
-
-async function rest<T>(path: string, init?: RequestInit): Promise<T> {
-  const { url, anonKey } = env()
-  const response = await fetch(`${url}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: anonKey,
-      authorization: `Bearer ${currentToken() ?? anonKey}`,
-      'content-type': 'application/json',
-      ...init?.headers,
-    },
-  })
-  if (!response.ok) {
-    throw new Error(`${path.split('?')[0]}: ${response.status} ${await response.text()}`)
-  }
-  return (await response.json()) as T
+function rows<T>(result: { data: T[] | null; error: PostgrestError | null }, what: string): T[] {
+  if (result.error !== null) fail(result.error, what)
+  // A successful response with no body is not the same as an empty result set,
+  // but PostgREST does not produce one for a select. `?? []` here would be the
+  // silent-no-op shape, so the null is treated as the error it would be.
+  return result.data ?? []
 }
 
 /**
@@ -81,8 +61,11 @@ async function rest<T>(path: string, init?: RequestInit): Promise<T> {
  * plant's machine. PostgREST does not build an embedding for a composite key,
  * so the join happens here instead. Six rows; it is not worth a view.
  */
-export function fetchMachines(): Promise<Machine[]> {
-  return rest<Machine[]>('machine?select=id,code,name_en,name_ur,process_type&order=code')
+export async function fetchMachines(): Promise<Machine[]> {
+  return rows(
+    await supabase.from('machine').select('id,code,name_en,name_ur,process_type').order('code'),
+    'machine'
+  )
 }
 
 const LOT_COLUMNS =
@@ -114,55 +97,72 @@ export async function fetchLots(
   filters: LotFilters,
   machineIdsForStage: string[] | null
 ): Promise<LotPage> {
-  const query = new URLSearchParams()
-  query.set('select', LOT_COLUMNS)
-  query.set('order', 'created_at.desc')
-  query.set('limit', String(PAGE_SIZE + 1))
+  let query = supabase
+    .from('lot')
+    .select(LOT_COLUMNS)
+    .order('created_at', { ascending: false })
+    .limit(PAGE_SIZE + 1)
 
-  if (filters.search.trim() !== '') {
-    query.set('lot_code', `ilike.*${filters.search.trim()}*`)
-  }
-  if (filters.status !== 'all') {
-    query.set('status', `eq.${filters.status}`)
-  }
+  const search = filters.search.trim()
+  if (search !== '') query = query.ilike('lot_code', `%${search}%`)
+  if (filters.status !== 'all') query = query.eq('status', filters.status)
+
   if (filters.machineId !== 'all') {
-    query.set('current_machine_id', `eq.${filters.machineId}`)
+    query = query.eq('current_machine_id', filters.machineId)
   } else if (machineIdsForStage !== null) {
     // No machine performs this stage: ask for nothing rather than everything.
     if (machineIdsForStage.length === 0) return EMPTY_PAGE
-    query.set('current_machine_id', `in.(${machineIdsForStage.join(',')})`)
+    query = query.in('current_machine_id', machineIdsForStage)
   }
-  if (filters.from !== '') query.append('created_at', `gte.${filters.from}`)
-  if (filters.to !== '') query.append('created_at', `lte.${filters.to}T23:59:59`)
+  if (filters.from !== '') query = query.gte('created_at', filters.from)
+  if (filters.to !== '') query = query.lte('created_at', `${filters.to}T23:59:59`)
 
-  const rows = await rest<LotRow[]>(`lot?${query.toString()}`)
-  return { rows: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE }
+  const page = rows<LotRow>(await query.returns<LotRow[]>(), 'lot')
+  return { rows: page.slice(0, PAGE_SIZE), more: page.length > PAGE_SIZE }
 }
 
 /** One generation down. This is what makes the tree lazy — see GenealogyTree. */
-export function fetchChildren(parentLotId: string): Promise<LotRow[]> {
-  return rest<LotRow[]>(`lot?select=${LOT_COLUMNS}&parent_lot_id=eq.${parentLotId}&order=lot_code`)
-}
-
-/** The whole chain up to the root coil and its heat number. Bounded and small. */
-export function fetchAncestry(lotId: string): Promise<GenealogyRow[]> {
-  return rest<GenealogyRow[]>('rpc/lot_ancestry', {
-    method: 'POST',
-    body: JSON.stringify({ p_lot_id: lotId }),
-  })
-}
-
-export function fetchConsumedBy(lotId: string): Promise<LotJobCardLink[]> {
-  return rest<LotJobCardLink[]>(
-    `job_input?select=weight_kg,job_card:job_card_id(id,process_type,shift_date,status,machine_id)` +
-      `&lot_id=eq.${lotId}`
+export async function fetchChildren(parentLotId: string): Promise<LotRow[]> {
+  return rows<LotRow>(
+    await supabase
+      .from('lot')
+      .select(LOT_COLUMNS)
+      .eq('parent_lot_id', parentLotId)
+      .order('lot_code')
+      .returns<LotRow[]>(),
+    'lot children'
   )
 }
 
-export function fetchProducedBy(lotId: string): Promise<LotJobCardLink[]> {
-  return rest<LotJobCardLink[]>(
-    `job_output?select=weight_kg,job_card:job_card_id(id,process_type,shift_date,status,machine_id)` +
-      `&lot_id=eq.${lotId}`
+/** The whole chain up to the root coil and its heat number. Bounded and small. */
+export async function fetchAncestry(lotId: string): Promise<GenealogyRow[]> {
+  return rows<GenealogyRow>(
+    await supabase.rpc('lot_ancestry', { p_lot_id: lotId }).returns<GenealogyRow[]>(),
+    'lot_ancestry'
+  )
+}
+
+const CARD_LINK = 'weight_kg,job_card:job_card_id(id,process_type,shift_date,status,machine_id)'
+
+export async function fetchConsumedBy(lotId: string): Promise<LotJobCardLink[]> {
+  return rows<LotJobCardLink>(
+    await supabase
+      .from('job_input')
+      .select(CARD_LINK)
+      .eq('lot_id', lotId)
+      .returns<LotJobCardLink[]>(),
+    'job_input'
+  )
+}
+
+export async function fetchProducedBy(lotId: string): Promise<LotJobCardLink[]> {
+  return rows<LotJobCardLink>(
+    await supabase
+      .from('job_output')
+      .select(CARD_LINK)
+      .eq('lot_id', lotId)
+      .returns<LotJobCardLink[]>(),
+    'job_output'
   )
 }
 
@@ -173,10 +173,14 @@ export function fetchProducedBy(lotId: string): Promise<LotJobCardLink[]> {
  * each has a different cause and a different person accountable. The detail
  * panel shows them separately for the same reason.
  */
-export function fetchScrapForCards(jobCardIds: string[]): Promise<ScrapRow[]> {
-  if (jobCardIds.length === 0) return Promise.resolve([])
-  return rest<ScrapRow[]>(
-    `scrap_entry?select=weight_kg,is_derived,note,scrap_reason:scrap_reason_id(code,label_en,label_ur)` +
-      `&job_card_id=in.(${jobCardIds.join(',')})`
+export async function fetchScrapForCards(jobCardIds: string[]): Promise<ScrapRow[]> {
+  if (jobCardIds.length === 0) return []
+  return rows<ScrapRow>(
+    await supabase
+      .from('scrap_entry')
+      .select('weight_kg,is_derived,note,scrap_reason:scrap_reason_id(code,label_en,label_ur)')
+      .in('job_card_id', jobCardIds)
+      .returns<ScrapRow[]>(),
+    'scrap_entry'
   )
 }

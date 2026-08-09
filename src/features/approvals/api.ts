@@ -5,10 +5,21 @@
  * SECURITY INVOKER function, so the supervisor's own policies decide what comes
  * back and what is allowed. Nothing here filters by plant: if this screen ever
  * shows another plant's card, the bug is a policy, not a query.
+ *
+ * The shared typed client, not a hand-rolled fetch layer — see the note in
+ * features/lots/api.ts. This module never holds an access token, so it cannot
+ * hold a stale one, and supabase-js refreshes the session before it expires.
+ * The old layer read from a store that did neither, which on a wall tablet
+ * meant the queue started 401ing an hour into an eight-hour shift.
  */
+
+import type { PostgrestError } from '@supabase/supabase-js'
+
+import { supabase } from '@/shared/lib/supabase'
 
 import type {
   DeviationRow,
+  ProcessType,
   QueueRow,
   ReviewRow,
   ScrapRow,
@@ -18,74 +29,33 @@ import type {
   LotLine,
 } from './types'
 
-import { currentToken, signInWithPassword } from '@/shared/lib/session'
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-// The token lives in shared/lib/session, not here. A per-feature copy meant
-// signing in on /lots left /approvals signed out -- invisible while building one
-// screen, obvious the moment anyone walks between them during a demo.
-export { isSignedIn, signOut } from '@/shared/lib/session'
-
-export function signIn(email: string, password: string): Promise<void> {
-  return signInWithPassword(SUPABASE_URL, SUPABASE_ANON_KEY, email, password)
-}
-
 /**
- * PGRST303, "JWT issued at future".
+ * PostgREST wraps a raised exception as {message, hint, details, code}.
  *
- * GoTrue stamps `iat` as a whole second. If PostgREST evaluates the first
- * request a few hundred milliseconds before that second ticks over, the token
- * looks like it was issued in the future and is refused. It affects only the
- * first request after signing in and clears itself within a second.
- *
- * Retried once, and ONLY for this code. A blanket retry on 401 would paper over
- * a genuinely expired or forged token, which is the one thing this layer must
- * never hide.
+ * The message is written for a person — fn.assert_balance prints both sides of
+ * the equation and the size of the imbalance — so it is shown, not swallowed.
+ * A supervisor who cannot approve a card needs the reason, not a status code.
  */
-const JWT_NOT_YET_VALID = 'PGRST303'
-
-async function rest<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      authorization: `Bearer ${currentToken() ?? SUPABASE_ANON_KEY}`,
-      'content-type': 'application/json',
-      ...init?.headers,
-    },
-  })
-  if (!response.ok) {
-    const body = await response.text()
-
-    if (!retried && response.status === 401 && body.includes(JWT_NOT_YET_VALID)) {
-      await new Promise((resolve) => setTimeout(resolve, 750))
-      return rest<T>(path, init, true)
-    }
-
-    // PostgREST wraps a raised exception as {message, hint, ...}. The message is
-    // written for a person -- fn.assert_balance prints both sides of the
-    // equation and the imbalance -- so it is shown, not swallowed.
-    try {
-      const parsed = JSON.parse(body) as { message?: string; hint?: string }
-      throw new Error(parsed.hint ? `${parsed.message} — ${parsed.hint}` : (parsed.message ?? body))
-    } catch (error) {
-      if (error instanceof Error && error.message !== '') throw error
-      throw new Error(`${response.status}: ${body}`)
-    }
+function unwrap<T>(result: { data: T[] | null; error: PostgrestError | null }, what: string): T[] {
+  if (result.error !== null) {
+    const { message, hint } = result.error
+    throw new Error(hint ? `${message} — ${hint}` : `${what}: ${message}`)
   }
-  if (response.status === 204) return undefined as T
-  const text = await response.text()
-  return (text === '' ? undefined : JSON.parse(text)) as T
+  return result.data ?? []
 }
 
-async function rpc(name: string, args: Record<string, unknown>): Promise<void> {
-  await rest<void>(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) })
+function assertOk(result: { error: PostgrestError | null }): void {
+  if (result.error !== null) {
+    const { message, hint } = result.error
+    throw new Error(hint ? `${message} — ${hint}` : message)
+  }
 }
 
-export function fetchMachines(): Promise<Machine[]> {
-  return rest<Machine[]>('machine?select=id,code,name_en,name_ur,process_type&order=code')
+export async function fetchMachines(): Promise<Machine[]> {
+  return unwrap(
+    await supabase.from('machine').select('id,code,name_en,name_ur,process_type').order('code'),
+    'machine'
+  )
 }
 
 /**
@@ -95,37 +65,70 @@ export function fetchMachines(): Promise<Machine[]> {
  * applied by the database so a client that forgets cannot silently show a
  * ten-percent deviation below a routine one.
  */
-export function fetchQueue(machineId: string | null, process: string | null): Promise<QueueRow[]> {
-  const query = new URLSearchParams()
-  query.set('select', '*')
-  query.set('order', 'severity.desc,submitted_at.asc')
-  if (machineId !== null) query.set('machine_id', `eq.${machineId}`)
-  if (process !== null) query.set('process_type', `eq.${process}`)
-  return rest<QueueRow[]>(`v_approval_queue?${query.toString()}`)
+export async function fetchQueue(
+  machineId: string | null,
+  // ProcessType, not string. The filter goes to an enum column, so a caller
+  // passing 'picking' would have been answered with an empty queue rather than
+  // an error -- a wall tablet showing "nothing waiting" because of a typo.
+  process: ProcessType | null
+): Promise<QueueRow[]> {
+  let query = supabase
+    .from('v_approval_queue')
+    .select('*')
+    .order('severity', { ascending: false })
+    .order('submitted_at', { ascending: true })
+
+  if (machineId !== null) query = query.eq('machine_id', machineId)
+  if (process !== null) query = query.eq('process_type', process)
+
+  return unwrap(await query.returns<QueueRow[]>(), 'v_approval_queue')
 }
 
-export function fetchReview(jobCardId: string): Promise<ReviewRow[]> {
-  return rest<ReviewRow[]>(`v_job_card_review?select=*&job_card_id=eq.${jobCardId}`)
-}
-
-export function fetchInputs(jobCardId: string): Promise<LotLine[]> {
-  return rest<LotLine[]>(
-    `job_input?select=weight_kg,lot:lot_id(id,lot_code,lot_type,weight_kg,width_mm,thickness_mm)` +
-      `&job_card_id=eq.${jobCardId}`
+export async function fetchReview(jobCardId: string): Promise<ReviewRow[]> {
+  return unwrap(
+    await supabase
+      .from('v_job_card_review')
+      .select('*')
+      .eq('job_card_id', jobCardId)
+      .returns<ReviewRow[]>(),
+    'v_job_card_review'
   )
 }
 
-export function fetchOutputs(jobCardId: string): Promise<LotLine[]> {
-  return rest<LotLine[]>(
-    `job_output?select=weight_kg,lot:lot_id(id,lot_code,lot_type,weight_kg,width_mm,thickness_mm)` +
-      `&job_card_id=eq.${jobCardId}`
+const LOT_LINE = 'weight_kg,lot:lot_id(id,lot_code,lot_type,weight_kg,width_mm,thickness_mm)'
+
+export async function fetchInputs(jobCardId: string): Promise<LotLine[]> {
+  return unwrap(
+    await supabase
+      .from('job_input')
+      .select(LOT_LINE)
+      .eq('job_card_id', jobCardId)
+      .returns<LotLine[]>(),
+    'job_input'
   )
 }
 
-export function fetchScrap(jobCardId: string): Promise<ScrapRow[]> {
-  return rest<ScrapRow[]>(
-    `scrap_entry?select=weight_kg,is_derived,note,photo_path,` +
-      `scrap_reason:scrap_reason_id(code,label_en,label_ur)&job_card_id=eq.${jobCardId}`
+export async function fetchOutputs(jobCardId: string): Promise<LotLine[]> {
+  return unwrap(
+    await supabase
+      .from('job_output')
+      .select(LOT_LINE)
+      .eq('job_card_id', jobCardId)
+      .returns<LotLine[]>(),
+    'job_output'
+  )
+}
+
+export async function fetchScrap(jobCardId: string): Promise<ScrapRow[]> {
+  return unwrap(
+    await supabase
+      .from('scrap_entry')
+      .select(
+        'weight_kg,is_derived,note,photo_path,scrap_reason:scrap_reason_id(code,label_en,label_ur)'
+      )
+      .eq('job_card_id', jobCardId)
+      .returns<ScrapRow[]>(),
+    'scrap_entry'
   )
 }
 
@@ -133,16 +136,16 @@ export function fetchScrap(jobCardId: string): Promise<ScrapRow[]> {
  * Where this steel came from — reused from M08 rather than reimplemented.
  * The wrapper is gated on the caller being able to see the entry lot.
  */
-export function fetchLotAncestry(lotId: string): Promise<
+export async function fetchLotAncestry(lotId: string): Promise<
   {
     depth: number
     lot_code: string
-    weight_kg: string
+    weight_kg: number
     machine_code: string | null
     heat_no: string | null
   }[]
 > {
-  return rest('rpc/lot_ancestry', { method: 'POST', body: JSON.stringify({ p_lot_id: lotId }) })
+  return unwrap(await supabase.rpc('lot_ancestry', { p_lot_id: lotId }), 'lot_ancestry')
 }
 
 /**
@@ -152,32 +155,51 @@ export function fetchLotAncestry(lotId: string): Promise<
  * is a bad day; the same machine at 8% every shift for a week is a leaking
  * seal, and the supervisor cannot see that from the card in front of him.
  */
-export function fetchPriorDeviations(
+export async function fetchPriorDeviations(
   machineId: string,
   workerId: string,
   excludeJobCardId: string
 ): Promise<DeviationRow[]> {
-  const query = new URLSearchParams()
-  query.set(
-    'select',
-    'job_card_id,shift_date,process_type,status,loss_pct,tolerance_verdict,machine_code,worker_code'
-  )
-  query.set('or', `(machine_id.eq.${machineId},worker_id.eq.${workerId})`)
-  query.set('job_card_id', `neq.${excludeJobCardId}`)
-  query.set('order', 'shift_date.desc')
-  query.set('limit', '12')
-  return rest<DeviationRow[]>(`v_job_card_review?${query.toString()}`)
-}
-
-export function fetchShiftSummary(): Promise<ShiftSummaryRow[]> {
-  return rest<ShiftSummaryRow[]>(
-    'v_shift_summary?select=*&order=shift_date.desc,shift_code.asc&limit=30'
+  return unwrap(
+    await supabase
+      .from('v_job_card_review')
+      .select(
+        'job_card_id,shift_date,process_type,status,loss_pct,tolerance_verdict,machine_code,worker_code'
+      )
+      .or(`machine_id.eq.${machineId},worker_id.eq.${workerId}`)
+      .neq('job_card_id', excludeJobCardId)
+      .order('shift_date', { ascending: false })
+      .limit(12)
+      .returns<DeviationRow[]>(),
+    'v_job_card_review'
   )
 }
 
-export function fetchShiftScrap(shiftDate: string, shiftId: string): Promise<ShiftScrapRow[]> {
-  return rest<ShiftScrapRow[]>(
-    `v_shift_scrap_by_reason?select=*&shift_date=eq.${shiftDate}&shift_id=eq.${shiftId}`
+export async function fetchShiftSummary(): Promise<ShiftSummaryRow[]> {
+  return unwrap(
+    await supabase
+      .from('v_shift_summary')
+      .select('*')
+      .order('shift_date', { ascending: false })
+      .order('shift_code', { ascending: true })
+      .limit(30)
+      .returns<ShiftSummaryRow[]>(),
+    'v_shift_summary'
+  )
+}
+
+export async function fetchShiftScrap(
+  shiftDate: string,
+  shiftId: string
+): Promise<ShiftScrapRow[]> {
+  return unwrap(
+    await supabase
+      .from('v_shift_scrap_by_reason')
+      .select('*')
+      .eq('shift_date', shiftDate)
+      .eq('shift_id', shiftId)
+      .returns<ShiftScrapRow[]>(),
+    'v_shift_scrap_by_reason'
   )
 }
 
@@ -187,14 +209,14 @@ export function fetchShiftScrap(shiftDate: string, shiftId: string): Promise<Shi
 // gate, the plant scope, the column scope, and the requirement that a rejection
 // carries a reason. This layer only names them.
 
-export function approveCard(jobCardId: string): Promise<void> {
-  return rpc('approve_job_card', { p_job_card_id: jobCardId })
+export async function approveCard(jobCardId: string): Promise<void> {
+  assertOk(await supabase.rpc('approve_job_card', { p_job_card_id: jobCardId }))
 }
 
-export function rejectCard(jobCardId: string, note: string): Promise<void> {
-  return rpc('reject_job_card', { p_job_card_id: jobCardId, p_note: note })
+export async function rejectCard(jobCardId: string, note: string): Promise<void> {
+  assertOk(await supabase.rpc('reject_job_card', { p_job_card_id: jobCardId, p_note: note }))
 }
 
-export function reopenCard(jobCardId: string, reason: string): Promise<void> {
-  return rpc('reopen_job_card', { p_job_card_id: jobCardId, p_reason: reason })
+export async function reopenCard(jobCardId: string, reason: string): Promise<void> {
+  assertOk(await supabase.rpc('reopen_job_card', { p_job_card_id: jobCardId, p_reason: reason }))
 }

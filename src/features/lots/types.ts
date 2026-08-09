@@ -8,6 +8,21 @@
  * compiler has an opinion about where width comes from.
  */
 
+/**
+ * Weights and dimensions are NUMBERS, not strings.
+ *
+ * They were declared `string` from M08 until 2026-08-09, on the assumption that
+ * PostgREST quotes `numeric` the way node-postgres does. It does not — it emits
+ * a bare JSON number:
+ *
+ *   {"lot_code":"COIL-2026-0001","weight_kg":5000.000,"width_mm":1250.00}
+ *
+ * Nothing broke, because every use site went through `Number(...)` and that is
+ * a no-op on a number. It was a lie the compiler was enforcing, and the first
+ * `.trim()`, `.padStart()` or `===` against a string literal would have been a
+ * runtime failure the types promised was impossible. Found by moving to the
+ * generated schema types, which say `number` because they are generated.
+ */
 export type LotType = 'coil' | 'strip' | 'bundle'
 export type LotStatus = 'available' | 'in_process' | 'consumed' | 'scrapped'
 export type ProcessType =
@@ -43,9 +58,9 @@ export interface LotRow {
   lot_code: string
   lot_type: LotType
   status: LotStatus
-  weight_kg: string
-  width_mm: string | null
-  thickness_mm: string | null
+  weight_kg: number
+  width_mm: number | null
+  thickness_mm: number | null
   piece_count: number | null
   parent_lot_id: string | null
   coil_receipt_id: string | null
@@ -61,9 +76,9 @@ export interface GenealogyRow {
   lot_code: string
   lot_type: LotType
   status: LotStatus
-  weight_kg: string
-  width_mm: string | null
-  thickness_mm: string | null
+  weight_kg: number
+  width_mm: number | null
+  thickness_mm: number | null
   piece_count: number | null
   parent_lot_id: string | null
   produced_by_job_card_id: string | null
@@ -75,7 +90,7 @@ export interface GenealogyRow {
 
 /** A job card that touched a lot, as the detail panel shows it. */
 export interface LotJobCardLink {
-  weight_kg: string
+  weight_kg: number
   job_card: {
     id: string
     process_type: ProcessType
@@ -86,7 +101,7 @@ export interface LotJobCardLink {
 }
 
 export interface ScrapRow {
-  weight_kg: string
+  weight_kg: number
   is_derived: boolean
   note: string | null
   scrap_reason: { code: string; label_en: string; label_ur: string } | null

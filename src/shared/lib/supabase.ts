@@ -31,6 +31,8 @@ export const supabase = createClient<Database>(url, anonKey, {
   auth: {
     // supabase-js owns the session, decided at review. Agent B argued against
     // their own shared/lib/session and was right: it had neither of these two.
+    // That store and the bridge that mirrored into it are both deleted; this is
+    // the only place a token lives now.
     //
     // A GoTrue access token expires in an hour. A wall tablet stays open for an
     // eight-hour shift, so a store without refresh silently starts 401ing

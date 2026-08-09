@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/shared/ui/button'
+import { SignInGate } from '@/shared/ui/sign-in-gate'
 
-import { fetchMachines, fetchQueue, fetchReview, isSignedIn, signIn } from './api'
+import { fetchMachines, fetchQueue, fetchReview } from './api'
 import { ApprovalActions } from './ApprovalActions'
 import { LanguageSwitcher } from '@/app/language-switcher'
 
@@ -42,56 +43,8 @@ interface QueueState {
 
 const EMPTY_QUEUE: QueueState = { key: '', rows: [], error: null }
 
-function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
+function ApprovalsScreen() {
   const { t } = useTranslation()
-  const [email, setEmail] = useState('supervisor@foreststeel.local')
-  const [password, setPassword] = useState('forest123')
-  const [error, setError] = useState<string | null>(null)
-
-  return (
-    <form
-      className="mx-auto mt-16 w-full max-w-sm px-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        signIn(email, password)
-          .then(onSignedIn)
-          .catch((cause: unknown) => {
-            setError(cause instanceof Error ? cause.message : t('common.error'))
-          })
-      }}
-    >
-      <h1 className="text-h1 font-semibold text-ink">{t('approvals.title')}</h1>
-      <label className="mt-6 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">{t('auth.email')}</span>
-        <input
-          className="h-12 rounded-control border border-border bg-bg px-3 text-ink outline-none focus:border-primary"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      <label className="mt-3 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">
-          {t('auth.password')}
-        </span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          className="h-12 rounded-control border border-border bg-bg px-3 text-ink outline-none focus:border-primary"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
-      {error !== null && <p className="mt-3 text-caption text-danger">{error}</p>}
-      <Button type="submit" className="mt-5 h-12 w-full">
-        {t('auth.signIn')}
-      </Button>
-    </form>
-  )
-}
-
-export function ApprovalsPage() {
-  const { t } = useTranslation()
-  const [authed, setAuthed] = useState(isSignedIn())
   const [machines, setMachines] = useState<Machine[]>([])
   const [machineId, setMachineId] = useState<string | null>(null)
   const [process, setProcess] = useState<ProcessType | null>(null)
@@ -107,7 +60,6 @@ export function ApprovalsPage() {
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
-    if (!authed) return
     let cancelled = false
     fetchMachines()
       .then((rows) => {
@@ -119,7 +71,7 @@ export function ApprovalsPage() {
     return () => {
       cancelled = true
     }
-  }, [authed])
+  }, [])
 
   const queueKey = useMemo(
     () => JSON.stringify([machineId, process, tick]),
@@ -127,7 +79,6 @@ export function ApprovalsPage() {
   )
 
   useEffect(() => {
-    if (!authed) return
     let cancelled = false
     fetchQueue(machineId, process)
       .then((rows) => {
@@ -145,19 +96,18 @@ export function ApprovalsPage() {
     return () => {
       cancelled = true
     }
-  }, [authed, queueKey, machineId, process, t])
+  }, [queueKey, machineId, process, t])
 
   // The poll. Bumping `tick` re-runs the effect above rather than duplicating
   // the fetch, so there is one code path that loads the queue.
   useEffect(() => {
-    if (!authed) return
     const handle = setInterval(() => {
       setTick((value) => value + 1)
     }, POLL_MS)
     return () => {
       clearInterval(handle)
     }
-  }, [authed])
+  }, [])
 
   // The detail panel needs the card's own row even after an action moves it out
   // of the queue -- an approved card is no longer pending, and the supervisor
@@ -184,23 +134,13 @@ export function ApprovalsPage() {
   // An empty queue and a broken queue must not look the same on a wall tablet.
   const rows = queue.rows
   const error = queue.error
-  const loading = authed && queue.key !== queueKey && rows.length === 0 && error === null
+  const loading = queue.key !== queueKey && rows.length === 0 && error === null
   const escalatedCount = rows.filter((row) => row.escalated).length
 
   const onDone = useCallback((message: string) => {
     setFlash(message)
     setTick((value) => value + 1)
   }, [])
-
-  if (!authed) {
-    return (
-      <SignInPanel
-        onSignedIn={() => {
-          setAuthed(true)
-        }}
-      />
-    )
-  }
 
   return (
     <div className="flex h-dvh flex-col">
@@ -265,5 +205,19 @@ export function ApprovalsPage() {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * One sign-in for the whole app, not one per feature. This screen carried its
+ * own panel, /lots carried a second and shared/ui carried a third; a supervisor
+ * walking from the queue to the genealogy tree was asked to sign in again in
+ * front of whoever was watching.
+ */
+export function ApprovalsPage() {
+  return (
+    <SignInGate suggestedEmail="supervisor@foreststeel.local">
+      <ApprovalsScreen />
+    </SignInGate>
   )
 }

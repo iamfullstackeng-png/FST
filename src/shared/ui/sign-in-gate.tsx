@@ -13,11 +13,12 @@ import { currentSession, signIn } from '@/shared/lib/auth'
  * no way to say so. That is the empty-versus-broken rule failing at the
  * application's front door: not signed in looked exactly like no data.
  *
- * Signing in writes to shared/lib/session, the SAME store agent B's screens
- * use, so a session started here works on the lot browser and the approval
- * queue and vice versa. A second store would have been a third way to be signed
- * in, which is how the supervisor queue and the operator screen end up
- * disagreeing about who is at the tablet.
+ * Signing in goes through supabase-js, which is now the only session store in
+ * the app — shared/lib/session is deleted and both of B's api layers read
+ * nothing. A session started here works on the lot browser, the approval queue,
+ * the SKU screen and the operator screen alike. A second store is how the
+ * supervisor queue and the operator screen end up disagreeing about who is at
+ * the tablet, and a store without refresh is how a tablet 401s mid-shift.
  *
  * Scaffolding, like B's panels. Real auth is SYSTEM_DESIGN §6 — email/password
  * for office and supervisor, a 6-digit PIN for operators, never a password on

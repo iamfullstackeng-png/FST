@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { LanguageSwitcher } from '@/app/language-switcher'
 
-import { isSignedIn } from '@/shared/lib/session'
+import { SignInGate } from '@/shared/ui/sign-in-gate'
 
-import { fetchLots, fetchMachines, signIn } from './api'
+import { fetchLots, fetchMachines } from './api'
 import { GenealogyTree } from './GenealogyTree'
 import { LotBrowser } from './LotBrowser'
 import { LotDetail } from './LotDetail'
@@ -21,69 +21,13 @@ import { EMPTY_FILTERS, EMPTY_PAGE, type LotFilters, type LotPage, type Machine 
  * machine (SYSTEM_DESIGN §6, "One job card at their machine. Nothing else."),
  * and it belongs to the job-card module.
  *
- * The sign-in panel is scaffolding: M05 owns auth and the app shell. It exists
- * so this module can be run and demonstrated on its own branch, and it comes
- * out when the two merge.
+ * Sign-in is the shared SignInGate, not a panel of this feature's own. This
+ * module used to carry one, /approvals carried a second and shared/ui carried a
+ * third; three ways to be signed in is the same defect as two token stores, one
+ * level up. One session now covers all four screens.
  */
 
 type Tab = 'detail' | 'tree'
-
-function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
-  const { t } = useTranslation()
-  const [email, setEmail] = useState('supervisor@foreststeel.local')
-  const [password, setPassword] = useState('forest123')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    setError(null)
-    signIn(email, password)
-      .then(onSignedIn)
-      .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : 'sign-in failed')
-      })
-      .finally(() => {
-        setBusy(false)
-      })
-  }
-
-  return (
-    <form onSubmit={submit} className="mx-auto mt-16 w-full max-w-sm px-4">
-      <h1 className="text-h1 font-semibold text-ink">{t('lots.title')}</h1>
-      <p className="mt-1 text-caption text-ink-2">{t('lots.signInBody')}</p>
-      <label className="mt-6 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">{t('auth.email')}</span>
-        <input
-          className="h-9 rounded-control border border-border bg-bg px-2 text-ink outline-none focus:border-primary"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
-      <label className="mt-3 flex flex-col gap-1">
-        <span className="text-label uppercase tracking-[0.06em] text-ink-3">
-          {t('auth.password')}
-        </span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          className="h-9 rounded-control border border-border bg-bg px-2 text-ink outline-none focus:border-primary"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
-      {error !== null && <p className="mt-3 text-caption text-danger">{error}</p>}
-      <button
-        type="submit"
-        disabled={busy}
-        className="mt-5 h-9 w-full rounded-control bg-primary px-3 text-primary-fg disabled:opacity-60"
-      >
-        {busy ? t('common.loading') : t('auth.signIn')}
-      </button>
-    </form>
-  )
-}
 
 /**
  * The result set is KEYED by the filters that produced it.
@@ -100,11 +44,8 @@ interface ListState {
 
 const EMPTY_LIST: ListState = { key: '', page: EMPTY_PAGE, error: null }
 
-export function LotsPage() {
+function LotsScreen() {
   const { t } = useTranslation()
-  // Seeded from the stored session, so arriving here with one already open
-  // does not ask again. See shared/lib/session.
-  const [authed, setAuthed] = useState(isSignedIn)
   const [machines, setMachines] = useState<Machine[]>([])
   const [machinesError, setMachinesError] = useState<string | null>(null)
   const [list, setList] = useState<ListState>(EMPTY_LIST)
@@ -113,7 +54,6 @@ export function LotsPage() {
   const [tab, setTab] = useState<Tab>('tree')
 
   useEffect(() => {
-    if (!authed) return
     let cancelled = false
     fetchMachines()
       .then((rows) => {
@@ -127,7 +67,7 @@ export function LotsPage() {
     return () => {
       cancelled = true
     }
-  }, [authed])
+  }, [])
 
   // Stage is a property of the machine a lot is standing at, so the stage
   // filter resolves to a machine-id set here and goes to the database as one.
@@ -142,7 +82,6 @@ export function LotsPage() {
   )
 
   useEffect(() => {
-    if (!authed) return
     let cancelled = false
     fetchLots(filters, machineIdsForStage)
       .then((page) => {
@@ -160,7 +99,7 @@ export function LotsPage() {
     return () => {
       cancelled = true
     }
-  }, [authed, listKey, filters, machineIdsForStage])
+  }, [listKey, filters, machineIdsForStage])
 
   // The error is read from `list` directly, NOT from a key-matched copy. Passing
   // it through EMPTY_LIST on a stale key reset it to null, so a browser failing
@@ -181,16 +120,6 @@ export function LotsPage() {
   const select = useCallback((lotId: string) => {
     setSelectedLotId(lotId)
   }, [])
-
-  if (!authed) {
-    return (
-      <SignInPanel
-        onSignedIn={() => {
-          setAuthed(true)
-        }}
-      />
-    )
-  }
 
   return (
     <div className="flex h-dvh flex-col">
@@ -243,5 +172,18 @@ export function LotsPage() {
         </section>
       </div>
     </div>
+  )
+}
+
+/**
+ * The gate mounts the screen, rather than the screen asking whether it should
+ * render. An inner component that only exists when there IS a session cannot
+ * fire a query with the anon key and read the 401 as an empty yard.
+ */
+export function LotsPage() {
+  return (
+    <SignInGate suggestedEmail="supervisor@foreststeel.local">
+      <LotsScreen />
+    </SignInGate>
   )
 }

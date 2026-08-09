@@ -30,7 +30,7 @@ interface TreeNode {
   error: string | null
 }
 
-function kg(value: string | null): string {
+function kg(value: number | null): string {
   if (value === null) return '—'
   return Number(value).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
@@ -62,7 +62,7 @@ function TypeBadge({ type }: { type: string }) {
  * is the signal the system exists to surface (SYSTEM_DESIGN §1).
  */
 function unaccountedKg(parent: LotRow, children: LotRow[]): number {
-  return Number(parent.weight_kg) - children.reduce((sum, c) => sum + Number(c.weight_kg), 0)
+  return parent.weight_kg - children.reduce((sum, c) => sum + c.weight_kg, 0)
 }
 
 /**
@@ -94,7 +94,7 @@ function UnaccountedLine({
     >
       <span className={tone} data-numeric>
         {t('lots.unaccounted', {
-          kg: `${missing >= 0 ? '\u2212' : '+'}${kg(Math.abs(missing).toFixed(3))}`,
+          kg: `${missing >= 0 ? '\u2212' : '+'}${kg(Math.abs(missing))}`,
         })}
       </span>
       <span className="text-ink-3">{t('lots.acrossChildren', { count: children.length })}</span>
@@ -170,7 +170,7 @@ function TreeRow({
             data-numeric
           >
             {node.lot.width_mm !== null
-              ? `${Number(node.lot.width_mm).toFixed(2)} mm`
+              ? `${node.lot.width_mm.toFixed(2)} mm`
               : node.lot.piece_count !== null
                 ? `${node.lot.piece_count} pcs`
                 : ''}

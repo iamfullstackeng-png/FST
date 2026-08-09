@@ -29,7 +29,14 @@ export interface Machine {
   process_type: ProcessType
 }
 
-/** One row of public.v_job_card_review. */
+/**
+ * One row of public.v_job_card_review.
+ *
+ * Weights are NUMBERS. PostgREST emits `numeric` as a bare JSON number, not a
+ * quoted string — measured against the live view, not assumed. `age` and
+ * `shift_length` ARE strings: they are intervals, and PostgREST does quote
+ * those. The two look alike in a row of JSON and are not interchangeable.
+ */
 export interface ReviewRow {
   job_card_id: string
   plant_id: string
@@ -41,12 +48,12 @@ export interface ReviewRow {
   started_at: string
   ended_at: string | null
   status: JobCardStatus
-  input_kg: string
-  output_kg: string
-  scrap_kg: string
+  input_kg: number
+  output_kg: number
+  scrap_kg: number
   /** NULL means "not recorded", which is not zero. Renders as an em dash. */
-  loss_kg: string | null
-  loss_pct: string | null
+  loss_kg: number | null
+  loss_pct: number | null
   condition_key: string
   has_bands: boolean
   /** NULL means no bands are configured. That is NOT a pass. */
@@ -76,19 +83,19 @@ export interface QueueRow extends ReviewRow {
 }
 
 export interface LotLine {
-  weight_kg: string
+  weight_kg: number
   lot: {
     id: string
     lot_code: string
     lot_type: string
-    weight_kg: string
-    width_mm: string | null
-    thickness_mm: string | null
+    weight_kg: number
+    width_mm: number | null
+    thickness_mm: number | null
   } | null
 }
 
 export interface ScrapRow {
-  weight_kg: string
+  weight_kg: number
   is_derived: boolean
   note: string | null
   photo_path: string | null
@@ -100,7 +107,7 @@ export interface DeviationRow {
   shift_date: string
   process_type: ProcessType
   status: JobCardStatus
-  loss_pct: string | null
+  loss_pct: number | null
   tolerance_verdict: ToleranceVerdict | null
   machine_code: string
   worker_code: string
@@ -118,10 +125,10 @@ export interface ShiftSummaryRow {
   cards_approved: number
   cards_rejected: number
   cards_draft: number
-  input_kg: string
-  output_kg: string
-  scrap_kg: string
-  loss_kg: string
+  input_kg: number
+  output_kg: number
+  scrap_kg: number
+  loss_kg: number
 }
 
 export interface ShiftScrapRow {
@@ -131,7 +138,7 @@ export interface ShiftScrapRow {
   reason_label_en: string
   reason_label_ur: string
   is_derived: boolean
-  weight_kg: string
+  weight_kg: number
 }
 
 /**
@@ -144,17 +151,17 @@ export interface ShiftScrapRow {
  */
 export const EM_DASH = '—'
 
-export function formatKg(value: string | null, digits = 3): string {
+export function formatKg(value: number | null, digits = 3): string {
   if (value === null) return EM_DASH
-  return Number(value).toLocaleString('en', {
+  return value.toLocaleString('en', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })
 }
 
-export function formatPct(value: string | null): string {
+export function formatPct(value: number | null): string {
   if (value === null) return EM_DASH
-  return `${Number(value).toFixed(2)}%`
+  return `${value.toFixed(2)}%`
 }
 
 /** Maps the database verdict onto the three states ToleranceBadge renders. */

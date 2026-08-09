@@ -30,7 +30,7 @@ const statusTone: Record<string, string> = {
   scrapped: 'text-danger',
 }
 
-function kg(value: string): string {
+function kg(value: number): string {
   return Number(value).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
 
@@ -196,7 +196,7 @@ export function LotBrowser({
                       {kg(lot.weight_kg)}
                     </td>
                     <td className="px-3 text-end tabular-nums text-ink-2" data-numeric>
-                      {lot.width_mm === null ? '—' : Number(lot.width_mm).toFixed(2)}
+                      {lot.width_mm === null ? '—' : lot.width_mm.toFixed(2)}
                     </td>
                     <td className={`px-3 ${statusTone[lot.status] ?? 'text-ink-2'}`}>
                       {t(`lotStatus.${lot.status}`)}
