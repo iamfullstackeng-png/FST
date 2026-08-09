@@ -108,9 +108,13 @@ export function ApprovalQueue({
           }
         >
           <option value="all">{t('approvals.allProcesses')}</option>
+          {/* The enum VALUE is what goes to the database; the label is what a
+              supervisor reads. Rendering the value left "hr_cutter" sitting in
+              a dropdown beside a fully translated queue -- the same raw-enum
+              slip fixed in the rows of this file, still here in its filter. */}
           {PROCESS_ORDER.map((value) => (
             <option key={value} value={value}>
-              {value}
+              {t(`process.${value}`)}
             </option>
           ))}
         </select>
