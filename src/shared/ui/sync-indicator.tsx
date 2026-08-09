@@ -34,7 +34,7 @@ export function SyncIndicator({ status, pendingCount, label, className }: SyncIn
       data-status={status}
       role="status"
       className={cn(
-        'inline-flex items-center gap-2 text-[length:--text-body] font-medium',
+        'inline-flex items-center gap-2 text-(length:--text-body) font-medium',
         styles[status],
         className
       )}

@@ -36,8 +36,8 @@ function Section({
 }) {
   return (
     <section className="border-t border-border pt-6">
-      <h2 className="text-[length:--text-h2] font-semibold text-ink">{title}</h2>
-      {note !== undefined && <p className="mt-1 text-[length:--text-body] text-ink-2">{note}</p>}
+      <h2 className="text-(length:--text-h2) font-semibold text-ink">{title}</h2>
+      {note !== undefined && <p className="mt-1 text-(length:--text-body) text-ink-2">{note}</p>}
       <div className="mt-4">{children}</div>
     </section>
   )
@@ -46,8 +46,8 @@ function Section({
 function Swatch({ name, className }: { name: string; className: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <div className={`h-14 rounded-[--radius-control] border border-border ${className}`} />
-      <span className="text-[length:--text-caption] text-ink-2">{name}</span>
+      <div className={`h-14 rounded-(--radius-control) border border-border ${className}`} />
+      <span className="text-(length:--text-caption) text-ink-2">{name}</span>
     </div>
   )
 }
@@ -61,8 +61,8 @@ export function DevComponents() {
     <div data-density={density} className="mx-auto max-w-5xl px-6 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[length:--text-h1] font-semibold text-ink">Design system</h1>
-          <p className="text-[length:--text-body] text-ink-2">
+          <h1 className="text-(length:--text-h1) font-semibold text-ink">Design system</h1>
+          <p className="text-(length:--text-body) text-ink-2">
             SYSTEM_DESIGN §8 · check this on the tablet, in daylight
           </p>
         </div>
@@ -77,7 +77,7 @@ export function DevComponents() {
                   setDensity(d)
                 }}
                 aria-pressed={density === d}
-                className={`min-h-[--size-touch-office] rounded-[--radius-control] border px-3 text-[length:--text-body] ${
+                className={`min-h-(--size-touch-office) rounded-(--radius-control) border px-3 text-(length:--text-body) ${
                   density === d
                     ? 'border-primary bg-primary text-primary-fg'
                     : 'border-border bg-surface text-ink-2'
@@ -111,17 +111,17 @@ export function DevComponents() {
 
         <Section title="Type" note="Inter for Latin and all numerals; Noto Nastaliq Urdu for Urdu.">
           <div className="flex flex-col gap-2">
-            <p className="text-[length:--text-display] font-semibold leading-none" data-numeric>
+            <p className="text-(length:--text-display) font-semibold leading-none" data-numeric>
               4,882
             </p>
-            <p className="text-[length:--text-h1] font-semibold">Heading 1 · 24px</p>
-            <p className="text-[length:--text-h2] font-semibold">Heading 2 · 18px</p>
-            <p className="text-[length:--text-body]">Body · 16px, never smaller on the floor</p>
-            <p className="text-[length:--text-label] font-medium uppercase tracking-[0.06em] text-ink-2">
+            <p className="text-(length:--text-h1) font-semibold">Heading 1 · 24px</p>
+            <p className="text-(length:--text-h2) font-semibold">Heading 2 · 18px</p>
+            <p className="text-(length:--text-body)">Body · 16px, never smaller on the floor</p>
+            <p className="text-(length:--text-label) font-medium uppercase tracking-[0.06em] text-ink-2">
               Label · 13px
             </p>
-            <p className="text-[length:--text-caption] text-ink-2">Caption · 12px</p>
-            <p lang="ur" dir="rtl" className="text-[length:--text-h2]">
+            <p className="text-(length:--text-caption) text-ink-2">Caption · 12px</p>
+            <p lang="ur" dir="rtl" className="text-(length:--text-h2)">
               پکلنگ لائن ۱ — وزن درج کریں
             </p>
           </div>
@@ -179,7 +179,7 @@ export function DevComponents() {
               />
             </div>
             <div className="flex flex-col gap-3">
-              <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+              <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
                 disabled
               </span>
               <NumericKeypad
@@ -237,7 +237,7 @@ export function DevComponents() {
         <Section title="Table" note="Office density — information first, touch targets second.">
           <Card>
             <CardHeader>
-              <CardTitle className="text-[length:--text-h2]">Lots</CardTitle>
+              <CardTitle className="text-(length:--text-h2)">Lots</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
@@ -272,7 +272,7 @@ export function DevComponents() {
               </Table>
             </CardContent>
           </Card>
-          <div className="mt-4 rounded-[--radius-card] border border-border bg-surface p-6 text-center text-[length:--text-body] text-ink-2">
+          <div className="mt-4 rounded-(--radius-card) border border-border bg-surface p-6 text-center text-(length:--text-body) text-ink-2">
             {t('common.empty')}
           </div>
         </Section>

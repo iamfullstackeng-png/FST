@@ -43,8 +43,8 @@ export function ToleranceBadge({ status, label, detail, className }: ToleranceBa
       // which is the audible equivalent of the modal §8 forbids.
       role="status"
       className={cn(
-        'inline-flex items-center gap-2 rounded-[--radius-control] border bg-bg px-3 py-1.5',
-        'text-[length:--text-body] font-medium',
+        'inline-flex items-center gap-2 rounded-(--radius-control) border bg-bg px-3 py-1.5',
+        'text-(length:--text-body) font-medium',
         s.box,
         className
       )}

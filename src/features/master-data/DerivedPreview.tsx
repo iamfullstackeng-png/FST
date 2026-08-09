@@ -37,12 +37,12 @@ export interface DerivedPreviewProps {
 function Figure({ label, value, unit }: { label: string; value: string; unit: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[length:--text-label] font-medium uppercase tracking-[0.06em] text-ink-2">
+      <span className="text-(length:--text-label) font-medium uppercase tracking-[0.06em] text-ink-2">
         {label}
       </span>
-      <span className="text-[length:--text-h1] font-semibold text-ink" data-numeric>
+      <span className="text-(length:--text-h1) font-semibold text-ink" data-numeric>
         {value}
-        <span className="ms-1 text-[length:--text-body] font-normal text-ink-2">{unit}</span>
+        <span className="ms-1 text-(length:--text-body) font-normal text-ink-2">{unit}</span>
       </span>
     </div>
   )
@@ -84,10 +84,10 @@ export function DerivedPreview({
   return (
     <div
       data-slot="derived-preview"
-      className={cn('rounded-[--radius-card] border border-border bg-surface p-4', className)}
+      className={cn('rounded-(--radius-card) border border-border bg-surface p-4', className)}
     >
       {error !== null ? (
-        <p role="alert" className="text-[length:--text-body] font-medium text-danger">
+        <p role="alert" className="text-(length:--text-body) font-medium text-danger">
           {error}
         </p>
       ) : (
@@ -98,7 +98,7 @@ export function DerivedPreview({
         </div>
       )}
       {error === null && stripWidth === null && (
-        <p className="mt-3 text-[length:--text-body] text-ink-3">{labels.incomplete}</p>
+        <p className="mt-3 text-(length:--text-body) text-ink-3">{labels.incomplete}</p>
       )}
     </div>
   )

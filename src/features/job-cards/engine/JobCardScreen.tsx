@@ -137,7 +137,7 @@ export function JobCardScreen({
             label={pending > 0 ? t('sync.pending') : t('sync.synced')}
             pendingCount={pending}
           />
-          <span className="text-[length:--text-body] font-medium text-ink-2">
+          <span className="text-(length:--text-body) font-medium text-ink-2">
             {t('operator.process')}
           </span>
         </header>
@@ -155,10 +155,10 @@ export function JobCardScreen({
           <>
             <main className="flex min-h-0 flex-1 flex-col gap-3 px-5 py-4">
               <div className="shrink-0">
-                <p data-numeric className="text-[length:--text-h2] font-semibold" dir="ltr">
+                <p data-numeric className="text-(length:--text-h2) font-semibold" dir="ltr">
                   {lot.lot_code}
                 </p>
-                <p className="text-[length:--text-body] text-ink-2">
+                <p className="text-(length:--text-body) text-ink-2">
                   {t('operator.weightIn')}{' '}
                   <span data-numeric>{Number(lot.weight_kg).toLocaleString('en-US')}</span>{' '}
                   {t('common.kg')} ·{' '}
@@ -184,7 +184,7 @@ export function JobCardScreen({
 
               {/* The live derived readout. Em dash until computable, never 0. */}
               <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-                <span className="text-[length:--text-body] text-ink-2">
+                <span className="text-(length:--text-body) text-ink-2">
                   {t('operator.loss')}{' '}
                   <span data-numeric className="font-medium text-ink">
                     {lossKg === null ? '—' : Math.round(lossKg).toLocaleString('en-US')}
@@ -220,7 +220,7 @@ export function JobCardScreen({
                 data-primary-action="true"
                 disabled={outKg === null || Number.isNaN(outKg) || save.isPending}
                 onClick={() => void onSave()}
-                className="min-h-[--size-touch-operator-primary] w-full rounded-[--radius-control] bg-primary text-[length:--text-h1] font-semibold text-primary-fg disabled:opacity-50"
+                className="min-h-(--size-touch-operator-primary) w-full rounded-(--radius-control) bg-primary text-(length:--text-h1) font-semibold text-primary-fg disabled:opacity-50"
               >
                 {t('operator.save')}
               </button>
@@ -260,7 +260,7 @@ function LotPicker({
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center px-6">
-        <p className="text-[length:--text-h2] text-ink-2">{t('common.loading')}</p>
+        <p className="text-(length:--text-h2) text-ink-2">{t('common.loading')}</p>
       </div>
     )
   }
@@ -271,15 +271,15 @@ function LotPicker({
         role="alert"
         className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center"
       >
-        <p className="text-[length:--text-h1] font-semibold text-danger">
+        <p className="text-(length:--text-h1) font-semibold text-danger">
           {t('operator.lotsUnavailable')}
         </p>
         {/* Says the list could not be loaded -- NOT that there is no steel. */}
-        <p className="max-w-md text-[length:--text-body] text-ink-2">
+        <p className="max-w-md text-(length:--text-body) text-ink-2">
           {t('operator.lotsUnavailableBody')}
         </p>
         {errorMessage !== '' && (
-          <p dir="ltr" className="text-[length:--text-caption] text-ink-3">
+          <p dir="ltr" className="text-(length:--text-caption) text-ink-3">
             {errorMessage}
           </p>
         )}
@@ -287,7 +287,7 @@ function LotPicker({
           type="button"
           data-slot="button"
           onClick={onRetry}
-          className="min-h-[--size-touch-operator] rounded-[--radius-control] border border-border bg-surface px-6 text-[length:--text-h2]"
+          className="min-h-(--size-touch-operator) rounded-(--radius-control) border border-border bg-surface px-6 text-(length:--text-h2)"
         >
           {t('common.retry')}
         </button>
@@ -298,15 +298,15 @@ function LotPicker({
   if (lots.length === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-        <p className="text-[length:--text-h2] font-semibold">{t('operator.noLots')}</p>
-        <p className="text-[length:--text-body] text-ink-2">{t('operator.noLotsBody')}</p>
+        <p className="text-(length:--text-h2) font-semibold">{t('operator.noLots')}</p>
+        <p className="text-(length:--text-body) text-ink-2">{t('operator.noLotsBody')}</p>
       </div>
     )
   }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
-      <p className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+      <p className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
         {t('operator.chooseLot')}
       </p>
       {lots.map((l) => (
@@ -317,12 +317,12 @@ function LotPicker({
           onClick={() => {
             onPick(l)
           }}
-          className="flex min-h-[--size-touch-operator] items-center justify-between rounded-[--radius-control] border border-border bg-surface px-4 text-start"
+          className="flex min-h-(--size-touch-operator) items-center justify-between rounded-(--radius-control) border border-border bg-surface px-4 text-start"
         >
-          <span data-numeric dir="ltr" className="text-[length:--text-h2] font-semibold">
+          <span data-numeric dir="ltr" className="text-(length:--text-h2) font-semibold">
             {l.lot_code}
           </span>
-          <span data-numeric className="text-[length:--text-body] text-ink-2">
+          <span data-numeric className="text-(length:--text-body) text-ink-2">
             {Number(l.weight_kg).toLocaleString('en-US')} kg
           </span>
         </button>

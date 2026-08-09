@@ -213,7 +213,7 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
           className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-surface px-4"
         >
           <SyncIndicator status="synced" label={t('sync.synced')} />
-          <span className="text-[length:--text-body] font-medium text-ink-2">
+          <span className="text-(length:--text-body) font-medium text-ink-2">
             {t('operator.process')} · {t('operator.shift')} A
           </span>
         </header>
@@ -233,7 +233,7 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
                     setRust(r)
                   }}
                   aria-pressed={rust === r}
-                  className={`min-h-12 rounded-[--radius-control] border px-4 text-[length:--text-body] ${
+                  className={`min-h-12 rounded-(--radius-control) border px-4 text-(length:--text-body) ${
                     rust === r
                       ? 'border-primary bg-primary text-primary-fg'
                       : 'border-border bg-bg text-ink-2'
@@ -253,10 +253,10 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
         <main className="flex min-h-0 flex-1 flex-col gap-3 px-5 py-4">
           {/* Lot context — 18px code, 16px detail in ink-2 */}
           <div className="shrink-0">
-            <p data-numeric className="text-[length:--text-h2] font-semibold" dir="ltr">
+            <p data-numeric className="text-(length:--text-h2) font-semibold" dir="ltr">
               COIL-2026-0847
             </p>
-            <p className="text-[length:--text-body] text-ink-2">
+            <p className="text-(length:--text-body) text-ink-2">
               {t('operator.weightIn')}{' '}
               <span data-numeric>{scenario.weightInKg.toLocaleString('en-US')}</span>{' '}
               {t('common.kg')} ·{' '}
@@ -283,7 +283,7 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
 
           {/* Live derived readout + inline verdict. Never a modal. */}
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="text-[length:--text-body] text-ink-2">
+            <span className="text-(length:--text-body) text-ink-2">
               {t('operator.loss')}{' '}
               {/* Em dash, never 0 — a missing reading is not a zero reading. */}
               <span data-numeric className="font-medium text-ink">
@@ -323,7 +323,7 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
             data-slot="button"
             data-primary-action="true"
             disabled={outKg === null}
-            className="min-h-[--size-touch-operator-primary] w-full rounded-[--radius-control] bg-primary text-[length:--text-h1] font-semibold text-primary-fg disabled:opacity-50"
+            className="min-h-(--size-touch-operator-primary) w-full rounded-(--radius-control) bg-primary text-(length:--text-h1) font-semibold text-primary-fg disabled:opacity-50"
           >
             {t('operator.save')}
           </button>

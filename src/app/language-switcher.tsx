@@ -34,8 +34,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               void i18n.changeLanguage(lng)
             }}
             className={cn(
-              'min-h-[--size-touch-office] rounded-[--radius-control] border px-3',
-              'text-[length:--text-body]',
+              'min-h-(--size-touch-office) rounded-(--radius-control) border px-3',
+              'text-(length:--text-body)',
               active
                 ? 'border-primary bg-primary text-primary-fg'
                 : 'border-border bg-surface text-ink-2'

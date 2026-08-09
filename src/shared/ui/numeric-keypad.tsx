@@ -66,6 +66,13 @@ export function NumericKeypad({
   return (
     <div
       data-slot="numeric-keypad"
+      // ALWAYS LTR, even under dir="rtl". §8: "Numerals stay Western Arabic
+      // (0-9) in both languages -- factory floors read them that way." Left to
+      // the inherited direction the grid flowed right-to-left and the top row
+      // read 3 2 1: an operator reaching for 1 hits 3, on a wall tablet, with
+      // oily hands. Measured in the browser -- no test caught it, because every
+      // selector finds the right button whichever column it sits in.
+      dir="ltr"
       className={cn('grid grid-cols-3 gap-2', disabled && 'opacity-50', className)}
     >
       {keys.map((key) => {
@@ -85,9 +92,14 @@ export function NumericKeypad({
             // operator control by definition.
             className={cn(
               'flex items-center justify-center',
-              'min-h-[--size-touch-operator] min-w-[--size-touch-operator]',
-              'rounded-[--radius-control] border border-border bg-surface',
-              'text-[length:--text-h1] font-semibold text-ink',
+              // 64px, §8's operator cell. Written as min-h-16 rather than an
+              // arbitrary CSS-variable value: Tailwind 4 changed that syntax,
+              // so `min-h-(--size-touch-operator)` silently emitted nothing and
+              // the keys rendered at their 36px content height -- barely half
+              // the required target, and passing every test.
+              'min-h-16 min-w-16',
+              'rounded-(--radius-control) border border-border bg-surface',
+              'text-(length:--text-h1) font-semibold text-ink',
               'active:bg-primary active:text-primary-fg',
               'disabled:cursor-not-allowed'
             )}

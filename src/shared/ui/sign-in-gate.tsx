@@ -54,7 +54,7 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
   if (authed === undefined) {
     return (
       <div className="flex h-dvh items-center justify-center bg-bg">
-        <p className="text-[length:--text-h2] text-ink-2">{t('common.loading')}</p>
+        <p className="text-(length:--text-h2) text-ink-2">{t('common.loading')}</p>
       </div>
     )
   }
@@ -78,10 +78,10 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
   return (
     <div className="flex h-dvh items-center justify-center bg-bg px-6">
       <div className="flex w-full max-w-sm flex-col gap-3">
-        <h1 className="text-[length:--text-h1] font-semibold text-ink">{t('auth.signIn')}</h1>
+        <h1 className="text-(length:--text-h1) font-semibold text-ink">{t('auth.signIn')}</h1>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+          <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
             {t('auth.email')}
           </span>
           <input
@@ -92,12 +92,12 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
             }}
             dir="ltr"
             autoComplete="username"
-            className="min-h-[--size-touch-supervisor] rounded-[--radius-control] border border-border bg-surface px-3 text-[length:--text-body]"
+            className="min-h-(--size-touch-supervisor) rounded-(--radius-control) border border-border bg-surface px-3 text-(length:--text-body)"
           />
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+          <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
             {t('auth.password')}
           </span>
           <input
@@ -111,12 +111,12 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
             }}
             dir="ltr"
             autoComplete="current-password"
-            className="min-h-[--size-touch-supervisor] rounded-[--radius-control] border border-border bg-surface px-3 text-[length:--text-body]"
+            className="min-h-(--size-touch-supervisor) rounded-(--radius-control) border border-border bg-surface px-3 text-(length:--text-body)"
           />
         </label>
 
         {error !== null && (
-          <p role="alert" className="text-[length:--text-body] font-medium text-danger">
+          <p role="alert" className="text-(length:--text-body) font-medium text-danger">
             {error}
           </p>
         )}
@@ -126,7 +126,7 @@ export function SignInGate({ children, suggestedEmail = '' }: SignInGateProps) {
           data-slot="button"
           disabled={busy || email.trim() === '' || password === ''}
           onClick={() => void submit()}
-          className="min-h-[--size-touch-supervisor] rounded-[--radius-control] bg-primary text-[length:--text-body] font-semibold text-primary-fg disabled:opacity-50"
+          className="min-h-(--size-touch-supervisor) rounded-(--radius-control) bg-primary text-(length:--text-body) font-semibold text-primary-fg disabled:opacity-50"
         >
           {busy ? t('common.loading') : t('auth.signIn')}
         </button>

@@ -37,12 +37,12 @@ export function ViewportGuard({ children, labels }: ViewportGuardProps) {
       data-slot="viewport-guard"
       className="flex h-dvh flex-col items-center justify-center gap-4 bg-bg px-8 text-center"
     >
-      <p className="text-[length:--text-h1] font-semibold text-danger">{labels.title}</p>
-      <p className="max-w-md text-[length:--text-body] text-ink-2">{labels.body}</p>
+      <p className="text-(length:--text-h1) font-semibold text-danger">{labels.title}</p>
+      <p className="max-w-md text-(length:--text-body) text-ink-2">{labels.body}</p>
       {/* The two numbers a technician needs, in the one script both languages
           read. Deliberately outside the translated copy so the message is
           actionable even if the wrong locale is loaded. */}
-      <p data-numeric dir="ltr" className="text-[length:--text-body] font-medium text-ink">
+      <p data-numeric dir="ltr" className="text-(length:--text-body) font-medium text-ink">
         {MIN_OPERATOR_VIEWPORT_PX} px minimum ·{' '}
         {typeof window === 'undefined' ? '—' : window.innerHeight} px available
       </p>

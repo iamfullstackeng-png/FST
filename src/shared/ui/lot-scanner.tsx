@@ -115,8 +115,8 @@ export function LotScanner({
         id={regionId}
         className={cn(
           'flex min-h-56 items-center justify-center overflow-hidden',
-          'rounded-[--radius-card] border border-border bg-surface',
-          'text-[length:--text-body] text-ink-2'
+          'rounded-(--radius-card) border border-border bg-surface',
+          'text-(length:--text-body) text-ink-2'
         )}
       >
         {displayState === 'starting' && labels.cameraStarting}
@@ -124,7 +124,7 @@ export function LotScanner({
       </div>
 
       {error !== undefined && error !== '' && (
-        <p role="alert" className="text-[length:--text-body] font-medium text-danger">
+        <p role="alert" className="text-(length:--text-body) font-medium text-danger">
           {error}
         </p>
       )}
@@ -133,7 +133,7 @@ export function LotScanner({
       <div className="flex flex-col gap-2">
         <label
           htmlFor={`${regionId}-manual`}
-          className="text-[length:--text-label] font-medium uppercase tracking-[0.06em] text-ink-2"
+          className="text-(length:--text-label) font-medium uppercase tracking-[0.06em] text-ink-2"
         >
           {labels.manualEntry}
         </label>

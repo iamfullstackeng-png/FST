@@ -71,7 +71,7 @@ export function WeightDisplay({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-[--radius-card] border border-border bg-surface px-6 py-4',
+        'flex flex-col items-center justify-center rounded-(--radius-card) border border-border bg-surface px-6 py-4',
         state === 'disabled' && 'opacity-50',
         className
       )}
@@ -82,14 +82,14 @@ export function WeightDisplay({
         data-numeric
         aria-live="polite"
         className={cn(
-          'text-[length:--text-display] font-semibold leading-none',
+          'text-(length:--text-display) font-semibold leading-none',
           isUnavailable ? 'text-ink-3' : toneClass[tone],
           state === 'loading' && 'animate-pulse'
         )}
       >
         {text}
       </span>
-      <span className="mt-2 text-[length:--text-body] text-ink-2">{unit}</span>
+      <span className="mt-2 text-(length:--text-body) text-ink-2">{unit}</span>
     </div>
   )
 }

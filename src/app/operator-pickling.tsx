@@ -103,8 +103,8 @@ function OperatorPicklingScreen() {
         role="alert"
         className="flex h-dvh flex-col items-center justify-center gap-3 px-8 text-center"
       >
-        <p className="text-[length:--text-h1] font-semibold text-danger">{t('common.error')}</p>
-        <p dir="ltr" className="text-[length:--text-body] text-ink-2">
+        <p className="text-(length:--text-h1) font-semibold text-danger">{t('common.error')}</p>
+        <p dir="ltr" className="text-(length:--text-body) text-ink-2">
           {error}
         </p>
       </div>
@@ -114,7 +114,7 @@ function OperatorPicklingScreen() {
   if (ctx === null) {
     return (
       <div className="flex h-dvh items-center justify-center">
-        <p className="text-[length:--text-h2] text-ink-2">{t('common.loading')}</p>
+        <p className="text-(length:--text-h2) text-ink-2">{t('common.loading')}</p>
       </div>
     )
   }

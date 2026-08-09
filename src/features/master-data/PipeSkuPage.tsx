@@ -100,7 +100,7 @@ function PipeSkuTable() {
     <div data-density="office" className="mx-auto max-w-6xl px-6 py-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[length:--text-h1] font-semibold text-ink">{t('sku.title')}</h1>
+          <h1 className="text-(length:--text-h1) font-semibold text-ink">{t('sku.title')}</h1>
           {/*
             THE COUNT IS A CLAIM ABOUT THE DATABASE, so it is only made when the
             database actually answered.
@@ -115,15 +115,15 @@ function PipeSkuTable() {
             retry. Neither ever renders as a zero.
           */}
           {skus.isLoading && (
-            <p className="text-[length:--text-body] text-ink-2">{t('common.loading')}</p>
+            <p className="text-(length:--text-body) text-ink-2">{t('common.loading')}</p>
           )}
           {skus.isError && (
-            <p role="alert" className="text-[length:--text-body] font-medium text-danger">
+            <p role="alert" className="text-(length:--text-body) font-medium text-danger">
               {t('sku.countUnavailable')}
             </p>
           )}
           {!skus.isLoading && !skus.isError && skus.data !== undefined && (
-            <p className="text-[length:--text-body] text-ink-2">
+            <p className="text-(length:--text-body) text-ink-2">
               <span data-numeric>{skus.data.length}</span> {t('sku.currentSkus')} ·{' '}
               <span data-numeric>{skus.data.filter((s) => s.is_produced).length}</span>{' '}
               {t('sku.produced')}
@@ -152,8 +152,8 @@ function PipeSkuTable() {
 
       {/* Bulk toggle. DP-01 M06: the client prunes 136 rows in one sitting. */}
       {selected.size > 0 && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[--radius-card] border border-primary bg-surface px-4 py-3">
-          <span className="text-[length:--text-body] font-medium">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-(--radius-card) border border-primary bg-surface px-4 py-3">
+          <span className="text-(length:--text-body) font-medium">
             <span data-numeric>{selected.size}</span> {t('sku.selected')}
           </span>
           <Button
@@ -188,8 +188,8 @@ function PipeSkuTable() {
       {skus.isLoading && <p className="mt-6 text-ink-2">{t('common.loading')}</p>}
       {skus.isError && (
         <div role="alert" className="mt-6 flex flex-col items-start gap-3">
-          <p className="text-[length:--text-body] font-medium text-danger">{t('sku.loadFailed')}</p>
-          <p className="text-[length:--text-body] text-ink-2">
+          <p className="text-(length:--text-body) font-medium text-danger">{t('sku.loadFailed')}</p>
+          <p className="text-(length:--text-body) text-ink-2">
             {skus.error instanceof Error ? skus.error.message : ''}
           </p>
           <Button variant="outline" onClick={() => void skus.refetch()}>
@@ -198,13 +198,13 @@ function PipeSkuTable() {
         </div>
       )}
       {!skus.isLoading && !skus.isError && rows.length === 0 && (
-        <p className="mt-6 rounded-[--radius-card] border border-border bg-surface p-6 text-center text-ink-2">
+        <p className="mt-6 rounded-(--radius-card) border border-border bg-surface p-6 text-center text-ink-2">
           {t('common.empty')}
         </p>
       )}
 
       {rows.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-[--radius-card] border border-border">
+        <div className="mt-4 overflow-x-auto rounded-(--radius-card) border border-border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -357,10 +357,10 @@ function SkuEditor({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[length:--text-h2] font-semibold" dir="ltr">
+            <h2 className="text-(length:--text-h2) font-semibold" dir="ltr">
               {sku.code}
             </h2>
-            <p className="text-[length:--text-body] text-ink-2">
+            <p className="text-(length:--text-body) text-ink-2">
               {sku.size_label_mm} · {sku.size_label_inch} · v{sku.version}
             </p>
           </div>
@@ -372,7 +372,7 @@ function SkuEditor({
         <div className="grid grid-cols-2 gap-3">
           {sku.shape === 'round' ? (
             <label className="flex flex-col gap-1">
-              <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+              <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
                 {t('sku.od')}
               </span>
               <Input
@@ -386,7 +386,7 @@ function SkuEditor({
           ) : (
             <>
               <label className="flex flex-col gap-1">
-                <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+                <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
                   {t('sku.sideA')}
                 </span>
                 <Input
@@ -398,7 +398,7 @@ function SkuEditor({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+                <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
                   {t('sku.sideB')}
                 </span>
                 <Input
@@ -412,7 +412,7 @@ function SkuEditor({
             </>
           )}
           <label className="flex flex-col gap-1">
-            <span className="text-[length:--text-label] uppercase tracking-[0.06em] text-ink-2">
+            <span className="text-(length:--text-label) uppercase tracking-[0.06em] text-ink-2">
               {t('sku.gauge')}
             </span>
             <select
@@ -421,7 +421,7 @@ function SkuEditor({
               onChange={(e) => {
                 setGauge(e.target.value)
               }}
-              className="rounded-[--radius-control] border border-border bg-surface px-3"
+              className="rounded-(--radius-control) border border-border bg-surface px-3"
             >
               {gauges.map((g) => (
                 <option key={g.code} value={g.code}>
@@ -462,10 +462,10 @@ function SkuEditor({
         >
           {t('sku.saveAsNewVersion')}
         </Button>
-        <p className="text-[length:--text-caption] text-ink-2">{t('sku.versionNote')}</p>
+        <p className="text-(length:--text-caption) text-ink-2">{t('sku.versionNote')}</p>
 
         <section className="mt-2 border-t border-border pt-4">
-          <h3 className="text-[length:--text-h2] font-semibold">{t('sku.versionHistory')}</h3>
+          <h3 className="text-(length:--text-h2) font-semibold">{t('sku.versionHistory')}</h3>
           <Table>
             <TableHeader>
               <TableRow>
