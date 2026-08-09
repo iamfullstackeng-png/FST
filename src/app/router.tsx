@@ -6,6 +6,7 @@ import { OperatorPickling } from '@/app/operator-pickling'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
 import { ApprovalsPage } from '@/features/approvals'
 import { LotsPage } from '@/features/lots'
+import { i18n } from '@/shared/i18n'
 
 /**
  * Routing. SYSTEM_DESIGN §9 — `app/` owns routing, providers and layout shells.
@@ -14,17 +15,46 @@ import { LotsPage } from '@/features/lots'
  * /office, /supervisor, /operator) and the post-login redirect belong to
  * scaffold deliverable 4 and land with it.
  */
+
+/**
+ * Sets the screen's language BEFORE React renders it.
+ *
+ * SYSTEM_DESIGN §8 principle 4 makes shop-floor screens Urdu-first and office
+ * screens English-first. That is a property of the ROUTE, and this is where it
+ * belongs -- a loader runs outside render and commit.
+ *
+ * It was previously a mount effect in the operator screen, which deadlocked:
+ * changeLanguage emits, react-i18next re-renders every subscriber, the screen
+ * re-renders, and with live queries underneath the cycle never closed --
+ * "Maximum update depth exceeded", and the operator screen died before the lot
+ * picker appeared.
+ *
+ * Agent B's discriminating test is what pinned it: starting the app in English
+ * crashed, starting it in Urdu worked, because the guard short-circuited and
+ * the call never fired. That also explains why /operator/demo looked clean --
+ * it has no queries, so nothing re-rendered and the cycle never closed.
+ *
+ * The demo runs SKUs (English) then the operator screen, which is exactly the
+ * crashing order. Starting in Urdu would have hidden it.
+ */
+function setLanguage(lng: 'en' | 'ur') {
+  return () => {
+    if (i18n.language !== lng) void i18n.changeLanguage(lng)
+    // Loaders must return something; null is "nothing to load".
+    return null
+  }
+}
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/dev/components" replace /> },
-  { path: '/dev/components', element: <DevComponents /> },
-  { path: '/operator/demo', element: <OperatorDemo /> },
-  { path: '/operator/pickling', element: <OperatorPickling /> },
-  { path: '/office/skus', element: <PipeSkuPage /> },
+  { path: '/dev/components', element: <DevComponents />, loader: setLanguage('en') },
+  { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
+  { path: '/operator/pickling', element: <OperatorPickling />, loader: setLanguage('ur') },
+  { path: '/office/skus', element: <PipeSkuPage />, loader: setLanguage('en') },
   // M08. Office/supervisor surface; the role shells that will own it land with
   // scaffold deliverable 4.
-  { path: '/lots', element: <LotsPage /> },
+  { path: '/lots', element: <LotsPage />, loader: setLanguage('en') },
   // M14. Supervisor surface, tablet density.
-  { path: '/approvals', element: <ApprovalsPage /> },
+  { path: '/approvals', element: <ApprovalsPage />, loader: setLanguage('en') },
 ])
 
 export function AppRouter() {

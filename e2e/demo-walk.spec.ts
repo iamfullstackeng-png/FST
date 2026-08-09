@@ -21,12 +21,19 @@ async function signIn(page: Page, who: { email: string; password: string }): Pro
   await page.getByRole('button', { name: /sign in|سائن ان/i }).click()
 }
 
-/** Taps the 64px keypad, which is the only way an operator enters a number. */
+/**
+ * Taps the 64px keypad, which is the only way an operator enters a number.
+ *
+ * Clears first. The keypad is controlled and the screen keeps its value across
+ * a lot selection, so typing straight in appended to whatever was there -- the
+ * first version of this helper produced 22,030 from a 2,430 target and failed
+ * on an assertion that was correct.
+ */
 async function typeOnKeypad(page: Page, digits: string): Promise<void> {
+  const backspace = page.getByRole('button', { name: /backspace|مٹائیں/i })
+  for (let i = 0; i < 12; i++) await backspace.click()
   for (const d of digits) {
-    await page
-      .getByRole('button', { name: d === '.' ? /decimal|اعشاریہ/i : new RegExp(`^${d}$`) })
-      .click()
+    await page.getByRole('button', { name: new RegExp(`^${d}$`) }).click()
   }
 }
 

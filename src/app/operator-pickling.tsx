@@ -30,11 +30,6 @@ function reasonCodeFor(status: 'warn' | 'danger'): string {
   return status === 'danger' ? 'PKL-OVER' : 'PKL-SURFACE'
 }
 
-// §8 principle 4 makes shop-floor screens Urdu-first, but that is a preference
-// of THIS screen and must not persist to the supervisor's laptop.
-let operatorScreenMounts = 0
-let languageBeforeOperatorScreen = 'en'
-
 /**
  * Sign-in wraps the WHOLE screen, not just the inner one.
  *
@@ -51,7 +46,7 @@ export function OperatorPickling() {
 }
 
 function OperatorPicklingScreen() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [ctx, setCtx] = useState<{ machineId: string; shiftId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -67,29 +62,8 @@ function OperatorPicklingScreen() {
   //
   // The previous language is captured on entry and put back on unmount, so this
   // screen's preference never escapes it.
-  useEffect(() => {
-    // A module-level count, not component state: React StrictMode mounts,
-    // unmounts and mounts again, and an effect that switched the language on
-    // mount and restored it on cleanup toggled it on every one of those --
-    // which re-entered react-i18next's store, re-rendered, and looped until
-    // "Maximum update depth exceeded" killed the screen before the lot picker
-    // ever rendered.
-    //
-    // Only the FIRST mount switches and only the LAST unmount restores, so the
-    // language moves exactly twice however many times React remounts.
-    if (operatorScreenMounts === 0) {
-      languageBeforeOperatorScreen = i18n.language
-      if (i18n.language !== 'ur') void i18n.changeLanguage('ur')
-    }
-    operatorScreenMounts += 1
-
-    return () => {
-      operatorScreenMounts -= 1
-      if (operatorScreenMounts === 0 && languageBeforeOperatorScreen !== 'ur') {
-        void i18n.changeLanguage(languageBeforeOperatorScreen)
-      }
-    }
-  }, [i18n])
+  // The language is set by the route loader in app/router.tsx, outside React.
+  // Doing it in an effect here deadlocked against react-i18next's own re-render.
 
   useEffect(() => {
     let cancelled = false
