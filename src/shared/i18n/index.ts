@@ -25,8 +25,11 @@ export function directionFor(language: string): 'ltr' | 'rtl' {
  * from the language."
  *
  * `lang` matters as much as `dir`: the `:lang(ur)` rule in index.css is what
- * switches the font stack to Nastaliq, so a wrong `lang` renders Urdu in Inter
- * — legible, but not the script the floor reads.
+ * switches the font stack to Noto Naskh Arabic, so a wrong `lang` renders Urdu
+ * in Barlow Semi Condensed — which has no Arabic script at all, so the browser
+ * falls through to whatever the device happens to have. On a cheap Android
+ * tablet that is usually a Nastaliq face at a leading this layout does not
+ * allow, and the line clips.
  */
 export function applyDocumentLanguage(language: string): void {
   const root = document.documentElement

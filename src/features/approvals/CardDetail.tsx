@@ -368,7 +368,7 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
             {t('approvals.rejectNote')}
           </div>
           {/* lang/dir on the note itself: it was written in Urdu and must render
-              in Nastaliq whatever the surrounding interface language is. */}
+              in Naskh whatever the surrounding interface language is. */}
           <p lang="ur" dir="rtl" className="mt-1 font-urdu text-body text-ink">
             {review.rejection_note}
           </p>

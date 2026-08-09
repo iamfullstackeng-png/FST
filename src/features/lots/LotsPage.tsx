@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { LanguageSwitcher } from '@/app/language-switcher'
-
 import { SignInGate } from '@/shared/ui/sign-in-gate'
 
 import { fetchLots, fetchMachines } from './api'
@@ -122,12 +120,14 @@ function LotsScreen() {
   }, [])
 
   return (
-    <div className="flex h-dvh flex-col">
+    // h-full, not h-dvh: this screen renders INSIDE the shell, under a
+    // 56px topbar. Sizing to the viewport pushed its own footer that far
+    // below the fold on every laptop.
+    <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-12 items-center justify-between border-b border-border px-3">
         <span className="font-semibold text-ink">{t('lots.title')}</span>
         <span className="flex items-center gap-3">
           <span className="text-caption text-ink-3">{t('lots.strapline')}</span>
-          <LanguageSwitcher />
         </span>
       </header>
 
@@ -151,7 +151,7 @@ function LotsScreen() {
                 type="button"
                 onClick={() => setTab(value)}
                 className={`h-9 rounded-control px-3 ${
-                  tab === value ? 'bg-primary text-primary-fg' : 'text-ink-2'
+                  tab === value ? 'bg-chrome font-semibold text-chrome-fg' : 'text-ink-2'
                 }`}
               >
                 {value === 'tree' ? t('lots.tabTree') : t('lots.tabDetail')}

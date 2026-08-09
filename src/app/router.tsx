@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 
 import { DevComponents } from '@/app/dev-components'
 import { Home } from '@/app/home'
+import { DashboardNotBuilt, GoodsInNotBuilt } from '@/app/not-built'
 import { Shell } from '@/app/shell'
 import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorPickling } from '@/app/operator-pickling'
@@ -81,12 +82,47 @@ const router = createBrowserRouter([
     ),
     loader: setLanguage('en'),
   },
+  // Screen 01 in the design. Same component as /lots -- LotsPage already puts
+  // the browser and the genealogy tree side by side, so one screen answers both
+  // "where is every kilogram" and "where did THIS bundle come from". Two routes
+  // rather than one because the nav asks two different questions, and a clerk
+  // arriving from "Traceability" should not have to notice they are on a page
+  // labelled Stock.
+  {
+    path: '/traceability',
+    element: (
+      <Shell>
+        <LotsPage />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
   // M14. Supervisor surface, tablet density.
   {
     path: '/approvals',
     element: (
       <Shell>
         <ApprovalsPage />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
+  // Designed, not built. These render what the screen will be and which module
+  // has to land first -- never sample numbers. See not-built.tsx for why.
+  {
+    path: '/office/goods-in',
+    element: (
+      <Shell>
+        <GoodsInNotBuilt />
+      </Shell>
+    ),
+    loader: setLanguage('en'),
+  },
+  {
+    path: '/dashboard',
+    element: (
+      <Shell>
+        <DashboardNotBuilt />
       </Shell>
     ),
     loader: setLanguage('en'),

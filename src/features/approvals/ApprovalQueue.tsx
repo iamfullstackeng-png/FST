@@ -33,7 +33,10 @@ export function QueueCountBadge({ count, escalated }: { count: number; escalated
     <span className="inline-flex items-center gap-2">
       <span
         className={`inline-flex h-8 min-w-8 items-center justify-center rounded-control px-2 text-h2 font-semibold ${
-          count === 0 ? 'bg-surface text-ink-3' : 'bg-primary text-primary-fg'
+          // Cards waiting IS a status -- §8's warn, the same colour the floor
+          // used to flag them. Not the accent: nothing here is an action, and
+          // orange on a count made the number compete with the buttons that are.
+          count === 0 ? 'bg-surface text-ink-3' : 'bg-warn-surface text-warn'
         }`}
         data-numeric
       >

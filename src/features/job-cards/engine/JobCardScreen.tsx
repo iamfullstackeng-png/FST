@@ -6,11 +6,67 @@ import { deriveFields } from '@/features/job-cards/engine/derive'
 import type { JobCardConfig } from '@/features/job-cards/engine/types'
 import { useAvailableLots, type LotRow } from '@/features/job-cards/hooks/use-available-lots'
 import { useSaveJobCard } from '@/features/job-cards/hooks/use-save-job-card'
+import { cn } from '@/shared/lib/utils'
 import { NumericKeypad } from '@/shared/ui/numeric-keypad'
 import { SyncIndicator } from '@/shared/ui/sync-indicator'
+import { FloorTopbar } from '@/shared/ui/topbar'
 import { ToleranceBadge } from '@/shared/ui/tolerance-badge'
 import { ViewportGuard } from '@/shared/ui/viewport-guard'
 import { WeightDisplay } from '@/shared/ui/weight-display'
+
+/**
+ * One line of the live calculation panel.
+ *
+ * The em-dash rule applies here as hard as it does in WeightDisplay: a row with
+ * no value yet shows `—`, never `0`. On a panel whose entire job is to show
+ * that `input = output + scrap + loss`, a null rendering as zero would let an
+ * operator watch an equation balance that has not been computed.
+ */
+function CalcRow({
+  label,
+  value,
+  unit,
+  suffix,
+  emphasis = false,
+  tone,
+  last = false,
+}: {
+  label: string
+  value: number | null
+  unit: string
+  suffix?: string
+  /** The one row the operator is typing — tinted so it reads as theirs. */
+  emphasis?: boolean
+  tone?: 'warn'
+  last?: boolean
+}) {
+  const ink = tone === 'warn' ? 'text-warn-ink' : emphasis ? 'text-primary-edge' : 'text-ink'
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-between gap-4 py-3',
+        !last && 'border-b-(length:--rule) border-border-soft'
+      )}
+    >
+      <dt className={cn('text-body', emphasis || tone ? cn('font-semibold', ink) : 'text-ink')}>
+        {label}
+      </dt>
+      {/* The unit rides INSIDE the numeric run, and it is Latin "kg" in both
+          languages — the way it is printed on the coil tag and the weighbridge
+          slip. Putting Urdu prose in here scrambles under RTL: the isolate is
+          LTR, so "کلوگرام" reordered the minus sign and the percent to the
+          wrong end of the figure. Seen on screen; no test would have caught it,
+          because the text content was correct in DOM order.
+
+          No unit on an em dash. "— kg" reads as a measured nothing; the dash
+          alone reads as "not yet", which is what it means. */}
+      <dd data-numeric className={cn('text-h2 font-semibold', ink)}>
+        {value === null ? '—' : `${value.toLocaleString('en-US')} ${unit}`}
+        {value !== null && suffix !== undefined && ` ${suffix}`}
+      </dd>
+    </div>
+  )
+}
 
 /**
  * The job card engine's operator surface.
@@ -31,6 +87,16 @@ export interface JobCardScreenProps {
   /** Local mock of the tolerance bands, for the live verdict only. */
   evaluateTolerance: (lossPct: number) => 'ok' | 'warn' | 'danger'
   reasonCodeFor: (status: 'warn' | 'danger') => string
+  /**
+   * The upper edge of this machine's acceptable loss, as a percentage.
+   *
+   * Display only — it is what lets the warning state the limit and the excess
+   * in kilograms rather than just "out of range". The server's
+   * `fn.evaluate_tolerance` remains the only thing that decides.
+   */
+  toleranceLimitPct: number
+  /** The machine's name for the topbar, e.g. "Pickling". */
+  machineLabel: string
 }
 
 export function JobCardScreen({
@@ -39,6 +105,8 @@ export function JobCardScreen({
   shiftId,
   evaluateTolerance,
   reasonCodeFor,
+  toleranceLimitPct,
+  machineLabel,
 }: JobCardScreenProps) {
   const { t } = useTranslation()
   const lots = useAvailableLots(config.inputLotType)
@@ -77,12 +145,59 @@ export function JobCardScreen({
 
   const status = lossPct === null ? null : lossPct < 0 ? 'danger' : evaluateTolerance(lossPct)
 
-  const verdictLabel =
-    status === 'ok'
+  // How far over the limit this reading is, in kilograms — the figure the
+  // design puts in the warning, because "2.9% against a 2.0% limit" means
+  // nothing to a hand holding a scale ticket and "77 kg over" does.
+  //
+  // null unless the loss is ACTUALLY above the limit. A `warn` can also mean
+  // the loss is suspiciously LOW, and rendering "0 kg over" or, worse, a
+  // negative excess would state a fact the system never determined.
+  const excessKg =
+    lossPct === null || inKg === null || lossPct <= toleranceLimitPct
+      ? null
+      : Math.round(((lossPct - toleranceLimitPct) / 100) * inKg)
+
+  // ---------------------------------------------------------------------------
+  // A NEGATIVE LOSS IS NOT "LOSS HIGHER THAN USUAL"
+  // ---------------------------------------------------------------------------
+  //
+  // `evaluateTolerance` is bypassed for lossPct < 0 and the status forced to
+  // danger, which is right — output cannot exceed input. But the two dangers
+  // are different FACTS and must not share a sentence.
+  //
+  // Typing 5,640 against a 2,480 kg coil rendered "the loss is higher than
+  // usual" for a loss of MINUS 127%. The system never determined that the loss
+  // was high; it determined the equation was impossible. Telling an operator
+  // the first thing sends them looking for rust that is not there.
+  const impossible = lossPct !== null && lossPct < 0
+
+  const verdictLabel = impossible
+    ? t('tolerance.negativeTitle')
+    : status === 'ok'
       ? t('tolerance.ok')
-      : status === 'warn'
-        ? t('tolerance.warn')
-        : t('tolerance.danger')
+      : t('tolerance.overTitle')
+
+  const verdictDetail = impossible
+    ? inKg === null || outKg === null
+      ? undefined
+      : t('tolerance.negativeDetail', {
+          input: inKg.toLocaleString('en-US'),
+          output: outKg.toLocaleString('en-US'),
+          excess: Math.round(outKg - inKg).toLocaleString('en-US'),
+        })
+    : status === 'ok'
+      ? t('tolerance.okDetail', { limit: toleranceLimitPct })
+      : excessKg === null
+        ? undefined
+        : t('tolerance.overDetail', {
+            limit: toleranceLimitPct,
+            actual: lossPct?.toFixed(1),
+            excess: excessKg.toLocaleString('en-US'),
+          })
+
+  const verdictConsequence = impossible
+    ? t('tolerance.negativeConsequence')
+    : t('tolerance.overConsequence')
 
   async function onSave(): Promise<void> {
     if (lot === null || outKg === null || Number.isNaN(outKg)) return
@@ -131,16 +246,18 @@ export function JobCardScreen({
         data-density="operator"
         className="flex h-dvh flex-col overflow-hidden bg-bg text-ink select-none"
       >
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
-          <SyncIndicator
-            status={pending > 0 ? 'pending' : 'synced'}
-            label={pending > 0 ? t('sync.pending') : t('sync.synced')}
-            pendingCount={pending}
-          />
-          <span className="text-(length:--text-body) font-medium text-ink-2">
-            {t('operator.process')}
-          </span>
-        </header>
+        <FloorTopbar
+          machine={machineLabel}
+          lot={lot?.lot_code ?? null}
+          status={
+            <SyncIndicator
+              variant="pill"
+              status={pending > 0 ? 'pending' : 'synced'}
+              label={pending > 0 ? t('sync.pending') : t('sync.synced')}
+              pendingCount={pending}
+            />
+          }
+        />
 
         {lot === null ? (
           <LotPicker
@@ -152,24 +269,58 @@ export function JobCardScreen({
             onRetry={() => void lots.refetch()}
           />
         ) : (
-          <>
-            <main className="flex min-h-0 flex-1 flex-col gap-3 px-5 py-4">
-              <div className="shrink-0">
-                <p data-numeric className="text-(length:--text-h2) font-semibold" dir="ltr">
-                  {lot.lot_code}
-                </p>
-                <p className="text-(length:--text-body) text-ink-2">
-                  {t('operator.weightIn')}{' '}
-                  <span data-numeric>{Number(lot.weight_kg).toLocaleString('en-US')}</span>{' '}
-                  {t('common.kg')} ·{' '}
-                  <span data-numeric>{Number(lot.width_mm).toLocaleString('en-US')}</span>{' '}
-                  {t('common.mm')}
-                </p>
-              </div>
+          // Two columns, not one stack. A wall tablet is landscape, and the
+          // design puts the CONSEQUENCE on the left and the ENTRY on the right
+          // so the operator's hand never covers the number it is changing.
+          // §8: "the operator sees the consequence of their entry before
+          // committing it" — which only holds if the hand is not on top of it.
+          <main className="flex min-h-0 flex-1 gap-7 px-8 py-5">
+            <section className="flex min-h-0 flex-1 flex-col gap-3.5">
+              <h1 className="text-h2 font-semibold">{t('operator.calcTitle')}</h1>
+
+              {/* Every row here is derived except the one the operator is
+                  typing, which is tinted so it is obvious which is which. */}
+              <dl className="rounded-(--radius-card) border-(length:--rule) border-border bg-surface px-5 py-1">
+                <CalcRow label={t('operator.calcIn')} value={inKg} unit={t('common.kg')} />
+                <CalcRow
+                  label={t('operator.calcOut')}
+                  value={outKg === null || Number.isNaN(outKg) ? null : outKg}
+                  unit={t('common.kg')}
+                  emphasis
+                />
+                <CalcRow label={t('operator.scrap')} value={0} unit={t('common.kg')} />
+                <CalcRow
+                  label={t('operator.calcLoss')}
+                  value={lossKg === null ? null : Math.round(lossKg)}
+                  unit={t('common.kg')}
+                  // Spread, not `prop={undefined}`: exactOptionalPropertyTypes
+                  // treats "present and undefined" as different from "absent".
+                  {...(lossPct !== null && { suffix: `· ${lossPct.toFixed(1)}%` })}
+                  {...(status !== null && status !== 'ok' && { tone: 'warn' as const })}
+                  last
+                />
+              </dl>
+
+              {/* Inline, never a modal (§8). The card form states the limit,
+                  the excess in kg, and what happens next. */}
+              {status !== null && (
+                <ToleranceBadge
+                  variant="card"
+                  status={status}
+                  label={verdictLabel}
+                  {...(verdictDetail !== undefined && { detail: verdictDetail })}
+                  {...(status !== 'ok' && { consequence: verdictConsequence })}
+                />
+              )}
+            </section>
+
+            <section className="flex w-100 shrink-0 flex-col gap-3">
+              <h2 className="text-h2 font-semibold">{t('operator.entryPrompt')}</h2>
 
               <WeightDisplay
                 value={outKg === null || Number.isNaN(outKg) ? null : outKg}
                 unit={t('common.kg')}
+                precision={0}
                 tone={
                   status === null
                     ? 'neutral'
@@ -182,50 +333,27 @@ export function JobCardScreen({
                 className="shrink-0"
               />
 
-              {/* The live derived readout. Em dash until computable, never 0. */}
-              <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-                <span className="text-(length:--text-body) text-ink-2">
-                  {t('operator.loss')}{' '}
-                  <span data-numeric className="font-medium text-ink">
-                    {lossKg === null ? '—' : Math.round(lossKg).toLocaleString('en-US')}
-                  </span>{' '}
-                  {t('common.kg')}
-                  {lossPct !== null && (
-                    <>
-                      {' · '}
-                      <span data-numeric className="font-medium text-ink">
-                        {lossPct.toFixed(2)}%
-                      </span>
-                    </>
-                  )}
-                </span>
-                {status !== null && <ToleranceBadge status={status} label={verdictLabel} />}
-              </div>
+              <NumericKeypad
+                value={typed}
+                onChange={setTyped}
+                maxDecimals={keypadField?.precision ?? 3}
+                labels={{ decimal: t('keypad.decimal'), backspace: t('keypad.backspace') }}
+              />
 
-              <div className="flex min-h-0 flex-1 items-center justify-center">
-                <NumericKeypad
-                  value={typed}
-                  onChange={setTyped}
-                  maxDecimals={keypadField?.precision ?? 3}
-                  labels={{ decimal: t('keypad.decimal'), backspace: t('keypad.backspace') }}
-                  className="w-full max-w-sm"
-                />
-              </div>
-            </main>
-
-            <footer className="shrink-0 px-5 pb-5">
               <button
                 type="button"
                 data-slot="button"
-                data-primary-action="true"
+                // `consequence` when saving routes this to a supervisor: the
+                // heavier commitment gets the bigger target (§8 Touch targets).
+                data-primary-action={status === 'ok' || status === null ? 'true' : 'consequence'}
                 disabled={outKg === null || Number.isNaN(outKg) || save.isPending}
                 onClick={() => void onSave()}
-                className="min-h-(--size-touch-operator-primary) w-full rounded-(--radius-control) bg-primary text-(length:--text-h1) font-semibold text-primary-fg disabled:opacity-50"
+                className="mt-auto rounded-(--radius-control) bg-primary text-primary-fg disabled:opacity-50"
               >
                 {t('operator.save')}
               </button>
-            </footer>
-          </>
+            </section>
+          </main>
         )}
       </div>
     </ViewportGuard>

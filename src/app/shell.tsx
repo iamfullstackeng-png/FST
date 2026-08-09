@@ -5,6 +5,27 @@ import { Link, useLocation } from 'react-router-dom'
 import { LanguageSwitcher } from '@/app/language-switcher'
 import { currentSession, signOut } from '@/shared/lib/auth'
 import { cn } from '@/shared/lib/utils'
+import { OfficeTopbar, type OfficeNavItem } from '@/shared/ui/topbar'
+
+/**
+ * The class an active office nav item wears: the dark chip from the design.
+ *
+ * It lives here rather than beside OfficeTopbar because the nav item IS a
+ * router <Link> and the shared component must not import a router. Keeping it
+ * in the ui/ file also broke fast refresh, which only works when a module
+ * exports components and nothing else.
+ */
+function navItemClass(active: boolean, ready: boolean): string {
+  return cn(
+    'rounded-(--radius-control) px-3 py-1.5 text-body',
+    active ? 'bg-chrome font-semibold text-chrome-fg' : 'text-ink-2 hover:text-ink',
+    // A section whose module is not built is DIMMED, not badged. The click
+    // still works and lands on a page explaining what it will be — finding out
+    // after navigating reads as a broken link, and a marker glyph next to the
+    // label reads as a typo. Dimming says "later" without needing a legend.
+    !ready && 'text-ink-3'
+  )
+}
 
 /**
  * The office and supervisor chrome: navigation, who is signed in, a way out.
@@ -14,19 +35,21 @@ import { cn } from '@/shared/lib/utils'
  * bolted to a pickling line has one job, and every extra control on it is
  * something to hit by accident with a gloved hand. The operator route is
  * reached from here and never wrapped by this.
+ *
+ * The five sections are the design's, in the design's order, and that order is
+ * the order steel moves: it arrives (Goods in), it sits somewhere (Stock), it
+ * is traced (Traceability), exceptions are cleared (Approvals). Catalogue leads
+ * because nothing downstream can be recorded against a product that does not
+ * exist yet.
  */
 
-interface NavItem {
-  to: string
-  labelKey: string
-  /** Whose surface this is, per SYSTEM_DESIGN §6. */
-  roleKey: string
-}
-
-const NAV: NavItem[] = [
-  { to: '/office/skus', labelKey: 'nav.skus', roleKey: 'nav.office' },
-  { to: '/lots', labelKey: 'nav.lots', roleKey: 'nav.office' },
-  { to: '/approvals', labelKey: 'nav.approvals', roleKey: 'nav.supervisor' },
+/** `ready: false` renders the item and marks it, rather than hiding it. */
+const NAV: OfficeNavItem[] = [
+  { to: '/office/skus', label: 'nav.catalogue', ready: true },
+  { to: '/office/goods-in', label: 'nav.goodsIn', ready: false },
+  { to: '/lots', label: 'nav.stock', ready: true },
+  { to: '/traceability', label: 'nav.traceability', ready: true },
+  { to: '/approvals', label: 'nav.approvals', ready: true },
 ]
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -46,33 +69,22 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div data-density="office" className="flex min-h-dvh flex-col bg-bg">
-      <header className="shrink-0 border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-3">
-          <Link to="/" className="text-(length:--text-h2) font-semibold text-ink">
-            {t('app.name')}
+      <OfficeTopbar
+        items={NAV}
+        activeTo={pathname}
+        renderItem={(item, active) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? 'page' : undefined}
+            title={item.ready === false ? t('stub.notBuilt') : undefined}
+            className={navItemClass(active, item.ready !== false)}
+          >
+            {t(item.label)}
           </Link>
-
-          <nav className="flex flex-wrap items-center gap-1" aria-label={t('app.sections')}>
-            {NAV.map((item) => {
-              const active = pathname === item.to
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-(--size-touch-office) items-center rounded-(--radius-control) px-3',
-                    'text-(length:--text-body)',
-                    active ? 'bg-primary text-primary-fg' : 'text-ink-2 hover:bg-bg hover:text-ink'
-                  )}
-                >
-                  {t(item.labelKey)}
-                </Link>
-              )
-            })}
-          </nav>
-
-          <div className="ms-auto flex items-center gap-2">
+        )}
+        user={
+          <span className="flex items-center gap-3">
             <LanguageSwitcher />
             {signedIn && (
               <button
@@ -84,14 +96,14 @@ export function Shell({ children }: { children: ReactNode }) {
                     window.location.reload()
                   })
                 }}
-                className="min-h-(--size-touch-office) rounded-(--radius-control) border border-border px-3 text-(length:--text-body) text-ink-2"
+                className="rounded-(--radius-control) border-(length:--rule) border-border px-3 text-caption text-ink-2"
               >
                 {t('auth.signOut')}
               </button>
             )}
-          </div>
-        </div>
-      </header>
+          </span>
+        }
+      />
 
       <div className="min-h-0 flex-1">{children}</div>
     </div>

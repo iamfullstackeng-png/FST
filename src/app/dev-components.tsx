@@ -79,7 +79,7 @@ export function DevComponents() {
                 aria-pressed={density === d}
                 className={`min-h-(--size-touch-office) rounded-(--radius-control) border px-3 text-(length:--text-body) ${
                   density === d
-                    ? 'border-primary bg-primary text-primary-fg'
+                    ? 'border-chrome bg-chrome text-chrome-fg'
                     : 'border-border bg-surface text-ink-2'
                 }`}
               >
@@ -93,7 +93,7 @@ export function DevComponents() {
       <div className="mt-8 flex flex-col gap-8">
         <Section
           title="Colour"
-          note="Four semantic colours and six neutrals. There is deliberately no fifth hue — colour means status, nothing else."
+          note="One accent and three statuses, over six neutrals. The accent is for primary actions only; green, amber and red mean balance status and never decoration."
         >
           <div className="grid grid-cols-3 gap-4 sm:grid-cols-6">
             <Swatch name="bg" className="bg-bg" />
@@ -103,33 +103,55 @@ export function DevComponents() {
             <Swatch name="ink-2" className="bg-ink-2" />
             <Swatch name="ink-3" className="bg-ink-3" />
             <Swatch name="primary" className="bg-primary" />
+            <Swatch name="chrome" className="bg-chrome" />
             <Swatch name="ok" className="bg-ok" />
             <Swatch name="warn" className="bg-warn" />
             <Swatch name="danger" className="bg-danger" />
           </div>
+          {/* Each status is a triplet — ink, surface, border — because §8 uses
+              them as a card, not as a text colour on its own. */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-(--radius-card) border-(length:--rule) border-ok-border bg-ok-surface p-3 text-(length:--text-body) font-semibold text-ok">
+              ✓ Balanced — within limit
+            </div>
+            <div className="rounded-(--radius-card) border-(length:--rule) border-warn-border bg-warn-surface p-3 text-(length:--text-body) font-semibold text-warn">
+              ⚠ Over limit — needs a reason
+            </div>
+            <div className="rounded-(--radius-card) border-(length:--rule) border-danger-border bg-danger-surface p-3 text-(length:--text-body) font-semibold text-danger">
+              ✕ Returned to the operator
+            </div>
+          </div>
         </Section>
 
-        <Section title="Type" note="Inter for Latin and all numerals; Noto Nastaliq Urdu for Urdu.">
+        <Section
+          title="Type"
+          note="Barlow Semi Condensed for Latin, Noto Naskh Arabic for Urdu, IBM Plex Mono for every weight, tag and code. Sizes below follow the density you picked above — the floor ramp starts at 19px."
+        >
           <div className="flex flex-col gap-2">
             <p className="text-(length:--text-display) font-semibold leading-none" data-numeric>
               4,882
             </p>
-            <p className="text-(length:--text-h1) font-semibold">Heading 1 · 24px</p>
-            <p className="text-(length:--text-h2) font-semibold">Heading 2 · 18px</p>
-            <p className="text-(length:--text-body)">Body · 16px, never smaller on the floor</p>
-            <p className="text-(length:--text-label) font-medium uppercase tracking-[0.06em] text-ink-2">
-              Label · 13px
+            <p className="text-(length:--text-h1) font-bold">Heading 1</p>
+            <p className="text-(length:--text-h2) font-semibold">Heading 2</p>
+            <p className="text-(length:--text-body)">Body — never below 19px on the floor</p>
+            <p className="text-(length:--text-label) font-bold uppercase tracking-[0.06em] text-ink-2">
+              Label
             </p>
-            <p className="text-(length:--text-caption) text-ink-2">Caption · 12px</p>
+            <p className="text-(length:--text-caption) text-ink-2">Caption</p>
             <p lang="ur" dir="rtl" className="text-(length:--text-h2)">
-              پکلنگ لائن ۱ — وزن درج کریں
+              تیزابی صفائی — پیداوار کا وزن لکھیں
+            </p>
+            {/* The mono face is the point of the tag row: this is the same
+                glyph shape as the paper tag wired to the coil. */}
+            <p data-numeric className="text-(length:--text-h2) font-semibold">
+              FS-0417 · 5,745 kg · 2.9%
             </p>
           </div>
         </Section>
 
         <Section
           title="WeightDisplay"
-          note="40px tabular figures. Missing values show an em dash, never a zero."
+          note="The number being entered, at the display size for this density. Missing values show an em dash, never a zero."
         >
           <div className="flex flex-wrap gap-4">
             <WeightDisplay value={4882} />

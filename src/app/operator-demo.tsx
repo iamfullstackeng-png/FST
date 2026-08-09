@@ -235,7 +235,7 @@ function OperatorScreen({ scenario }: { scenario: Scenario }) {
                   aria-pressed={rust === r}
                   className={`min-h-12 rounded-(--radius-control) border px-4 text-(length:--text-body) ${
                     rust === r
-                      ? 'border-primary bg-primary text-primary-fg'
+                      ? 'border-chrome bg-chrome text-chrome-fg'
                       : 'border-border bg-bg text-ink-2'
                   }`}
                 >

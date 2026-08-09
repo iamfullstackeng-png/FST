@@ -33,11 +33,16 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             onClick={() => {
               void i18n.changeLanguage(lng)
             }}
+            // The active language is the DARK chip, not the accent one.
+            // §8 (amended): "One accent... for primary actions only -- never a
+            // heading colour, never a highlight." Which language you are reading
+            // in is a state, not an action, and safety orange on it competes
+            // with the one control on the screen that is an action.
             className={cn(
-              'min-h-(--size-touch-office) rounded-(--radius-control) border px-3',
-              'text-(length:--text-body)',
+              'min-h-(--size-touch-office) rounded-(--radius-control) border-(length:--rule) px-3',
+              'text-body',
               active
-                ? 'border-primary bg-primary text-primary-fg'
+                ? 'border-chrome bg-chrome font-semibold text-chrome-fg'
                 : 'border-border bg-surface text-ink-2'
             )}
           >

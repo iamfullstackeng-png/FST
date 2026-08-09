@@ -248,39 +248,127 @@ build both.
 
 ### Tokens
 
-    Colour
-      --bg            #FFFFFF     page
-      --surface       #F7F8F7     cards, inputs
-      --border        #DEE1DE
-      --ink           #14181A     primary text
-      --ink-2         #5B6469     secondary text
-      --ink-3         #8A9298     hints, disabled
+> **AMENDMENT — 2026-08-09, supersedes the original §8 token block.**
+> Source: `Forest Steel ERP.dc.html` (Claude Design project `7f616b9b`), 19 screens.
+> The original block specified white surfaces, `#0F5F52` teal, Inter, Noto
+> Nastaliq Urdu, a 16px floor minimum and a 72px primary action. Every one of
+> those is replaced below. The superseded values are recorded here rather than
+> deleted, so a reader who finds `#0F5F52` in an old comment or a git blame can
+> see it was retired deliberately and on what authority.
+>
+> Four substantive changes, with the reasoning the design gives:
+>
+> - **Urdu is now Noto Naskh Arabic, not Nastaliq** — "chosen over Nastaliq for
+>   legibility on scratched screens." Nastaliq's steep baseline slope and heavy
+>   stroke contrast are what make it beautiful in print and what make it fail
+>   through a scratched protector at arm's length. This is principle 3 beating
+>   typographic convention.
+> - **Floor body text rises 16px → 19px.** Same reason.
+> - **Operator primary action rises 72px → 80px** (88px when it carries a
+>   consequence, e.g. "save with a reason").
+> - **The page is no longer white.** Three surface families now, keyed to the
+>   audience, not one page colour compromised across all three.
 
-      --primary       #0F5F52     actions, active state
+Three surface families. §8's opening line — "two audiences with opposite needs,
+do not compromise between them" — now extends to the surface itself. A screen
+declares its audience once, via `data-density`, and gets the whole family.
+
+    Floor  (operator + supervisor tablets, Urdu, RTL)  -- warm paper
+      --bg            #F2F0EC     page
+      --surface       #FFFFFF     cards, inputs, keypad keys
+      --border        #D8D3C8     2px on floor -- see Border below
+      --border-soft   #EAE6DD     row dividers inside a card
+      --ink           #16181B     primary text
+      --ink-2         #5B554A     secondary text
+      --ink-3         #7A746A     hints, timestamps, disabled
+
+    Office (clerk laptop, English, LTR)               -- cool grey
+      --bg            #F6F7F8     page
+      --surface       #FFFFFF     cards, table body
+      --border        #E3E6EA     1px
+      --border-soft   #EEF0F2     table row rules
+      --ink           #1C2126
+      --ink-2         #5B636D
+      --ink-3         #8B929C
+
+    Dashboard (owner phone, read-only)                -- dark
+      --bg            #16181C
+      --surface       #1F2228
+      --border        #2C3138
+      --ink           #FFFFFF
+      --ink-2         #C3C9D1
+      --ink-3         #8B929C
+
+    Chrome (the topbar, on every surface family)
+      --chrome        #1D2024
+      --chrome-fg     #FFFFFF
+      --chrome-fg-2   #C3C9D1
+
+    Semantic
+      --primary       #E15A12     safety orange -- PRIMARY ACTIONS ONLY
       --primary-fg    #FFFFFF
-      --ok            #1D7A4C     in tolerance, synced, approved
-      --warn          #A66A00     needs reason code, pending
-      --danger        #B4451F     out of tolerance, rejected, offline
+      --primary-edge  #B74408     the 4px bottom edge on floor buttons; also
+                                  the ink tint for "the number you are typing"
+      --ok            #14532D     text on ok-surface
+      --ok-surface    #E4F2E7
+      --ok-border     #A9D3B3
+      --ok-dot        #34C759     the online dot, and only that
+      --warn          #5C4300     text on warn-surface
+      --warn-ink      #8A4A00     an over-limit figure on plain paper
+      --warn-surface  #FDF1D2
+      --warn-border   #E3C96F
+      --danger        #8F2B23     text on danger-surface
+      --danger-ink    #B3261E     a returned/rejected figure on plain paper
+      --danger-surface #FAE7E4
+      --danger-border #E8B0AA
 
-    Only four semantic colours. Do not add a palette.
+    One accent, three statuses. The accent is for primary actions only -- it is
+    never a heading colour, never a highlight, never "the brand on this screen."
+    Green, amber and red are reserved for balance status (balanced ·
+    over-limit · returned) and never decoration. This is principle 2, unchanged.
 
     Type
-      Latin    Inter (400, 500, 600)
-      Urdu     Noto Nastaliq Urdu (400, 600)
-      Numeric  Inter with tabular-nums — always, for every weight
+      Latin    Barlow Semi Condensed (400, 500, 600, 700)
+      Urdu     Noto Naskh Arabic (400, 500, 600, 700)
+      Numeric  IBM Plex Mono -- every weight, tag, code and percentage
 
-    Scale
-      display   40px / 600   -- the number being entered
-      h1        24px / 600
-      h2        18px / 600
-      body      16px / 400   -- never below this on shop-floor screens
-      label     13px / 500   -- uppercase, 0.06em tracking
-      caption   12px / 400
+    Numbers are mono, not tabular-lining-sans. The reason is physical: the
+    printed coil tag wired to the steel is set in a monospace face, and the
+    operator's job on the picker screen is to match the number on the glass
+    against the number on the tag. Same face, same glyphs, no translation step.
+    Mono also gives column alignment for free, which is what tabular-nums bought
+    before. Numerals stay Western Arabic (0-9) and LTR in both languages.
+
+    Scale -- floor (operator, supervisor)
+      display   48px / 600   -- the number being entered
+      h1        30px / 600
+      h2        24px / 600
+      body      19px / 400   -- NEVER below this on a floor screen
+      label     17px / 500
+      caption   16px / 400
+
+    Scale -- office (clerk laptop)
+      display   34px / 700
+      h1        21px / 700
+      h2        17px / 600
+      body      14.5px / 400
+      label     12.5px / 700  -- uppercase, 0.06em tracking
+      caption   12.5px / 400
+
+    Two scales, not one. The clerk needs 40 rows of the catalogue on screen; the
+    operator needs one number legible from three metres. There is no size that
+    serves both, which is why there is no single body size.
 
     Spacing        4 / 8 / 12 / 16 / 24 / 32 / 48
-    Radius         6px controls, 10px cards
-    Border         1px, never heavier
-    Shadow         none — flat surfaces only
+    Radius         floor  10px controls, 14px cards
+                   office 6px controls, 10px cards
+    Border         office 1px. FLOOR 2px -- a 1px rule disappears through a
+                   scratched protector, which is the whole reason floor cards
+                   are outlined rather than shadowed.
+    Shadow         none, with ONE exception: the floor primary action carries a
+                   4px solid bottom edge in --primary-edge. It is not a shadow;
+                   it is a physical affordance for a gloved hand, and it is the
+                   only place any offset is permitted.
 
 ### Touch targets
 
@@ -289,7 +377,11 @@ build both.
 | Office (laptop) | 36px |
 | Supervisor (tablet) | 48px |
 | **Operator (wall tablet)** | **64px** |
-| Operator primary action | 72px, full width |
+| Operator keypad key | 66px, 80px when the keypad is the whole screen |
+| Operator primary action | **80px**, full width — 88px when it carries a consequence |
+
+Nothing tappable under 64px on a floor screen. Primary targets 80–96px, for
+gloved hands.
 
 ### The operator screen — reference layout
 

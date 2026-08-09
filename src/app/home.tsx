@@ -247,7 +247,7 @@ function SignInPanel({ role, onBack }: { role: Role; onBack: () => void }) {
                 key={i}
                 className={cn(
                   'h-10 w-8 rounded-(--radius-control) border',
-                  i < pin.length ? 'border-primary bg-primary' : 'border-border bg-bg'
+                  i < pin.length ? 'border-ink bg-ink' : 'border-border bg-bg'
                 )}
               />
             ))}

@@ -3,13 +3,18 @@ import { cn } from '@/shared/lib/utils'
 /**
  * The number being entered, at SYSTEM_DESIGN §8 display size.
  *
- * §8 operator layout: 40px tabular figures with a unit label beneath.
  * §8 principle 1 — "One number per screen on operator surfaces."
  *
- * Tabular figures are not decoration. A proportional font re-flows the whole
+ * The unit sits inline after the figure rather than beneath it, and the whole
+ * thing is boxed in a 3px ink rule: on the design's weight-entry screen this is
+ * the only element outlined in ink rather than paper-grey, which is what marks
+ * it as the field being typed into. Everything else on that screen is derived.
+ *
+ * Monospace figures are not decoration. A proportional font re-flows the whole
  * number as digits change, so a weight ticking up under the operator's eye
  * shifts sideways while they read it. `data-numeric` also isolates the run as
- * LTR, so a weight inside an Urdu sentence does not reorder.
+ * LTR, so a weight inside an Urdu sentence does not reorder, and pins the face
+ * to IBM Plex Mono — the same face as the printed coil tag.
  *
  * ---------------------------------------------------------------------------
  * BINDING RULE — a missing weight renders as an em dash, NEVER as 0.
@@ -70,8 +75,16 @@ export function WeightDisplay({
 
   return (
     <div
+      // dir=ltr on the box, not just the figure: the unit trails the number in
+      // both languages, the way a weighbridge slip prints it.
+      dir="ltr"
       className={cn(
-        'flex flex-col items-center justify-center rounded-(--radius-card) border border-border bg-surface px-6 py-4',
+        'flex items-baseline justify-end gap-2',
+        'rounded-(--radius-control) bg-surface px-5 py-2.5',
+        // A 3px ink rule, not the paper-grey --border every other card uses.
+        // This is the one field on the screen the operator types into, and §8
+        // principle 1 gives it the only heavy outline.
+        'border-[3px] border-ink',
         state === 'disabled' && 'opacity-50',
         className
       )}
@@ -82,14 +95,14 @@ export function WeightDisplay({
         data-numeric
         aria-live="polite"
         className={cn(
-          'text-(length:--text-display) font-semibold leading-none',
+          'text-display font-semibold leading-none',
           isUnavailable ? 'text-ink-3' : toneClass[tone],
           state === 'loading' && 'animate-pulse'
         )}
       >
         {text}
       </span>
-      <span className="mt-2 text-(length:--text-body) text-ink-2">{unit}</span>
+      <span className="text-h2 text-ink-3">{unit}</span>
     </div>
   )
 }

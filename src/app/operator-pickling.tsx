@@ -127,6 +127,11 @@ function OperatorPicklingScreen() {
         shiftId={ctx.shiftId}
         evaluateTolerance={evaluateTolerance}
         reasonCodeFor={reasonCodeFor}
+        // The upper edge of the moderate band -- the same number
+        // evaluateTolerance compares against, so the warning cannot quote a
+        // limit the verdict did not use.
+        toleranceLimitPct={OK_BANDS.moderate[1]}
+        machineLabel={t('operator.process')}
       />
     </SignInGate>
   )

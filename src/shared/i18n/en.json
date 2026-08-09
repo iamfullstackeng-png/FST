@@ -24,7 +24,11 @@
     "approvals": "Approvals",
     "language": "Language",
     "skus": "Pipe SKUs",
-    "owner": "Owner"
+    "owner": "Owner",
+    "catalogue": "Catalogue",
+    "goodsIn": "Goods in",
+    "stock": "Stock",
+    "traceability": "Traceability"
   },
   "auth": {
     "signIn": "Sign in",
@@ -43,7 +47,14 @@
   "tolerance": {
     "ok": "Normal",
     "warn": "Check",
-    "danger": "Approval needed"
+    "danger": "Approval needed",
+    "okDetail": "Loss is within the limit ({{limit}}%)",
+    "overTitle": "The loss is higher than usual",
+    "overDetail": "This machine's limit is {{limit}}% — this record is {{actual}}%, which is {{excess}} kg over.",
+    "overConsequence": "The record will not be held. Give a reason and the supervisor will look at it.",
+    "negativeTitle": "The output is more than what came in",
+    "negativeDetail": "In is {{input}} kg but the output was entered as {{output}} kg — {{excess}} kg more.",
+    "negativeConsequence": "That is not possible. Check the weight; if it is right, save it and the supervisor will look."
   },
   "keypad": {
     "decimal": "Decimal point",
@@ -76,7 +87,14 @@
     "noLots": "No coils at this machine",
     "noLotsBody": "Nothing is waiting here right now.",
     "lotsUnavailable": "Could not load the coil list",
-    "lotsUnavailableBody": "This is a connection problem, not an empty machine. There may still be steel waiting here. Try again."
+    "lotsUnavailableBody": "This is a connection problem, not an empty machine. There may still be steel waiting here. Try again.",
+    "calcTitle": "The calculation — made for you",
+    "calcIn": "In — from the previous machine",
+    "calcOut": "Out — you are entering this",
+    "scrap": "Scrap",
+    "calcLoss": "Loss — computed",
+    "entryPrompt": "Enter the output weight — from the scale",
+    "machine": "Machine"
   },
   "sku": {
     "title": "Pipe SKUs",
@@ -287,5 +305,19 @@
       "slitting": "Slitting — into strips",
       "pipeMill": "Pipe mill — counts pieces"
     }
+  },
+  "stub": {
+    "notBuilt": "Not built yet",
+    "module": "Module {{module}}",
+    "body": "This screen is designed but has no data layer behind it yet. Nothing here is a real reading — so rather than show sample numbers that would look like production figures, it shows nothing.",
+    "designed": "Designed in {{doc}}, screen {{screen}}.",
+    "back": "Back to the front door",
+    "plan": "What has to land first",
+    "goodsInTitle": "Goods received",
+    "goodsInPurpose": "Tracking starts at the gate: declared weight against weighbridge weight, the difference computed per coil, out-of-tolerance flagged but never blocked. Saving prints the physical tags the floor matches all week.",
+    "goodsInBlocked": "M05 — the coil receipt module. The weighbridge reading, the supplier challan, and the coil tag print. Every lot in the system today was seeded; none has come through a gate yet.",
+    "dashboardTitle": "Owner dashboard",
+    "dashboardPurpose": "A five-second read, one-handed: tonnage today, yield, and only what needs his eye. He never enters data — nothing on it is editable.",
+    "dashboardBlocked": "M17 — reporting. It reads from the same balances the floor writes, so it cannot be built before those balances are complete across all six stages."
   }
 }

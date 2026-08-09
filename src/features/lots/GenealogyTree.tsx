@@ -35,10 +35,15 @@ function kg(value: number | null): string {
   return Number(value).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 }
 
+// The dark chip, not the accent. §8 (amended): the accent is for PRIMARY
+// ACTIONS ONLY -- "never a heading colour, never a highlight". "This node is a
+// bundle" is a type, not an action and not a status, so it gets contrast rather
+// than hue. Safety orange here also competed with the one control on the screen
+// that an operator is meant to press.
 const typeTone: Record<string, string> = {
   coil: 'bg-surface text-ink-2',
   strip: 'bg-surface text-ink-2',
-  bundle: 'bg-primary text-primary-fg',
+  bundle: 'bg-chrome text-chrome-fg',
 }
 
 function TypeBadge({ type }: { type: string }) {

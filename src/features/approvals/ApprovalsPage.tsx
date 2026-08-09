@@ -6,7 +6,6 @@ import { SignInGate } from '@/shared/ui/sign-in-gate'
 
 import { fetchMachines, fetchQueue, fetchReview } from './api'
 import { ApprovalActions } from './ApprovalActions'
-import { LanguageSwitcher } from '@/app/language-switcher'
 
 import { ApprovalQueue, QueueCountBadge } from './ApprovalQueue'
 import { CardDetail } from './CardDetail'
@@ -143,11 +142,10 @@ function ApprovalsScreen() {
   }, [])
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <header className="flex min-h-12 flex-wrap items-center gap-4 border-b border-border px-3 py-2">
         <span className="text-h2 font-semibold text-ink">{t('approvals.title')}</span>
         <QueueCountBadge count={rows.length} escalated={escalatedCount} />
-        <LanguageSwitcher className="ms-auto" />
         <div className="flex gap-1">
           {(['queue', 'shift'] as const).map((value) => (
             <Button
