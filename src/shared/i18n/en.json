@@ -315,7 +315,7 @@
     "plan": "What has to land first",
     "goodsInTitle": "Goods received",
     "goodsInPurpose": "Tracking starts at the gate: declared weight against weighbridge weight, the difference computed per coil, out-of-tolerance flagged but never blocked. Saving prints the physical tags the floor matches all week.",
-    "goodsInBlocked": "M05 — the coil receipt module. The weighbridge reading, the supplier challan, and the coil tag print. Every lot in the system today was seeded; none has come through a gate yet.",
+    "goodsInBlocked": "M07 — the coil receipt module. The weighbridge reading, the supplier challan, and the coil tag print. Every lot in the system today was seeded; none has come through a gate yet.",
     "dashboardTitle": "Owner dashboard",
     "dashboardPurpose": "A five-second read, one-handed: tonnage today, yield, and only what needs his eye. He never enters data — nothing on it is editable.",
     "dashboardBlocked": "M17 — reporting. It reads from the same balances the floor writes, so it cannot be built before those balances are complete across all six stages."

@@ -18,7 +18,7 @@ import { Link } from 'react-router-dom'
 export interface NotBuiltProps {
   /** What this screen will be, e.g. "Goods received". From i18n at the call site. */
   title: string
-  /** The module that has to land first, e.g. "M05". */
+  /** The module that has to land first, e.g. "M07". */
   module: string
   /** One sentence on what it will do, once it exists. From i18n. */
   purpose: string
@@ -78,7 +78,7 @@ export function GoodsInNotBuilt() {
   return (
     <NotBuilt
       title={t('stub.goodsInTitle')}
-      module="M05"
+      module="M07"
       purpose={t('stub.goodsInPurpose')}
       screen="18"
       blockedOn={t('stub.goodsInBlocked')}
