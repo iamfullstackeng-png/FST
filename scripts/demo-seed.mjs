@@ -21,10 +21,45 @@ import { Client } from 'pg'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SQL_PATH = join(HERE, '..', 'supabase', 'demo', 'demo-seed.sql')
-const DB_URL =
-  process.env['SUPABASE_DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+
+// ---------------------------------------------------------------------------
+// WHICH DATABASE — read it, do not assume it
+// ---------------------------------------------------------------------------
+//
+// This used to fall back to 127.0.0.1:54322 when SUPABASE_DB_URL was unset. The
+// header above already warned that pointing the seed at the wrong database "is a
+// mistake that has already been made once"; the default is what made it easy to
+// make it a second time. `. ./.env` failed silently in one shell, the fallback
+// took over, and the demo plant was built in a stack the app does not read --
+// reporting success the whole way.
+//
+// So: load .env.local the way Vite does, and if that yields nothing, STOP.
+// Refusing is right even though it is less convenient. A seed that guesses can
+// purge a database nobody meant to touch, and `--reset` deletes rows.
+try {
+  process.loadEnvFile(join(HERE, '..', '.env.local'))
+} catch {
+  // No .env.local. An explicit SUPABASE_DB_URL in the environment still works.
+}
+
+const DB_URL = process.env['SUPABASE_DB_URL']
+if (!DB_URL) {
+  console.error(`
+  No database to seed.
+
+  Set SUPABASE_DB_URL in .env.local (the same stack VITE_SUPABASE_URL points at),
+  or pass it for one run:
+
+    SUPABASE_DB_URL=postgresql://postgres:postgres@127.0.0.1:55322/postgres pnpm demo:seed
+`)
+  process.exit(1)
+}
 
 const resetOnly = process.argv.includes('--reset')
+
+// Printed before anything runs, so the port is on screen while there is still
+// time to hit Ctrl-C.
+console.log(`\n  ${resetOnly ? 'reset' : 'seed'} -> ${DB_URL.replace(/:[^:@]*@/, ':***@')}`)
 
 /**
  * The file is one PURGE block followed by one BUILD block. `--reset` runs the
@@ -91,12 +126,40 @@ async function main() {
                       where jo.job_card_id = jc.id))                   as approved
   `)
 
+  // WHICH COIL TO OPEN ON THE DAY.
+  //
+  // Derived, never hardcoded. Lot codes are generated, so they shift every time
+  // the seed runs -- a demo script naming a fixed code is one re-seed away from
+  // sending the presenter to a coil that traces back two generations and shows
+  // nothing. The deepest chain is the one worth showing, so the seed works it
+  // out and prints it.
+  const { rows: deep } = await client.query(`
+    with recursive tree as (
+      select l.id, l.lot_code, l.lot_code as root, 1 as depth
+      from public.lot l
+      join public.coil_receipt cr on cr.id = l.coil_receipt_id
+      where cr.heat_no like 'DEMO-%' and l.parent_lot_id is null
+      union all
+      select c.id, c.lot_code, t.root, t.depth + 1
+      from public.lot c join tree t on c.parent_lot_id = t.id
+    )
+    select root, max(depth) as generations, count(*) - 1 as descendants
+    from tree group by root order by generations desc, descendants desc limit 1
+  `)
+
   const s = rows[0]
   console.log(`\n  demo plant loaded (${Date.now() - started} ms)`)
   console.log(`    ${s.receipts} receipts, ${s.lots} lots (${s.available} still on the floor)`)
   console.log(`    ${s.approved} cards approved, ${s.pending} waiting in the queue`)
-  console.log(`\n    /lots        genealogy — search DEMO or COIL-`)
-  console.log(`    /approvals   the queue, oldest card already escalated\n`)
+  console.log(`\n    THE COIL TO OPEN:  ${deep[0]?.root ?? '(none — the seed built no chain)'}`)
+  if (deep[0]) {
+    console.log(
+      `    ${deep[0].generations} generations, ${deep[0].descendants} descendants — coil to bundle`
+    )
+  }
+  console.log(`\n    /traceability  paste that code into Search code`)
+  console.log(`    /approvals     the queue, oldest card already escalated`)
+  console.log(`    docs/DEMO.md   the run sheet\n`)
   await client.end()
 }
 

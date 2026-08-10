@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { SignInGate } from '@/shared/ui/sign-in-gate'
 
@@ -151,8 +152,17 @@ function ApprovalsScreen() {
             <Button
               key={value}
               type="button"
-              variant={tab === value ? 'default' : 'outline'}
-              className="h-12 px-4"
+              // `outline` in both states, tinted dark when selected. The
+              // `default` variant is --primary, and §8 reserves the accent for
+              // primary ACTIONS: which of two tabs you are reading is a state.
+              // Orange here put the loudest colour on the screen next to
+              // Approve and Return, which are the two controls that earn it.
+              variant="outline"
+              aria-pressed={tab === value}
+              className={cn(
+                'h-12 px-4',
+                tab === value && 'border-chrome bg-chrome font-semibold text-chrome-fg'
+              )}
               onClick={() => setTab(value)}
             >
               {value === 'queue' ? t('approvals.queue') : t('approvals.shiftSummary')}

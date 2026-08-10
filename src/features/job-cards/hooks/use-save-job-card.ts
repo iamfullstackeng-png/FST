@@ -89,12 +89,29 @@ export function useSaveJobCard() {
  * turn into a failed save from the operator's point of view.
  */
 async function pushOne(input: SaveJobCardInput): Promise<void> {
-  // p_reason_code omitted rather than passed as undefined: the function
+  // ---------------------------------------------------------------------------
+  // NO p_shift_id. The function does not take one, ON PURPOSE.
+  // ---------------------------------------------------------------------------
+  //
+  // 0031 resolves the shift itself from authz.current_shift(), and says why:
+  // "which shift an operator is working is a fact [about the plant]... [never]
+  // let a card be filed under a shift that is not open". Passing one from the
+  // client would hand an operator a way to post work into a closed shift, which
+  // is exactly what the correction window exists to prevent.
+  //
+  // Sending it did not fail loudly. PostgREST resolves overloads by the exact
+  // SET of argument names, so one unknown key means "no such function" -- a bare
+  // 404, with no hint that four of the five arguments were right. And because
+  // the save is offline-first, `pushOne` is called with `void ... .catch()`: the
+  // 404 was swallowed, the operator saw "saved", the row sat in the outbox
+  // forever, and the supervisor's queue never showed the card. Every job card
+  // filed from the operator screen was landing in Dexie and nowhere else.
+  //
+  // p_reason_code is omitted rather than passed as undefined: the function
   // defaults it to null, and exactOptionalPropertyTypes distinguishes the two.
   const { error } = await supabase.rpc('submit_pickling_card', {
     p_client_uuid: input.clientUuid,
     p_machine_id: input.machineId,
-    p_shift_id: input.shiftId,
     p_input_lot_id: input.inputLotId,
     p_output_kg: input.outputKg,
     ...(input.reasonCode !== undefined && { p_reason_code: input.reasonCode }),

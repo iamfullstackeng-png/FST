@@ -1690,7 +1690,6 @@ export type Database = {
           p_machine_id: string
           p_output_kg: number
           p_reason_code?: string
-          p_shift_id: string
         }
         Returns: string
       }

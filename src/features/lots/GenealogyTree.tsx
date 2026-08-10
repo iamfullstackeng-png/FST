@@ -1,4 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+/**
+ * How far the panel opens on its own before it waits to be asked.
+ *
+ * Six generations because the route has six stages (SYSTEM_DESIGN §2: receipt,
+ * HR cutter, pickling, rolling, slitting, pipe mill). A coil that has been all
+ * the way through is exactly six deep, so anything less truncates the one story
+ * this screen exists to tell.
+ *
+ * The NODE BUDGET is what makes that safe. Depth alone would be reckless: a real
+ * coil fans out to 14 strips with five bundles each, and opening all six
+ * generations of that is 300 rows and 300 queries. Whichever limit is reached
+ * first stops the walk, and the remaining "+" buttons still work — the panel
+ * never pretends it has shown you everything.
+ */
+const AUTO_EXPAND_MAX_DEPTH = 6
+const AUTO_EXPAND_NODE_BUDGET = 40
 import { useTranslation } from 'react-i18next'
 
 import { fetchAncestry, fetchChildren } from './api'
@@ -455,6 +472,45 @@ export function GenealogyTree({
     for (const child of node.children) walk(child.id, depth + 1)
   }
   if (rootLot !== null) walk(rootLot.id, 0)
+
+  // ---------------------------------------------------------------------------
+  // OPEN THE STORY, WITHIN A BUDGET
+  // ---------------------------------------------------------------------------
+  //
+  // The panel used to arrive showing ONE row and a "+", on the screen the design
+  // calls "the answer the owner has never had". Nobody clicks a plus sign to
+  // find out whether a system is worth buying.
+  //
+  // But eager-loading everything would undo the lazy fetch this component exists
+  // to do — a coil fans out to 14 strips and hundreds of bundles, and each
+  // expansion is a query. So it opens generations only while the whole tree
+  // still fits in a glance. A wide coil stops early and keeps its "+", which is
+  // the honest outcome: the panel is not claiming to have shown you everything.
+  const autoExpanded = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    autoExpanded.current = new Set()
+  }, [key])
+
+  useEffect(() => {
+    if (rootLot === null) return
+    if (visible.length >= AUTO_EXPAND_NODE_BUDGET) return
+    // Shallowest first, so the tree opens evenly rather than diving down one
+    // branch and leaving its siblings shut.
+    const next = visible.find(
+      ({ node, depth }) =>
+        depth < AUTO_EXPAND_MAX_DEPTH &&
+        !node.expanded &&
+        !node.loading &&
+        node.error === null &&
+        !autoExpanded.current.has(node.lot.id)
+    )
+    if (next === undefined) return
+    // Recorded BEFORE the call, and never cleared while this root is selected.
+    // That is the loop guard: a node the operator then collapses by hand is not
+    // reopened, and a node whose fetch returns nothing is not retried forever.
+    autoExpanded.current.add(next.node.lot.id)
+    toggle(next.node.lot.id)
+  })
 
   if (rootLotId === null) {
     return (
