@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -6,6 +6,7 @@ import { deriveFields } from '@/features/job-cards/engine/derive'
 import type { JobCardConfig } from '@/features/job-cards/engine/types'
 import { useAvailableLots, type LotRow } from '@/features/job-cards/hooks/use-available-lots'
 import { useSaveJobCard } from '@/features/job-cards/hooks/use-save-job-card'
+import { supabase } from '@/shared/lib/supabase'
 import { cn } from '@/shared/lib/utils'
 import { NumericKeypad } from '@/shared/ui/numeric-keypad'
 import { SyncIndicator } from '@/shared/ui/sync-indicator'
@@ -13,6 +14,22 @@ import { FloorTopbar } from '@/shared/ui/topbar'
 import { ToleranceBadge } from '@/shared/ui/tolerance-badge'
 import { ViewportGuard } from '@/shared/ui/viewport-guard'
 import { WeightDisplay } from '@/shared/ui/weight-display'
+
+/**
+ * The master-data facts a job card reads rather than asks for.
+ *
+ * These are M06 columns. A wrong value here unbalances every card downstream,
+ * which is exactly why they are looked up and not typed.
+ */
+const SKU_SOURCED = new Set(['kg_per_m', 'cut_length_m', 'strip_width_mm'])
+
+interface SkuRow {
+  id: string
+  code: string
+  strip_width_mm: number | null
+  kg_per_m: number | null
+  cut_length_m: number | null
+}
 
 /**
  * One line of the live calculation panel.
@@ -116,6 +133,48 @@ export function JobCardScreen({
   const [typed, setTyped] = useState('')
   const [pending, setPending] = useState(0)
 
+  // The product being made. Needed by any config with a `select` field
+  // (slitting picks it) and by any config reading kg/m or cut length from
+  // master data (the pipe mill, where the lot already carries its sku_id).
+  const [skus, setSkus] = useState<SkuRow[]>([])
+  const [picked, setPicked] = useState<string | null>(null)
+
+  // DERIVED, not synced. A lot that already knows its product (a strip
+  // allocated at slitting) supplies it, and an explicit pick overrides that.
+  //
+  // The obvious version — an effect that calls setSkuId when the lot arrives —
+  // is what the react-hooks/set-state-in-effect rule refuses, and rightly: this
+  // screen has live queries under it, and the last time state was written from
+  // an effect here the result was "Maximum update depth exceeded" and a dead
+  // tablet. Deriving cannot loop because it never schedules a render.
+  const skuId = picked ?? lot?.sku_id ?? null
+  const sku = useMemo(() => skus.find((s) => s.id === skuId) ?? null, [skus, skuId])
+
+  const needsSku = useMemo(
+    () =>
+      config.enteredFields.some(
+        (f) => (f.control ?? 'keypad') === 'select' || SKU_SOURCED.has(f.key)
+      ),
+    [config]
+  )
+
+  useEffect(() => {
+    if (!needsSku) return
+    let cancelled = false
+    void supabase
+      .from('pipe_sku')
+      .select('id, code, strip_width_mm, kg_per_m, cut_length_m')
+      .eq('is_current', true)
+      .order('code')
+      .then(({ data, error }) => {
+        if (cancelled || error !== null) return
+        setSkus(data ?? [])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [needsSku])
+
   // The single keypad field. The config declares which one it is; §8 permits
   // exactly one, enforced at config load.
   const keypadField = useMemo(
@@ -123,25 +182,122 @@ export function JobCardScreen({
     [config]
   )
 
+  const selectField = useMemo(
+    () => config.enteredFields.find((f) => (f.control ?? 'keypad') === 'select'),
+    [config]
+  )
+
   const outKg = typed === '' ? null : Number(typed)
   const inKg = lot === null ? null : Number(lot.weight_kg)
 
-  // Live derivation through the engine, from the config. Display only — the
-  // server recomputes every one of these on save.
-  const derived = useMemo(
-    () =>
-      deriveFields({
-        config,
-        values: {
-          input_kg: inKg,
-          weight_out_kg: outKg === null || Number.isNaN(outKg) ? null : outKg,
-        },
-      }),
-    [config, inKg, outKg]
+  // ---------------------------------------------------------------------------
+  // WHERE A NON-TYPED VALUE COMES FROM
+  // ---------------------------------------------------------------------------
+  //
+  // A field with `from: 'lot'` is a fact about the steel in front of the
+  // operator, not a question they are asked. Two sources supply them:
+  //
+  //   the LOT   what was weighed and measured on arrival at this machine
+  //   the SKU   master data for the product being made (M06) — strip width,
+  //             kg per metre, cut length
+  //
+  // The SKU ones matter most at the pipe mill, where the output WEIGHT is
+  // computed from a piece COUNT. If an operator retyped kg/m there they could
+  // mistype it, and every downstream weight would inherit the error in silence.
+  //
+  // Config field keys are deliberately the same names as the columns, so this
+  // table is short and a new field usually needs no entry at all.
+  const derived = useMemo(() => {
+    const LOT_ALIAS: Record<string, keyof LotRow> = {
+      input_kg: 'weight_kg',
+      input_width_mm: 'width_mm',
+      input_thickness_mm: 'thickness_mm',
+    }
+    const values: Record<string, number | null> = {}
+
+    for (const f of config.enteredFields) {
+      if ((f.from ?? 'operator') === 'lot') {
+        const column = LOT_ALIAS[f.key] ?? (f.key as keyof LotRow)
+        const fromLot = lot === null ? null : lot[column]
+        const fromSku = sku === null ? null : (sku as unknown as Record<string, unknown>)[f.key]
+        const raw = fromLot ?? fromSku
+        values[f.key] = raw === null || raw === undefined ? null : Number(raw)
+        continue
+      }
+      if ((f.control ?? 'keypad') === 'select') {
+        // A selection is not a number. What the engine consumes is the FROZEN
+        // value on the selected row — stripWidth reads it straight from `values`
+        // rather than recomputing, because SYSTEM_DESIGN §4 freezes it so a later
+        // formula correction cannot restate what a card was produced against.
+        values[f.key] = sku === null ? null : Number(sku.strip_width_mm)
+        continue
+      }
+      values[f.key] = outKg === null || Number.isNaN(outKg) ? null : outKg
+    }
+
+    return deriveFields({ config, values })
+  }, [config, lot, sku, outKg])
+
+  // The scrap-side field, whatever THIS config calls it. Reading
+  // `scale_loss_kg` by name worked for pickling and returned undefined for the
+  // cutter (trim_kg) and the mill (reject_kg) — an em dash on the one number the
+  // screen exists to show, with nothing to indicate anything was wrong.
+  const scrapKey = useMemo(
+    () => config.derivedFields.find((f) => f.side === 'scrap')?.key,
+    [config]
+  )
+  const pctKey = useMemo(
+    () => config.derivedFields.find((f) => f.unit === 'percent')?.key,
+    [config]
   )
 
-  const lossKg = derived['scale_loss_kg'] ?? null
-  const lossPct = derived['loss_pct'] ?? null
+  // ---------------------------------------------------------------------------
+  // WHAT COMES OUT OF THIS CARD
+  // ---------------------------------------------------------------------------
+  //
+  // Not "the number the operator typed". At pickling the typed number IS the
+  // output weight; at slitting it is a COUNT of strips and each strip's weight
+  // is derived; at the mill it is a count of PIPES and the weight comes from
+  // calc.millOutput. Reading the output side off the config is what lets one
+  // screen serve all three without knowing which it is rendering.
+  const outputKey = useMemo(
+    () =>
+      config.derivedFields.find((f) => f.side === 'output')?.key ??
+      config.enteredFields.find((f) => f.side === 'output')?.key,
+    [config]
+  )
+
+  const outputWeightEach = useMemo(() => {
+    if (outputKey === undefined) return null
+    const fromDerived = derived[outputKey]
+    if (fromDerived !== undefined && fromDerived !== null) return fromDerived
+    // The output side is the keypad field itself (pickling, the cutter, rolling).
+    return outKg === null || Number.isNaN(outKg) ? null : outKg
+  }, [outputKey, derived, outKg])
+
+  // How many lots this card mints. `cardinalityCountField` names the entered
+  // field carrying the count — the operator types "14", not fourteen weights.
+  const outputCount = useMemo(() => {
+    if (config.outputCardinality === 'one') return 1
+    const typedCount = outKg === null || Number.isNaN(outKg) ? null : Math.trunc(outKg)
+    return typedCount !== null && typedCount > 0 ? typedCount : null
+  }, [config, outKg])
+
+  const outputs = useMemo(() => {
+    if (outputWeightEach === null || outputCount === null) return []
+    const width = sku?.strip_width_mm
+    const pieces =
+      config.processType === 'pipe_mill' && outKg !== null ? Math.trunc(outKg) : undefined
+    return Array.from({ length: outputCount }, () => ({
+      weight_kg: Number(outputWeightEach.toFixed(3)),
+      ...(width != null && config.outputLotType === 'strip' && { width_mm: Number(width) }),
+      ...(pieces !== undefined && { piece_count: pieces }),
+      ...(skuId !== null && { sku_id: skuId }),
+    }))
+  }, [outputWeightEach, outputCount, sku, skuId, config, outKg])
+
+  const lossKg = scrapKey === undefined ? null : (derived[scrapKey] ?? null)
+  const lossPct = pctKey === undefined ? null : (derived[pctKey] ?? null)
 
   const status = lossPct === null ? null : lossPct < 0 ? 'danger' : evaluateTolerance(lossPct)
 
@@ -200,7 +356,7 @@ export function JobCardScreen({
     : t('tolerance.overConsequence')
 
   async function onSave(): Promise<void> {
-    if (lot === null || outKg === null || Number.isNaN(outKg)) return
+    if (lot === null || outputs.length === 0) return
     // The view types these nullable; a row that reached the picker always has
     // them. Guarded rather than asserted so a null surfaces as a message
     // instead of as a request with "null" in the path.
@@ -223,10 +379,10 @@ export function JobCardScreen({
         shiftId,
         workerId: '',
         shiftDate: '',
-        processType: 'pickling',
+        processType: config.processType,
         inputLotId: lotId,
         inputKg: Number(lot.weight_kg),
-        outputKg: outKg,
+        outputs,
         ...(reasonCode !== undefined && { reasonCode }),
       })
       setPending(result.pending)
@@ -315,6 +471,37 @@ export function JobCardScreen({
             </section>
 
             <section className="flex w-100 shrink-0 flex-col gap-3">
+              {/* The product, when the config asks for one. A SELECT, never a
+                  keypad: §8 principle 1 counts typed NUMBERS, and slitting
+                  legitimately needs a SKU as well as a strip count. Rendered
+                  before the entry field because the strip width it carries is
+                  what the count is multiplied against — choosing it after
+                  typing would silently restate the number already on screen. */}
+              {selectField !== undefined && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-label font-semibold text-ink-2">
+                    {t(selectField.labelKey)}
+                  </span>
+                  <select
+                    data-slot="select-trigger"
+                    value={skuId ?? ''}
+                    onChange={(e) => {
+                      setPicked(e.target.value === '' ? null : e.target.value)
+                    }}
+                    dir="ltr"
+                    className="min-h-16 rounded-(--radius-control) border-2 border-border bg-surface px-3 font-mono text-h2"
+                  >
+                    <option value="">—</option>
+                    {skus.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.code}
+                        {s.strip_width_mm === null ? '' : ` · ${String(s.strip_width_mm)} mm`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
               <h2 className="text-h2 font-semibold">{t('operator.entryPrompt')}</h2>
 
               <WeightDisplay
@@ -346,7 +533,7 @@ export function JobCardScreen({
                 // `consequence` when saving routes this to a supervisor: the
                 // heavier commitment gets the bigger target (§8 Touch targets).
                 data-primary-action={status === 'ok' || status === null ? 'true' : 'consequence'}
-                disabled={outKg === null || Number.isNaN(outKg) || save.isPending}
+                disabled={outputs.length === 0 || save.isPending}
                 onClick={() => void onSave()}
                 className="mt-auto rounded-(--radius-control) bg-primary text-primary-fg disabled:opacity-50"
               >

@@ -23,7 +23,12 @@ export interface SaveJobCardInput {
   processType: ProcessType
   inputLotId: string
   inputKg: number
-  outputKg: number
+  /**
+   * One element per output LOT. A 1:1 stage sends one; slitting sends one per
+   * strip. Extra keys ride along to fn.split_lot, which reads width_mm,
+   * thickness_mm, piece_count and sku_id off each child.
+   */
+  outputs: { weight_kg: number; width_mm?: number; piece_count?: number; sku_id?: string }[]
   /** Required when the tolerance verdict is not ok. */
   reasonCode?: string
 }
@@ -54,7 +59,7 @@ function toPayload(input: SaveJobCardInput) {
     loss_kg: 0,
     input_lot_id: input.inputLotId,
     input_kg: input.inputKg,
-    output_kg: input.outputKg,
+    output_kg: input.outputs.reduce((t, o) => t + o.weight_kg, 0),
     reason_code: input.reasonCode ?? null,
   }
 }
@@ -115,14 +120,14 @@ async function pushOne(input: SaveJobCardInput): Promise<void> {
   // wrapper still exists in Postgres for older callers, but nothing here needs
   // it — and keeping two client paths is how the two drift.
   //
-  // ONE element for a 1:1 stage. Slitting sends one per strip, which is why this
-  // is an array rather than a scalar weight even here.
+  // The array is the whole point: slitting files fourteen strips from one coil
+  // in one transaction, and every one of them is traceable back to it.
   const { error } = await supabase.rpc('submit_job_card', {
     p_client_uuid: input.clientUuid,
     p_process_type: input.processType,
     p_machine_id: input.machineId,
     p_input_lot_id: input.inputLotId,
-    p_outputs: [{ weight_kg: input.outputKg }],
+    p_outputs: input.outputs,
     ...(input.reasonCode !== undefined && { p_reason_code: input.reasonCode }),
   })
   if (error) throw new Error(error.message)
