@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { JobCardScreen } from '@/features/job-cards/engine/JobCardScreen'
 import { picklingConfig } from '@/features/job-cards/configs/pickling'
 import { supabase } from '@/shared/lib/supabase'
-import { SignInGate } from '@/shared/ui/sign-in-gate'
+import { PinGate } from '@/shared/ui/pin-gate'
 
 /**
  * The live pickling screen, at /operator/pickling.
@@ -39,9 +39,9 @@ function reasonCodeFor(status: 'warn' | 'danger'): string {
  */
 export function OperatorPickling() {
   return (
-    <SignInGate suggestedEmail="operator@foreststeel.local">
+    <PinGate email="operator@foreststeel.local" machineLabel="PKL-01">
       <OperatorPicklingScreen />
-    </SignInGate>
+    </PinGate>
   )
 }
 
@@ -120,7 +120,7 @@ function OperatorPicklingScreen() {
   }
 
   return (
-    <SignInGate suggestedEmail="operator@foreststeel.local">
+    <>
       <JobCardScreen
         config={picklingConfig}
         machineId={ctx.machineId}
@@ -133,6 +133,6 @@ function OperatorPicklingScreen() {
         toleranceLimitPct={OK_BANDS.moderate[1]}
         machineLabel={t('operator.process')}
       />
-    </SignInGate>
+    </>
   )
 }

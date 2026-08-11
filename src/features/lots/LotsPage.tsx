@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { SignInGate } from '@/shared/ui/sign-in-gate'
 
 import { fetchLots, fetchMachines } from './api'
+import { cn } from '@/shared/lib/utils'
+
 import { GenealogyTree } from './GenealogyTree'
 import { LotBrowser } from './LotBrowser'
 import { LotDetail } from './LotDetail'
@@ -132,7 +134,7 @@ function LotsScreen() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="min-h-0 flex-1 border-b border-border lg:border-b-0 lg:border-e">
+        <section className="min-h-0 flex-1 overflow-x-auto border-b border-border lg:border-b-0 lg:border-e">
           <LotBrowser
             state={listState}
             machines={machines}
@@ -143,7 +145,17 @@ function LotsScreen() {
           />
         </section>
 
-        <section className="flex min-h-0 w-full flex-col lg:w-140">
+        {/* The panel appears when there is something to put in it.
+            Held open with "Select a lot" it cost 480px of a screen whose whole
+            job is the table beside it — the machine column was clipped to keep
+            an empty box on screen. A lot is selected within one click of
+            arriving, so the cost of showing it late is nothing. */}
+        <section
+          className={cn(
+            'flex min-h-0 w-full flex-col lg:w-120',
+            selectedLotId === null && 'hidden'
+          )}
+        >
           <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
             {(['tree', 'detail'] as const).map((value) => (
               <button

@@ -1,11 +1,12 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 
+import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
-import { Home } from '@/app/home'
-import { DashboardNotBuilt, GoodsInNotBuilt } from '@/app/not-built'
-import { Shell } from '@/app/shell'
+import { Login } from '@/app/login'
+import { DashboardNotBuilt, GoodsInNotBuilt, NotBuilt, StageNotBuilt } from '@/app/not-built'
 import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorPickling } from '@/app/operator-pickling'
+import { StagePickling } from '@/app/stage-live'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
 import { ApprovalsPage } from '@/features/approvals'
 import { LotsPage } from '@/features/lots'
@@ -14,9 +15,14 @@ import { i18n } from '@/shared/i18n'
 /**
  * Routing. SYSTEM_DESIGN §9 — `app/` owns routing, providers and layout shells.
  *
- * Only /dev/components exists so far. The four role shells (/dashboard,
- * /office, /supervisor, /operator) and the post-login redirect belong to
- * scaffold deliverable 4 and land with it.
+ * TWO SHAPES OF SCREEN, and the difference is physical:
+ *
+ *   AppShell     a laptop or a carried tablet. Sidebar, navigation, a way out.
+ *   bare         a wall tablet bolted to a machine. §8: "No back button, no
+ *                menu, no navigation." Never wrapped.
+ *
+ * The production routes are ordered the way steel moves, which is the order the
+ * sidebar renders them in and the order the stages are numbered on the machines.
  */
 
 /**
@@ -34,11 +40,7 @@ import { i18n } from '@/shared/i18n'
  *
  * Agent B's discriminating test is what pinned it: starting the app in English
  * crashed, starting it in Urdu worked, because the guard short-circuited and
- * the call never fired. That also explains why /operator/demo looked clean --
- * it has no queries, so nothing re-rendered and the cycle never closed.
- *
- * The demo runs SKUs (English) then the operator screen, which is exactly the
- * crashing order. Starting in Urdu would have hidden it.
+ * the call never fired.
  */
 function setLanguage(lng: 'en' | 'ur') {
   return () => {
@@ -47,87 +49,106 @@ function setLanguage(lng: 'en' | 'ur') {
     return null
   }
 }
+
+/** Everything the office and supervisor see sits inside the shell. */
+function shell(element: React.ReactNode) {
+  return <AppShell>{element}</AppShell>
+}
+
 const router = createBrowserRouter([
-  // The landing screen. Scaffold deliverable 4 replaces this with a
-  // role-based post-login redirect; until then it is how the system is walked.
+  // One door. The shell bounces anyone without a session here, so an expired
+  // token can never render as a plant with nothing in it.
+  { path: '/login', element: <Login />, loader: setLanguage('en') },
+
+  // Stock is the home screen: "what have we got, and where is it" is the
+  // question someone opening an ERP actually has.
+  { path: '/', element: <Navigate to="/stock" replace /> },
+
+  // --- The line, in order -------------------------------------------------
   {
-    path: '/',
-    element: (
-      <Shell>
-        <Home />
-      </Shell>
+    path: '/production/goods-in',
+    element: shell(<GoodsInNotBuilt />),
+    loader: setLanguage('en'),
+  },
+  {
+    path: '/production/hr-cutter',
+    element: shell(
+      <StageNotBuilt stage="2" titleKey="stage.hrCutterTitle" purposeKey="stage.hrCutterPurpose" />
     ),
     loader: setLanguage('en'),
   },
-  { path: '/dev/components', element: <DevComponents />, loader: setLanguage('en') },
-  { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
+  { path: '/production/pickling', element: shell(<StagePickling />), loader: setLanguage('en') },
+  {
+    path: '/production/rolling',
+    element: shell(
+      <StageNotBuilt stage="4" titleKey="stage.rollingTitle" purposeKey="stage.rollingPurpose" />
+    ),
+    loader: setLanguage('en'),
+  },
+  {
+    path: '/production/slitting',
+    element: shell(
+      <StageNotBuilt stage="5" titleKey="stage.slittingTitle" purposeKey="stage.slittingPurpose" />
+    ),
+    loader: setLanguage('en'),
+  },
+  {
+    path: '/production/pipe-mill',
+    element: shell(
+      <StageNotBuilt stage="6" titleKey="stage.pipeMillTitle" purposeKey="stage.pipeMillPurpose" />
+    ),
+    loader: setLanguage('en'),
+  },
+
+  // --- Inventory ----------------------------------------------------------
+  { path: '/stock', element: shell(<LotsPage />), loader: setLanguage('en') },
+  // Same component, different question. LotsPage already puts the browser and
+  // the genealogy side by side, so one screen answers both "where is every
+  // kilogram" and "where did THIS bundle come from" -- but a clerk arriving
+  // from Traceability should not have to notice they are on a page called Stock.
+  { path: '/traceability', element: shell(<LotsPage />), loader: setLanguage('en') },
+
+  // --- Supervision and master data ----------------------------------------
+  { path: '/approvals', element: shell(<ApprovalsPage />), loader: setLanguage('en') },
+  { path: '/catalogue', element: shell(<PipeSkuPage />), loader: setLanguage('en') },
+
+  // --- Insight ------------------------------------------------------------
+  {
+    path: '/reports',
+    element: shell(<ReportsNotBuilt />),
+    loader: setLanguage('en'),
+  },
+  { path: '/dashboard', element: shell(<DashboardNotBuilt />), loader: setLanguage('en') },
+
+  // --- Bare: the wall tablet ----------------------------------------------
+  // Not wrapped, deliberately. §8 gives the operator no navigation at all.
   { path: '/operator/pickling', element: <OperatorPickling />, loader: setLanguage('ur') },
-  {
-    path: '/office/skus',
-    element: (
-      <Shell>
-        <PipeSkuPage />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
-  // M08. Office/supervisor surface; the role shells that will own it land with
-  // scaffold deliverable 4.
-  {
-    path: '/lots',
-    element: (
-      <Shell>
-        <LotsPage />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
-  // Screen 01 in the design. Same component as /lots -- LotsPage already puts
-  // the browser and the genealogy tree side by side, so one screen answers both
-  // "where is every kilogram" and "where did THIS bundle come from". Two routes
-  // rather than one because the nav asks two different questions, and a clerk
-  // arriving from "Traceability" should not have to notice they are on a page
-  // labelled Stock.
-  {
-    path: '/traceability',
-    element: (
-      <Shell>
-        <LotsPage />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
-  // M14. Supervisor surface, tablet density.
-  {
-    path: '/approvals',
-    element: (
-      <Shell>
-        <ApprovalsPage />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
-  // Designed, not built. These render what the screen will be and which module
-  // has to land first -- never sample numbers. See not-built.tsx for why.
-  {
-    path: '/office/goods-in',
-    element: (
-      <Shell>
-        <GoodsInNotBuilt />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
-  {
-    path: '/dashboard',
-    element: (
-      <Shell>
-        <DashboardNotBuilt />
-      </Shell>
-    ),
-    loader: setLanguage('en'),
-  },
+  { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
+
+  // --- Development --------------------------------------------------------
+  { path: '/dev/components', element: <DevComponents />, loader: setLanguage('en') },
+
+  // Old paths from before the shell landed. Kept as redirects rather than left
+  // to 404: bookmarks and the demo run sheet both point at some of them.
+  { path: '/lots', element: <Navigate to="/stock" replace /> },
+  { path: '/office/skus', element: <Navigate to="/catalogue" replace /> },
+  { path: '/office/goods-in', element: <Navigate to="/production/goods-in" replace /> },
+
+  // Anything else. A wrong URL is not an empty screen.
+  { path: '*', element: <Navigate to="/stock" replace /> },
 ])
+
+function ReportsNotBuilt() {
+  return (
+    <NotBuilt
+      title="Reports"
+      module="M16"
+      purpose="Exactly four reports: yield by machine and shift, loss by reason code, stock on hand, and material traced to a delivery."
+      screen="—"
+      blockedOn="M16. Every one of them reads from job card balances that already exist, so these are queries and layout rather than new plumbing — but a report built before all six stages file cards would report on one sixth of the plant."
+    />
+  )
+}
 
 export function AppRouter() {
   return <RouterProvider router={router} />

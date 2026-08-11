@@ -24,13 +24,25 @@ const SUPERVISOR = { email: 'supervisor@foreststeel.local', password: 'forest123
 const OFFICE = { email: 'office@foreststeel.local', password: 'forest123' }
 const OPERATOR_PIN = '123456'
 
-/** The password form behind a role card on the front door. */
-async function signInAs(page: Page, role: RegExp, who: { password: string }): Promise<void> {
-  await page.goto('/')
-  await page.getByRole('button', { name: role }).first().click()
+/**
+ * The single login. One door for the whole system — the role comes from the
+ * ACCOUNT, and the sidebar shows what that account can reach.
+ */
+async function signInAs(page: Page, who: { email: string; password: string }): Promise<void> {
+  await page.goto('/login')
+  await page.locator('input[type=email]').first().fill(who.email)
   await page.locator('input[type=password]').first().fill(who.password)
-  await page.getByRole('button', { name: /sign in|سائن ان/i }).click()
+  await page.getByRole('button', { name: /^sign in$|سائن ان/i }).click()
   await page.waitForTimeout(2500)
+}
+
+/** The shop floor keeps its keypad: §6 gives operators a PIN, never a password. */
+async function signInWithPin(page: Page, pin: string): Promise<void> {
+  await page.goto('/operator/pickling')
+  const pad = page.locator('[data-slot="numeric-keypad"]')
+  await pad.waitFor({ timeout: 15000 })
+  for (const d of pin) await pad.getByRole('button', { name: d, exact: true }).click()
+  await page.waitForTimeout(3000)
 }
 
 /**
@@ -58,7 +70,7 @@ test('a card saved on the floor reaches the supervisor, and the office can trace
   // ---- how many cards are waiting BEFORE the operator does anything --------
   const supCtx = await browser.newContext()
   const sup = await supCtx.newPage()
-  await signInAs(sup, /approval queue|منظوری/i, SUPERVISOR)
+  await signInAs(sup, SUPERVISOR)
   await sup.goto('/approvals')
   await sup.waitForTimeout(2500)
 
@@ -68,18 +80,7 @@ test('a card saved on the floor reaches the supervisor, and the office can trace
   // ---- ACT 1: the operator saves an out-of-tolerance card ------------------
   const floorCtx = await browser.newContext()
   const floor = await floorCtx.newPage()
-  await floor.goto('/')
-  await floor
-    .getByRole('button', { name: /pickling line|پکلنگ/i })
-    .first()
-    .click()
-
-  const pinPad = floor.locator('[data-slot="numeric-keypad"]')
-  await pinPad.waitFor()
-  for (const d of OPERATOR_PIN) {
-    await pinPad.getByRole('button', { name: d, exact: true }).click()
-  }
-  await floor.getByRole('button', { name: /sign in|سائن ان/i }).click()
+  await signInWithPin(floor, OPERATOR_PIN)
 
   // The coil picker. Lot codes are generated and change on every re-seed, so the
   // weight is read off the screen rather than hardcoded.
@@ -128,7 +129,7 @@ test('a card saved on the floor reaches the supervisor, and the office can trace
   // ---- ACT 3: the office can follow one coil to its bundles ----------------
   const offCtx = await browser.newContext()
   const off = await offCtx.newPage()
-  await signInAs(off, /^office/i, OFFICE)
+  await signInAs(off, OFFICE)
   await off.goto('/traceability')
   await off.waitForTimeout(2500)
 

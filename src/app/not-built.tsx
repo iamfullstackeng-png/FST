@@ -86,6 +86,38 @@ export function GoodsInNotBuilt() {
   )
 }
 
+/**
+ * A production stage whose job card has not been configured yet.
+ *
+ * Five of the six stages are in this state. They stay in the sidebar rather than
+ * being hidden, because the sidebar describes the FACTORY — and the factory has
+ * six stages whether or not we have built screens for them. Hiding four of them
+ * would draw a plant that does not exist.
+ *
+ * Each one says what the stage does in the mill, which is the part a client
+ * cares about, and then what specifically is missing.
+ */
+export function StageNotBuilt({
+  stage,
+  titleKey,
+  purposeKey,
+}: {
+  stage: string
+  titleKey: string
+  purposeKey: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <NotBuilt
+      title={t(titleKey)}
+      module="M11"
+      purpose={t(purposeKey)}
+      screen={stage}
+      blockedOn={`${t('stage.blockedConfig')} ${t('stage.liveElsewhere')}`}
+    />
+  )
+}
+
 export function DashboardNotBuilt() {
   const { t } = useTranslation()
   return (

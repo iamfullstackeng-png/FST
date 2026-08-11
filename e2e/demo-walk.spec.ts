@@ -11,7 +11,31 @@ import { expect, test, type Page } from '@playwright/test'
  */
 
 const OFFICE = { email: 'office@foreststeel.local', password: 'forest123' }
-const OPERATOR = { email: 'operator@foreststeel.local', password: '123456' }
+const OPERATOR_PIN = '123456'
+
+/**
+ * The shop floor signs in on the KEYPAD, not with a password.
+ *
+ * §6 gives operators a PIN and never a password, so /operator/pickling is gated
+ * by PinGate — six 80px keys and no text input anywhere. A helper that fills
+ * `input[type=password]` here is filling a field that does not exist, which is
+ * the point.
+ *
+ * The gate submits itself on the sixth digit; there is no button to press.
+ */
+async function signInWithPin(page: Page): Promise<void> {
+  // Only if the gate is actually up. A session persists across a reload, so the
+  // screen may already be the job card — which ALSO has a keypad, and waiting
+  // for one there hangs until the lot picker is past.
+  const gate = page.locator('[data-slot="pin-gate"]')
+  if (!(await gate.isVisible().catch(() => false))) return
+  const pad = gate.locator('[data-slot="numeric-keypad"]')
+  await pad.waitFor({ timeout: 15_000 })
+  for (const d of OPERATOR_PIN) {
+    await pad.getByRole('button', { name: d, exact: true }).click()
+  }
+  await gate.waitFor({ state: 'detached', timeout: 20_000 })
+}
 
 async function signIn(page: Page, who: { email: string; password: string }): Promise<void> {
   await page.getByRole('heading', { name: /sign in|سائن ان/i }).waitFor()
@@ -19,6 +43,10 @@ async function signIn(page: Page, who: { email: string; password: string }): Pro
   await inputs.nth(0).fill(who.email)
   await inputs.nth(1).fill(who.password)
   await page.getByRole('button', { name: /sign in|سائن ان/i }).click()
+  // WAIT FOR THE SESSION, not just the click. Navigating straight on raced the
+  // token into storage: the app shell found no session, bounced back to /login,
+  // and the assertion failed on a screen that was working.
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 })
 }
 
 /**
@@ -49,9 +77,12 @@ async function typeOnKeypad(page: Page, digits: string): Promise<void> {
   await expect(shown).toHaveText(Number(digits).toLocaleString('en-US'), { timeout: 5000 })
 }
 
-test('/office/skus shows 136, not 0', async ({ page }) => {
-  await page.goto('/office/skus')
+test('the catalogue shows 136, not 0', async ({ page }) => {
+  // Sign in FIRST: the app shell redirects an unauthenticated visitor to /login,
+  // so landing on a data screen and expecting a form there no longer holds.
+  await page.goto('/login')
   await signIn(page, OFFICE)
+  await page.goto('/catalogue')
 
   // The claim under test. Before the fix this read "0 current SKUs" over a
   // database holding 136, because a 401'd fetch was coalesced to an empty array.
@@ -78,14 +109,7 @@ test('all three tolerance paths, through the operator screen', async ({ page }) 
 
   for (const c of cases) {
     await page.goto('/operator/pickling')
-    if (
-      await page
-        .getByRole('heading', { name: /sign in|سائن ان/i })
-        .isVisible()
-        .catch(() => false)
-    ) {
-      await signIn(page, OPERATOR)
-    }
+    await signInWithPin(page)
 
     // The lot picker. It must offer coils — an empty picker here would mean the
     // fetch failed, which is a different screen entirely.
@@ -128,14 +152,7 @@ test('all three tolerance paths, through the operator screen', async ({ page }) 
 
 test('a failed lot fetch says failed, and never "no coils"', async ({ page }) => {
   await page.goto('/operator/pickling')
-  if (
-    await page
-      .getByRole('heading', { name: /sign in|سائن ان/i })
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await signIn(page, OPERATOR)
-  }
+  await signInWithPin(page)
   await page
     .locator('button')
     .filter({ hasText: /^COIL-/ })

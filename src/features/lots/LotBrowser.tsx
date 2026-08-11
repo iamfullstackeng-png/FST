@@ -168,7 +168,9 @@ export function LotBrowser({
           <table className="w-full border-collapse text-body">
             <thead className="sticky top-0 bg-surface">
               <tr className="text-start text-label uppercase tracking-[0.06em] text-ink-3">
-                <th className="h-9 px-3 text-start font-medium">{t('lots.colCode')}</th>
+                <th className="h-9 whitespace-nowrap px-3 text-start font-medium">
+                  {t('lots.colCode')}
+                </th>
                 <th className="h-9 px-3 text-start font-medium">{t('lots.colType')}</th>
                 <th className="h-9 px-3 text-end font-medium">{t('lots.colWeight')}</th>
                 {/* The LOT's width. There is no receipt width on this screen. */}
@@ -188,7 +190,7 @@ export function LotBrowser({
                       lot.id === selectedLotId ? 'bg-surface' : ''
                     }`}
                   >
-                    <td className="px-3 font-medium text-ink" data-numeric>
+                    <td className="whitespace-nowrap px-3 font-medium text-ink" data-numeric>
                       {lot.lot_code}
                     </td>
                     <td className="px-3 text-ink-2">{t(`lotType.${lot.lot_type}`)}</td>
@@ -201,7 +203,7 @@ export function LotBrowser({
                     <td className={`px-3 ${statusTone[lot.status] ?? 'text-ink-2'}`}>
                       {t(`lotStatus.${lot.status}`)}
                     </td>
-                    <td className="px-3 text-ink-2">
+                    <td className="whitespace-nowrap px-3 text-ink-2">
                       {machine === undefined ? (
                         <span className="text-ink-3">{t('lots.yard')}</span>
                       ) : (

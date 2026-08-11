@@ -28,7 +28,18 @@
     "catalogue": "Catalogue",
     "goodsIn": "Goods in",
     "stock": "Stock",
-    "traceability": "Traceability"
+    "traceability": "Traceability",
+    "groupProduction": "Production line",
+    "groupInventory": "Inventory",
+    "groupSupervision": "Supervision",
+    "groupMasterData": "Master data",
+    "groupInsight": "Insight",
+    "stageReceipt": "Goods in",
+    "stageHrCutter": "HR cutter",
+    "stagePickling": "Pickling",
+    "stageRolling": "Rolling",
+    "stageSlitting": "Slitting",
+    "stagePipeMill": "Pipe mill"
   },
   "auth": {
     "signIn": "Sign in",
@@ -37,7 +48,10 @@
     "password": "Password",
     "pin": "PIN",
     "enterPin": "Enter your 6-digit PIN",
-    "invalidCredentials": "Those details did not match"
+    "invalidCredentials": "Those details did not match",
+    "plant": "Faisalabad plant",
+    "floorNote": "Shop-floor tablets sign in by machine and PIN, not here.",
+    "floorLink": "Open the pickling line tablet"
   },
   "sync": {
     "synced": "Synced",
@@ -319,5 +333,23 @@
     "dashboardTitle": "Owner dashboard",
     "dashboardPurpose": "A five-second read, one-handed: tonnage today, yield, and only what needs his eye. He never enters data — nothing on it is editable.",
     "dashboardBlocked": "M17 — reporting. It reads from the same balances the floor writes, so it cannot be built before those balances are complete across all six stages."
+  },
+  "stage": {
+    "hrCutterTitle": "HR cutter",
+    "hrCutterPurpose": "The coil is cut down to the width the order needs. Weight in, weight out, and the crop that comes off the ends.",
+    "rollingTitle": "Rolling",
+    "rollingPurpose": "The strip is rolled down to the wall thickness the pipe needs. Thickness is what the operator watches here, not width.",
+    "slittingTitle": "Slitting",
+    "slittingPurpose": "One coil is slit into many strips of the ordered width. This is the only stage where one input becomes a dozen outputs at once.",
+    "pipeMillTitle": "Pipe mill",
+    "pipeMillPurpose": "Strip becomes pipe, and the count changes from kilograms to pieces. Weld rejects and crop ends are the scrap here.",
+    "blockedConfig": "M11 — the process configuration for this stage. The job card engine is already running the pickling line; each remaining stage is a configuration on the same engine, plus its submit function in Postgres.",
+    "liveElsewhere": "The genealogy already shows material that has been through this stage — the data is real, the operator screen for it is not built.",
+    "live": "Live",
+    "picklingPurpose": "Acid removes mill scale and rust from the coil. Weight goes down, and how far down is the question — too much loss means the coil sat too long or the bath is spent.",
+    "cardsFiled": "Cards filed",
+    "tabletTitle": "The wall tablet",
+    "tabletBody": "The operator screen runs on a tablet bolted to the pickling line. It has no menu and no back button by design — scan, enter, save, next. Open it here to see what the operator sees.",
+    "tabletOpen": "Open the wall tablet"
   }
 }

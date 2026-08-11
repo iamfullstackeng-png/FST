@@ -40,15 +40,37 @@ while practising.
 
 ### Credentials
 
-| Who | How they sign in |
-|---|---|
-| Pickling line (operator) | PIN **123456** on the keypad |
-| Approval queue (supervisor) | password **forest123** |
-| Office (clerk) | password **forest123** |
+**One login for the whole system**, at `/login`. The role comes from the account
+and the sidebar shows what that account can reach.
 
-The operator uses a PIN and never a password. That is §6, and it is worth saying
-out loud when you show it: shared passwords destroy the audit trail, and an
+| Who | Sign in with |
+|---|---|
+| Office (clerk) | `office@foreststeel.local` / **forest123** |
+| Supervisor | `supervisor@foreststeel.local` / **forest123** |
+| Owner | `owner@foreststeel.local` / **forest123** |
+
+**The shop floor is the one exception.** `/operator/pickling` is a wall tablet
+bolted to a machine, and it asks for a **6-digit PIN — `123456`** — on the same
+keypad used for weights. There is no password field on that screen at all.
+
+Say that out loud when you show it: §6 gives operators a PIN and never a
+password, because shared passwords destroy the audit trail, and an
 unattributable weight is the one thing this system cannot tolerate.
+
+### The sidebar
+
+Read it top to bottom before you click anything — it is the factory:
+
+    PRODUCTION LINE   1 Goods in · 2 HR cutter · 3 Pickling ·
+                      4 Rolling · 5 Slitting · 6 Pipe mill
+    INVENTORY         Stock (live count) · Traceability
+    SUPERVISION       Approvals (live count, amber when work waits)
+    MASTER DATA       Catalogue
+    INSIGHT           Reports · Dashboard
+
+The numbers match the numbers painted on the machines. Stages 1, 2, 4, 5 and 6
+are dimmed because their job card is not built — the data behind them is real,
+and the genealogy proves it.
 
 ---
 
@@ -58,8 +80,10 @@ unattributable weight is the one thing this system cannot tolerate.
 oily gloves through a scratched screen protector. There is no menu and no back
 button on purpose.*
 
-1. Open `/`. Click **Pickling line**.
-2. Type **123456** on the keypad. Sign in.
+1. Open `/operator/pickling` — or from the office app, **Pickling** in the
+   sidebar, then **Open the wall tablet**.
+2. Type **123456** on the keypad. It signs in on the sixth digit; there is no
+   button to press.
 3. The coil picker lists only what is queued at this machine. **The tag number
    is the biggest thing on the row** — say why: he is matching it against the
    paper tag wired to the coil, and it is set in the same typeface as the tag.
@@ -92,9 +116,9 @@ not rehearsed, and a demo is not the place to find its edges.
 
 *Frame it: he used to keep the register. Now only the exceptions reach him.*
 
-1. New tab (or sign out), open `/`, click **Approval queue**, password
-   **forest123**.
-2. The card you just saved is in the queue. The count badge is amber because
+1. New tab (or sign out), open `/login`, sign in as
+   `supervisor@foreststeel.local` / **forest123**, then click **Approvals**.
+2. The card you just saved is in the queue, and the sidebar badge has gone up. The count badge is amber because
    work is waiting.
 3. Click it. The detail panel shows the whole equation — in, out, scrap, loss —
    and the operator's reason **verbatim**.
@@ -109,7 +133,7 @@ not rehearsed, and a demo is not the place to find its edges.
 
 *This is the close. Slow down.*
 
-1. Open `/traceability`. Sign in as **Office** if prompted.
+1. Click **Traceability** in the sidebar.
 2. Paste the coil code from preflight into **Search code**.
 3. Click the row.
 
@@ -132,7 +156,8 @@ an offline tablet running an old build cannot get around it.
 
 Honest gaps. Better to name them than to be caught by them.
 
-- **Goods in** and **Owner dashboard** are designed, not built. They open a page
+- **Goods in**, **Rolling**, **Slitting**, **Pipe mill**, **Reports** and
+  **Dashboard** are designed, not built. They are dimmed in the sidebar. They open a page
   that says which module they need. That is deliberate — showing the design's
   sample figures would put numbers on screen that no database produced. If the
   nav item looks dim, that is why.
@@ -148,6 +173,7 @@ Honest gaps. Better to name them than to be caught by them.
 | Symptom | Do this |
 |---|---|
 | Coil picker is empty | Re-run `pnpm demo:seed`. Check the port it prints. |
+| A screen bounces you to `/login` | The session expired. Sign in again; nothing is lost. |
 | Save says saved but the queue never shows it | The push failed and it is sitting in the outbox. Check the browser console for a 4xx on `submit_pickling_card`. |
 | A screen is blank | Hard reload. The dev server hot-reloads state away sometimes; the data is fine. |
 | Queue is full of practice cards | `pnpm demo:seed` again — it purges first. |
