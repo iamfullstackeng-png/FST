@@ -3,7 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
-import { DashboardNotBuilt, GoodsInNotBuilt, NotBuilt } from '@/app/not-built'
+import { GoodsInNotBuilt, NotBuilt } from '@/app/not-built'
+import { OwnerDashboard } from '@/features/dashboard/OwnerDashboard'
 import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorStage } from '@/app/operator-stage'
 import { StageLive } from '@/app/stage-live'
@@ -149,7 +150,7 @@ const router = createBrowserRouter([
     element: shell(<ReportsNotBuilt />),
     loader: setLanguage('en'),
   },
-  { path: '/dashboard', element: shell(<DashboardNotBuilt />), loader: setLanguage('en') },
+  { path: '/dashboard', element: shell(<OwnerDashboard />), loader: setLanguage('en') },
 
   // --- Bare: the wall tablet ----------------------------------------------
   // Not wrapped, deliberately. §8 gives the operator no navigation at all.

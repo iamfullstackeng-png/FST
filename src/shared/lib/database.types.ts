@@ -57,6 +57,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "audit_log_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
       coil_receipt: {
@@ -134,6 +141,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coil_receipt_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
           {
             foreignKeyName: "coil_receipt_received_by_fkey"
@@ -248,6 +262,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "job_card_shift_id_fkey"
             columns: ["shift_id"]
             isOneToOne: false
@@ -337,6 +358,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "job_input_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
       job_output: {
@@ -412,6 +440,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_output_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -519,6 +554,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "lot_sku_id_fkey"
             columns: ["sku_id"]
             isOneToOne: false
@@ -574,6 +616,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "machine_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -667,6 +716,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipe_sku_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -820,6 +876,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "production_output_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "production_output_sku_id_fkey"
             columns: ["sku_id"]
             isOneToOne: false
@@ -900,6 +963,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "quality_check_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
       scrap_entry: {
@@ -972,6 +1042,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "scrap_entry_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "scrap_entry_scrap_reason_id_fkey"
             columns: ["scrap_reason_id"]
             isOneToOne: false
@@ -1035,6 +1112,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "scrap_reason_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
       shift: {
@@ -1088,6 +1172,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shift_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
       steel_grade: {
@@ -1131,6 +1222,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "steel_grade_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -1178,6 +1276,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -1234,6 +1339,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tolerance_rule_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
         ]
       }
@@ -1332,6 +1444,13 @@ export type Database = {
             referencedRelation: "plant"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "worker_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
         ]
       }
     }
@@ -1409,6 +1528,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "job_card_shift_id_fkey"
             columns: ["shift_id"]
             isOneToOne: false
@@ -1423,6 +1549,53 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      v_dashboard_attention: {
+        Row: {
+          detail: string | null
+          kind: string | null
+          magnitude: number | null
+          plant_id: string | null
+          ref_id: string | null
+        }
+        Relationships: []
+      }
+      v_dashboard_daily: {
+        Row: {
+          cards_approved: number | null
+          input_kg: number | null
+          output_kg: number | null
+          pipe_kg: number | null
+          plant_id: string | null
+          shift_date: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+        ]
+      }
+      v_dashboard_summary: {
+        Row: {
+          lots_in_plant: number | null
+          pending_approvals: number | null
+          pipe_kg_today: number | null
+          plant_id: string | null
+          yield_today_pct: number | null
+          yield_week_pct: number | null
+        }
+        Relationships: []
       }
       v_job_card_review: {
         Row: {
@@ -1495,6 +1668,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "job_card_shift_id_fkey"
             columns: ["shift_id"]
             isOneToOne: false
@@ -1556,6 +1736,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+          {
             foreignKeyName: "lot_sku_id_fkey"
             columns: ["sku_id"]
             isOneToOne: false
@@ -1583,6 +1770,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
           {
             foreignKeyName: "job_card_shift_id_fkey"
@@ -1618,6 +1812,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "plant"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
           },
           {
             foreignKeyName: "job_card_shift_id_fkey"

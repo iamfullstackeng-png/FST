@@ -75,7 +75,7 @@ const NAV: NavGroup[] = [
     titleKey: 'nav.groupInsight',
     items: [
       { to: '/reports', labelKey: 'nav.reports', ready: false },
-      { to: '/dashboard', labelKey: 'nav.dashboard', ready: false },
+      { to: '/dashboard', labelKey: 'nav.dashboard', ready: true },
     ],
   },
 ]
@@ -178,7 +178,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div data-density="office" className="flex min-h-dvh bg-bg">
-      <aside data-slot="topbar" className="flex w-64 shrink-0 flex-col bg-chrome px-3 py-4">
+      <aside
+        data-slot="topbar"
+        className="hidden w-64 shrink-0 flex-col bg-chrome px-3 py-4 lg:flex"
+      >
         <Link to="/stock" className="px-2 pb-3 text-h2 font-bold tracking-[0.03em] text-chrome-fg">
           FOREST STEEL <span className="text-primary">ERP</span>
         </Link>
@@ -258,7 +261,41 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex min-h-dvh min-w-0 flex-1 flex-col">{children}</main>
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        {/* Small screens get a strip instead of the sidebar. The owner's phone
+            is the case that forced it — his dashboard is the one surface
+            designed for a handset, and 256px of chrome left 174px for the
+            numbers. Everyone else keeps a way to move around. */}
+        <div
+          data-slot="topbar"
+          className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto bg-chrome px-3 lg:hidden"
+        >
+          <Link to="/stock" className="shrink-0 text-body font-bold text-chrome-fg">
+            FOREST STEEL <span className="text-primary">ERP</span>
+          </Link>
+          <nav className="flex items-center gap-1">
+            {NAV.flatMap((g) => g.items)
+              .filter((i) => i.ready !== false)
+              .map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={pathname === item.to ? 'page' : undefined}
+                  className={cn(
+                    'shrink-0 rounded-(--radius-control) px-2 py-1 text-caption',
+                    pathname === item.to
+                      ? 'bg-surface font-semibold text-chrome-fg'
+                      : 'text-chrome-fg-2'
+                  )}
+                >
+                  {t(item.labelKey)}
+                </Link>
+              ))}
+          </nav>
+        </div>
+
+        <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+      </div>
     </div>
   )
 }

@@ -362,5 +362,24 @@
     "tabletTitle": "The wall tablet",
     "tabletBody": "The operator screen runs on a tablet bolted to the pickling line. It has no menu and no back button by design — scan, enter, save, next. Open it here to see what the operator sees.",
     "tabletOpen": "Open the wall tablet"
+  },
+  "dashboard": {
+    "title": "Today",
+    "pipeToday": "Pipe made today",
+    "tonnes": "tonnes",
+    "yieldToday": "Yield today",
+    "yieldWeek": "7-day yield",
+    "lotsInPlant": "Lots in plant",
+    "sevenDays": "Last 7 days · output",
+    "noDays": "No approved production in the last seven days.",
+    "needsEye": "Needs your eye",
+    "allClear": "✓ Nothing needs you. Every closed record balanced.",
+    "failed": "Could not load this",
+    "readOnly": "Read-only. Nothing on this screen can be edited.",
+    "hoursWaiting": "{{hours}} h waiting",
+    "kind": {
+      "approval_waiting": "Approval waiting at {{detail}}",
+      "machine_loss": "Loss running high at {{detail}}"
+    }
   }
 }
