@@ -108,7 +108,18 @@
     "scrap": "Scrap",
     "calcLoss": "Loss — computed",
     "entryPrompt": "Enter the output weight — from the scale",
-    "machine": "Machine"
+    "machine": "Machine",
+    "noStageTitle": "No job card for this stage",
+    "noStageBody": "This tablet is pointed at a stage that has no job card configured.",
+    "trim": "Trim",
+    "widthIn": "Width in",
+    "sku": "Product",
+    "stripCount": "Strips cut",
+    "stripWidth": "Strip width",
+    "kgPerM": "kg per metre",
+    "cutLength": "Cut length",
+    "pieceCount": "Pipes counted",
+    "rejects": "Rejects"
   },
   "sku": {
     "title": "Pipe SKUs",

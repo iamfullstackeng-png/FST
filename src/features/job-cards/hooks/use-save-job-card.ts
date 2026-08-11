@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import type { ProcessType } from '@/features/job-cards/engine/types'
 import { enqueue, pendingCount } from '@/shared/offline/outbox'
 import { supabase } from '@/shared/lib/supabase'
 
@@ -19,7 +20,7 @@ export interface SaveJobCardInput {
   shiftId: string
   workerId: string
   shiftDate: string
-  processType: 'pickling'
+  processType: ProcessType
   inputLotId: string
   inputKg: number
   outputKg: number
@@ -109,11 +110,19 @@ async function pushOne(input: SaveJobCardInput): Promise<void> {
   //
   // p_reason_code is omitted rather than passed as undefined: the function
   // defaults it to null, and exactOptionalPropertyTypes distinguishes the two.
-  const { error } = await supabase.rpc('submit_pickling_card', {
+  // submit_job_card, not submit_pickling_card: the process is a parameter and
+  // the outputs are an array, so one call site serves every stage. The pickling
+  // wrapper still exists in Postgres for older callers, but nothing here needs
+  // it — and keeping two client paths is how the two drift.
+  //
+  // ONE element for a 1:1 stage. Slitting sends one per strip, which is why this
+  // is an array rather than a scalar weight even here.
+  const { error } = await supabase.rpc('submit_job_card', {
     p_client_uuid: input.clientUuid,
+    p_process_type: input.processType,
     p_machine_id: input.machineId,
     p_input_lot_id: input.inputLotId,
-    p_output_kg: input.outputKg,
+    p_outputs: [{ weight_kg: input.outputKg }],
     ...(input.reasonCode !== undefined && { p_reason_code: input.reasonCode }),
   })
   if (error) throw new Error(error.message)

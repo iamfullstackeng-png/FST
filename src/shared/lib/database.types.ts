@@ -1683,6 +1683,17 @@ export type Database = {
         Args: { p_job_card_id: string; p_reason: string }
         Returns: undefined
       }
+      submit_job_card: {
+        Args: {
+          p_client_uuid: string
+          p_input_lot_id: string
+          p_machine_id: string
+          p_outputs: Json
+          p_process_type: Database["public"]["Enums"]["process_type"]
+          p_reason_code?: string
+        }
+        Returns: string
+      }
       submit_pickling_card: {
         Args: {
           p_client_uuid: string

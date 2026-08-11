@@ -49,11 +49,11 @@ const NAV: NavGroup[] = [
     titleKey: 'nav.groupProduction',
     items: [
       { to: '/production/goods-in', labelKey: 'nav.stageReceipt', stage: 1, ready: false },
-      { to: '/production/hr-cutter', labelKey: 'nav.stageHrCutter', stage: 2, ready: false },
+      { to: '/production/hr-cutter', labelKey: 'nav.stageHrCutter', stage: 2, ready: true },
       { to: '/production/pickling', labelKey: 'nav.stagePickling', stage: 3, ready: true },
-      { to: '/production/rolling', labelKey: 'nav.stageRolling', stage: 4, ready: false },
-      { to: '/production/slitting', labelKey: 'nav.stageSlitting', stage: 5, ready: false },
-      { to: '/production/pipe-mill', labelKey: 'nav.stagePipeMill', stage: 6, ready: false },
+      { to: '/production/rolling', labelKey: 'nav.stageRolling', stage: 4, ready: true },
+      { to: '/production/slitting', labelKey: 'nav.stageSlitting', stage: 5, ready: true },
+      { to: '/production/pipe-mill', labelKey: 'nav.stagePipeMill', stage: 6, ready: true },
     ],
   },
   {

@@ -3,10 +3,10 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
-import { DashboardNotBuilt, GoodsInNotBuilt, NotBuilt, StageNotBuilt } from '@/app/not-built'
+import { DashboardNotBuilt, GoodsInNotBuilt, NotBuilt } from '@/app/not-built'
 import { OperatorDemo } from '@/app/operator-demo'
-import { OperatorPickling } from '@/app/operator-pickling'
-import { StagePickling } from '@/app/stage-live'
+import { OperatorStage } from '@/app/operator-stage'
+import { StageLive } from '@/app/stage-live'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
 import { ApprovalsPage } from '@/features/approvals'
 import { LotsPage } from '@/features/lots'
@@ -73,29 +73,60 @@ const router = createBrowserRouter([
   {
     path: '/production/hr-cutter',
     element: shell(
-      <StageNotBuilt stage="2" titleKey="stage.hrCutterTitle" purposeKey="stage.hrCutterPurpose" />
+      <StageLive
+        process="hr_cutter"
+        slug="hr-cutter"
+        titleKey="stage.hrCutterTitle"
+        purposeKey="stage.hrCutterPurpose"
+      />
     ),
     loader: setLanguage('en'),
   },
-  { path: '/production/pickling', element: shell(<StagePickling />), loader: setLanguage('en') },
+  {
+    path: '/production/pickling',
+    element: shell(
+      <StageLive
+        process="pickling"
+        slug="pickling"
+        titleKey="nav.stagePickling"
+        purposeKey="stage.picklingPurpose"
+      />
+    ),
+    loader: setLanguage('en'),
+  },
   {
     path: '/production/rolling',
     element: shell(
-      <StageNotBuilt stage="4" titleKey="stage.rollingTitle" purposeKey="stage.rollingPurpose" />
+      <StageLive
+        process="rolling"
+        slug="rolling"
+        titleKey="stage.rollingTitle"
+        purposeKey="stage.rollingPurpose"
+      />
     ),
     loader: setLanguage('en'),
   },
   {
     path: '/production/slitting',
     element: shell(
-      <StageNotBuilt stage="5" titleKey="stage.slittingTitle" purposeKey="stage.slittingPurpose" />
+      <StageLive
+        process="slitting"
+        slug="slitting"
+        titleKey="stage.slittingTitle"
+        purposeKey="stage.slittingPurpose"
+      />
     ),
     loader: setLanguage('en'),
   },
   {
     path: '/production/pipe-mill',
     element: shell(
-      <StageNotBuilt stage="6" titleKey="stage.pipeMillTitle" purposeKey="stage.pipeMillPurpose" />
+      <StageLive
+        process="pipe_mill"
+        slug="pipe-mill"
+        titleKey="stage.pipeMillTitle"
+        purposeKey="stage.pipeMillPurpose"
+      />
     ),
     loader: setLanguage('en'),
   },
@@ -122,7 +153,9 @@ const router = createBrowserRouter([
 
   // --- Bare: the wall tablet ----------------------------------------------
   // Not wrapped, deliberately. §8 gives the operator no navigation at all.
-  { path: '/operator/pickling', element: <OperatorPickling />, loader: setLanguage('ur') },
+  // One route for every stage. `:process` is the kebab-case slug; the screen
+  // resolves it to a config, and a slug with no config says so in prose.
+  { path: '/operator/:process', element: <OperatorStage />, loader: setLanguage('ur') },
   { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
 
   // --- Development --------------------------------------------------------

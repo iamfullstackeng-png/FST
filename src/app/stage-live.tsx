@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
+import type { ProcessType } from '@/features/job-cards/engine/types'
 import { supabase } from '@/shared/lib/supabase'
 
 /**
@@ -17,7 +18,17 @@ import { supabase } from '@/shared/lib/supabase'
  * the tablet deliberately. That is also how the real thing has to work, because
  * the tablet is a different physical device bolted to a machine.
  */
-export function StagePickling() {
+export function StageLive({
+  process,
+  slug,
+  titleKey,
+  purposeKey,
+}: {
+  process: ProcessType
+  slug: string
+  titleKey: string
+  purposeKey: string
+}) {
   const { t } = useTranslation()
   const [cards, setCards] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
@@ -27,7 +38,7 @@ export function StagePickling() {
     void supabase
       .from('job_card')
       .select('id', { count: 'exact', head: true })
-      .eq('process_type', 'pickling')
+      .eq('process_type', process)
       .then(({ count, error }) => {
         if (cancelled) return
         // An unreadable count renders as a dash, never as zero. "0 cards filed"
@@ -39,7 +50,7 @@ export function StagePickling() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [process])
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-8 py-10">
@@ -47,8 +58,8 @@ export function StagePickling() {
         <span className="text-label font-bold uppercase tracking-[0.06em] text-ok">
           {t('stage.live')}
         </span>
-        <h1 className="text-h1 font-bold text-ink">{t('nav.stagePickling')}</h1>
-        <p className="text-body text-ink-2">{t('stage.picklingPurpose')}</p>
+        <h1 className="text-h1 font-bold text-ink">{t(titleKey)}</h1>
+        <p className="text-body text-ink-2">{t(purposeKey)}</p>
       </div>
 
       <div className="flex flex-wrap gap-3">
@@ -66,7 +77,7 @@ export function StagePickling() {
         <h2 className="text-h2 font-semibold text-ink">{t('stage.tabletTitle')}</h2>
         <p className="mt-1 text-body text-ink-2">{t('stage.tabletBody')}</p>
         <Link
-          to="/operator/pickling"
+          to={`/operator/${slug}`}
           data-slot="button"
           className="mt-4 inline-flex min-h-(--size-touch-supervisor) items-center rounded-(--radius-control) bg-primary px-5 text-body font-bold text-primary-fg"
         >
