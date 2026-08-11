@@ -489,3 +489,59 @@ begin
     end loop;
   end;
 end $$;
+
+-- ===========================================================================
+-- Work waiting at every machine
+-- ===========================================================================
+--
+-- The build above produces a plant whose material has already flowed: coils sit
+-- at pickling, strips at the mill, and the cutter, rolling and slitting stand
+-- idle. That is a truthful snapshot and a poor demonstration — four of the six
+-- tablets open on "no coils at this machine", which is indistinguishable from a
+-- broken screen to anyone who does not know the seed.
+--
+-- So a few available coils are parked at the idle machines. Nothing is invented:
+-- these are lots the build already created, moved to a machine that can work
+-- them. Their weights, parents and genealogy are untouched, so every balance
+-- still holds and the traceability tree reads exactly as before.
+do $$
+declare
+  v_plant uuid;
+  m       record;
+  v_lot   uuid;
+begin
+  select id into v_plant from public.plant order by code limit 1;
+
+  for m in
+    select mc.id, mc.process_type
+    from public.machine mc
+    where mc.plant_id = v_plant
+      and mc.is_active
+      and mc.process_type in ('hr_cutter', 'rolling', 'slitting')
+      -- Only machines with nothing to do. A machine the build already loaded is
+      -- left exactly as it is.
+      and not exists (
+        select 1 from public.lot l
+        where l.current_machine_id = mc.id and l.status = 'available'
+      )
+    order by mc.code
+  loop
+    -- The heaviest idle coil that is not already spoken for. Heaviest so the
+    -- live loss percentage on screen has room to be interesting.
+    select l.id into v_lot
+    from public.lot l
+    where l.plant_id = v_plant
+      and l.status = 'available'
+      and l.lot_type = 'coil'
+      and (select count(*) from public.lot x
+           where x.current_machine_id = l.current_machine_id
+             and x.status = 'available') > 1
+    order by l.weight_kg desc
+    limit 1;
+
+    exit when v_lot is null;
+
+    update public.lot set current_machine_id = m.id where id = v_lot;
+    v_lot := null;
+  end loop;
+end $$;

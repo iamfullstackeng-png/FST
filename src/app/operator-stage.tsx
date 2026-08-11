@@ -55,6 +55,21 @@ function reasonCodeFor(process: ProcessType, status: 'warn' | 'danger'): string 
   return status === 'danger' ? (codes[0] ?? '') : (codes[1] ?? codes[0] ?? '')
 }
 
+/**
+ * Which account this tablet signs in as.
+ *
+ * Derived from the stage, because the gate needs it BEFORE any query can run —
+ * an unauthenticated tablet cannot look up its own machine. The seed addresses
+ * operators the same way, so the two cannot drift apart silently.
+ *
+ * Pickling keeps its original address: it was seeded before the other five
+ * existed, and renaming a working account to make a pattern tidy is how a demo
+ * breaks an hour before it is given.
+ */
+function operatorEmail(slug: string): string {
+  return slug === 'pickling' ? 'operator@foreststeel.local' : `${slug}@foreststeel.local`
+}
+
 export function OperatorStage() {
   const { process: slug } = useParams<{ process: string }>()
   const processType = slug === undefined ? undefined : SLUGS[slug]
@@ -65,7 +80,7 @@ export function OperatorStage() {
   }
 
   return (
-    <PinGate email="operator@foreststeel.local" machineLabel={slug ?? ''}>
+    <PinGate email={operatorEmail(slug ?? '')} machineLabel={slug ?? ''}>
       <StageScreen processType={processType} />
     </PinGate>
   )

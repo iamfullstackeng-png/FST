@@ -156,3 +156,107 @@ begin
   on conflict (plant_id, code) do nothing;
 
 end $$;
+
+-- ===========================================================================
+-- One operator per machine  --  M11e
+-- ===========================================================================
+--
+-- The block above seeds a single operator, on the pickling line, because
+-- pickling was the only stage with a job card when it was written.
+--
+-- That is not merely incomplete, it is INVISIBLE. RLS scopes v_lot_current to
+-- the operator's own machine (§6: "one job card at their machine, nothing
+-- else"), so the tablets for the cutter, rolling, slitting and the mill signed
+-- in perfectly well and reported "no coils at this machine" — a true sentence
+-- about a plant full of steel, produced by an account that could not see it.
+--
+-- Written as a LOOP over the machine table rather than four more copy-pasted
+-- blocks. A seventh machine added tomorrow gets an operator without anyone
+-- remembering to come back here, and there is one definition of what an
+-- operator account is rather than five that can drift.
+--
+-- Every account uses PIN 123456. That is a demo credential and it is fine here:
+-- this file never runs against production, and M18's admin screens are where
+-- real PINs get set.
+do $$
+declare
+  v_plant_id uuid;
+  m          record;
+  v_uid      uuid;
+  v_email    text;
+begin
+  select id into v_plant_id from public.plant order by code limit 1;
+
+  for m in
+    select mc.id, mc.code, mc.process_type
+    from public.machine mc
+    where mc.plant_id = v_plant_id
+      and mc.is_active
+      -- The pickling operator already exists; skip any machine that has one.
+      and not exists (
+        select 1 from public.worker w
+        where w.machine_id = mc.id and w.role = 'operator' and w.is_active
+      )
+    order by mc.code
+  loop
+    -- Addressed by STAGE, not by machine code: the tablet has to know which
+    -- account to sign in as before it can query anything, and the URL it is
+    -- opened at names the stage. hr_cutter -> hr-cutter@foreststeel.local.
+    v_email := replace(m.process_type::text, '_', '-') || '@foreststeel.local';
+
+    -- Deterministic uuid from the machine code, so re-running the seed reuses
+    -- the same account instead of orphaning the last one.
+    v_uid := ('00000000-0000-4000-8000-' || lpad(abs(hashtext(m.code))::text, 12, '0'))::uuid;
+
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password,
+      email_confirmed_at, created_at, updated_at,
+      raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous
+    )
+    values (
+      '00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated',
+      v_email, extensions.crypt('123456', extensions.gen_salt('bf')),
+      now(), now(), now(),
+      '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false
+    )
+    on conflict (id) do nothing;
+
+    -- GoTrue reads these into Go strings, which cannot hold NULL. Without this
+    -- the symptom is a 500 "Database error querying schema" rather than a login
+    -- failure, with the real cause only in the auth container's log.
+    update auth.users
+    set confirmation_token         = coalesce(confirmation_token, ''),
+        recovery_token             = coalesce(recovery_token, ''),
+        email_change               = coalesce(email_change, ''),
+        email_change_token_new     = coalesce(email_change_token_new, ''),
+        email_change_token_current = coalesce(email_change_token_current, ''),
+        phone_change               = coalesce(phone_change, ''),
+        phone_change_token         = coalesce(phone_change_token, ''),
+        reauthentication_token     = coalesce(reauthentication_token, '')
+    where id = v_uid;
+
+    insert into auth.identities (
+      provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at
+    )
+    values (
+      v_uid::text, v_uid,
+      format('{"sub":"%s","email":"%s"}', v_uid, v_email)::jsonb,
+      'email', now(), now(), now()
+    )
+    on conflict (provider, provider_id) do nothing;
+
+    insert into public.worker
+      (plant_id, code, full_name, role, auth_user_id, pin_hash, badge_code, machine_id)
+    values (
+      v_plant_id,
+      'W-' || m.code,
+      initcap(replace(m.process_type::text, '_', ' ')) || ' Operator',
+      'operator',
+      v_uid,
+      extensions.crypt('123456', extensions.gen_salt('bf')),
+      'BADGE-' || m.code,
+      m.id
+    )
+    on conflict (plant_id, code) do nothing;
+  end loop;
+end $$;
