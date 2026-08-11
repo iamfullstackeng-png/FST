@@ -1751,6 +1751,135 @@ export type Database = {
           },
         ]
       }
+      v_report_loss_by_reason: {
+        Row: {
+          entries: number | null
+          is_derived: boolean | null
+          label_en: string | null
+          label_ur: string | null
+          plant_id: string | null
+          process_type: Database["public"]["Enums"]["process_type"] | null
+          reason_code: string | null
+          shift_date: string | null
+          weight_kg: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scrap_entry_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scrap_entry_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+        ]
+      }
+      v_report_movement: {
+        Row: {
+          cards: number | null
+          entered_process_kg: number | null
+          finished_kg: number | null
+          loss_kg: number | null
+          plant_id: string | null
+          scrap_kg: number | null
+          shift_date: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+        ]
+      }
+      v_report_stock: {
+        Row: {
+          location: string | null
+          lot_type: Database["public"]["Enums"]["lot_type"] | null
+          lots: number | null
+          pieces: number | null
+          plant_id: string | null
+          stage: string | null
+          weight_kg: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lot_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+        ]
+      }
+      v_report_yield: {
+        Row: {
+          cards: number | null
+          input_kg: number | null
+          loss_kg: number | null
+          machine_code: string | null
+          machine_id: string | null
+          output_kg: number | null
+          plant_id: string | null
+          process_type: Database["public"]["Enums"]["process_type"] | null
+          scrap_kg: number | null
+          shift_code: string | null
+          shift_date: string | null
+          yield_pct: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "machine"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_machine_id_fkey"
+            columns: ["machine_id"]
+            isOneToOne: false
+            referencedRelation: "v_lot_current"
+            referencedColumns: ["machine_id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "plant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_card_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "v_dashboard_summary"
+            referencedColumns: ["plant_id"]
+          },
+        ]
+      }
       v_shift_scrap_by_reason: {
         Row: {
           is_derived: boolean | null

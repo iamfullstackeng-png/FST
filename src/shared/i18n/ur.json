@@ -381,5 +381,46 @@
       "approval_waiting": "{{detail}} پر منظوری منتظر",
       "machine_loss": "{{detail}} پر کمی زیادہ چل رہی ہے"
     }
+  },
+  "reports": {
+    "title": "رپورٹس",
+    "rows": "{{count}} سطریں",
+    "failed": "یہ رپورٹ نہیں کھل سکی",
+    "empty": "ابھی اس کے لیے کچھ نہیں۔",
+    "tab": {
+      "yield": "حاصل",
+      "loss": "کمی بمطابق وجہ",
+      "stock": "موجودہ اسٹاک",
+      "movement": "مال کی نقل و حرکت"
+    },
+    "note": {
+      "yield": "صرف منظور شدہ ریکارڈ، مشین اور شفٹ کے حساب سے۔",
+      "loss": "اسٹیل کہاں گیا، آپریٹرز کی اپنی وجوہات میں۔",
+      "stock": "صرف دستیاب لاٹ۔",
+      "movement": "ایک دن کے لیے: آمد = پیداوار + سکریپ + کمی۔"
+    },
+    "col": {
+      "shift_date": "تاریخ",
+      "machine_code": "مشین",
+      "shift_code": "شفٹ",
+      "cards": "ریکارڈ",
+      "input_kg": "آمد",
+      "output_kg": "پیداوار",
+      "scrap_kg": "سکریپ",
+      "loss_kg": "کمی",
+      "yield_pct": "حاصل %",
+      "process_type": "مرحلہ",
+      "reason_code": "کوڈ",
+      "label_en": "وجہ",
+      "is_derived": "خودکار",
+      "weight_kg": "وزن",
+      "lot_type": "قسم",
+      "location": "مقام",
+      "stage": "مرحلہ",
+      "lots": "لاٹ",
+      "pieces": "عدد",
+      "entered_process_kg": "داخل",
+      "finished_kg": "تیار"
+    }
   }
 }

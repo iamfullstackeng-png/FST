@@ -3,7 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
-import { GoodsInNotBuilt, NotBuilt } from '@/app/not-built'
+import { GoodsInNotBuilt } from '@/app/not-built'
+import { ReportsPage } from '@/features/reports/ReportsPage'
 import { OwnerDashboard } from '@/features/dashboard/OwnerDashboard'
 import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorStage } from '@/app/operator-stage'
@@ -145,11 +146,7 @@ const router = createBrowserRouter([
   { path: '/catalogue', element: shell(<PipeSkuPage />), loader: setLanguage('en') },
 
   // --- Insight ------------------------------------------------------------
-  {
-    path: '/reports',
-    element: shell(<ReportsNotBuilt />),
-    loader: setLanguage('en'),
-  },
+  { path: '/reports', element: shell(<ReportsPage />), loader: setLanguage('en') },
   { path: '/dashboard', element: shell(<OwnerDashboard />), loader: setLanguage('en') },
 
   // --- Bare: the wall tablet ----------------------------------------------
@@ -171,18 +168,6 @@ const router = createBrowserRouter([
   // Anything else. A wrong URL is not an empty screen.
   { path: '*', element: <Navigate to="/stock" replace /> },
 ])
-
-function ReportsNotBuilt() {
-  return (
-    <NotBuilt
-      title="Reports"
-      module="M16"
-      purpose="Exactly four reports: yield by machine and shift, loss by reason code, stock on hand, and material traced to a delivery."
-      screen="—"
-      blockedOn="M16. Every one of them reads from job card balances that already exist, so these are queries and layout rather than new plumbing — but a report built before all six stages file cards would report on one sixth of the plant."
-    />
-  )
-}
 
 export function AppRouter() {
   return <RouterProvider router={router} />

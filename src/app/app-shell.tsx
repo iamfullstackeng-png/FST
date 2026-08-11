@@ -74,7 +74,7 @@ const NAV: NavGroup[] = [
   {
     titleKey: 'nav.groupInsight',
     items: [
-      { to: '/reports', labelKey: 'nav.reports', ready: false },
+      { to: '/reports', labelKey: 'nav.reports', ready: true },
       { to: '/dashboard', labelKey: 'nav.dashboard', ready: true },
     ],
   },

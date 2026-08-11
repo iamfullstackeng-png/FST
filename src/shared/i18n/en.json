@@ -381,5 +381,46 @@
       "approval_waiting": "Approval waiting at {{detail}}",
       "machine_loss": "Loss running high at {{detail}}"
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "rows": "{{count}} rows",
+    "failed": "This report could not be loaded",
+    "empty": "Nothing to report for this yet.",
+    "tab": {
+      "yield": "Yield",
+      "loss": "Loss by reason",
+      "stock": "Stock on hand",
+      "movement": "Material movement"
+    },
+    "note": {
+      "yield": "Approved cards only, by machine and shift. A machine that ran no input has no yield — it shows a dash, not 0%.",
+      "loss": "Where the steel went, in the operators' own reason codes. Derived residuals and operator-chosen reasons are listed separately.",
+      "stock": "Available lots only. A consumed lot is history, not stock.",
+      "movement": "input = output + scrap + loss, for a business day rather than for one card."
+    },
+    "col": {
+      "shift_date": "Date",
+      "machine_code": "Machine",
+      "shift_code": "Shift",
+      "cards": "Cards",
+      "input_kg": "In (kg)",
+      "output_kg": "Out (kg)",
+      "scrap_kg": "Scrap (kg)",
+      "loss_kg": "Loss (kg)",
+      "yield_pct": "Yield %",
+      "process_type": "Stage",
+      "reason_code": "Code",
+      "label_en": "Reason",
+      "is_derived": "Derived",
+      "weight_kg": "Weight (kg)",
+      "lot_type": "Type",
+      "location": "Where",
+      "stage": "Stage",
+      "lots": "Lots",
+      "pieces": "Pieces",
+      "entered_process_kg": "Entered (kg)",
+      "finished_kg": "Finished (kg)"
+    }
   }
 }
