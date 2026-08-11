@@ -422,5 +422,30 @@
       "entered_process_kg": "Entered (kg)",
       "finished_kg": "Finished (kg)"
     }
+  },
+  "goodsIn": {
+    "title": "Goods received",
+    "strapline": "Tracking starts at the gate. The weighbridge figure is truth; the declared weight is the supplier's claim.",
+    "supplier": "Supplier",
+    "grade": "Grade",
+    "heatNo": "Heat number",
+    "vehicle": "Vehicle",
+    "weights": "Weights",
+    "declared": "Declared (kg)",
+    "declaredHint": "From the supplier challan",
+    "weighed": "Weighbridge (kg)",
+    "weighedHint": "Our own scale — this becomes the lot",
+    "difference": "Difference",
+    "overTolerance": "Over ±{{limit}}%. Recorded and flagged — the steel is in the yard either way.",
+    "thickness": "Thickness (mm)",
+    "width": "Width (mm)",
+    "rust": "Rust condition",
+    "rustLight": "Light",
+    "rustModerate": "Moderate",
+    "rustHeavy": "Heavy",
+    "rustNote": "Rust selects the tolerance band pickling is judged against. A coil logged light and pickled like heavy reads as theft on the yield report.",
+    "save": "Receive coil & mint lot",
+    "saved": "✓ Received. The coil is on the line at the HR cutter.",
+    "refFailed": "Could not load suppliers and grades"
   }
 }

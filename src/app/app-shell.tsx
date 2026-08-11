@@ -48,7 +48,7 @@ const NAV: NavGroup[] = [
     // anyway, because a sidebar that hides them describes a different factory.
     titleKey: 'nav.groupProduction',
     items: [
-      { to: '/production/goods-in', labelKey: 'nav.stageReceipt', stage: 1, ready: false },
+      { to: '/production/goods-in', labelKey: 'nav.stageReceipt', stage: 1, ready: true },
       { to: '/production/hr-cutter', labelKey: 'nav.stageHrCutter', stage: 2, ready: true },
       { to: '/production/pickling', labelKey: 'nav.stagePickling', stage: 3, ready: true },
       { to: '/production/rolling', labelKey: 'nav.stageRolling', stage: 4, ready: true },

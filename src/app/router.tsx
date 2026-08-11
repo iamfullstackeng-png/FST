@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
-import { GoodsInNotBuilt } from '@/app/not-built'
+import { GoodsInPage } from '@/features/receipt/GoodsInPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { OwnerDashboard } from '@/features/dashboard/OwnerDashboard'
 import { OperatorDemo } from '@/app/operator-demo'
@@ -69,7 +69,7 @@ const router = createBrowserRouter([
   // --- The line, in order -------------------------------------------------
   {
     path: '/production/goods-in',
-    element: shell(<GoodsInNotBuilt />),
+    element: shell(<GoodsInPage />),
     loader: setLanguage('en'),
   },
   {

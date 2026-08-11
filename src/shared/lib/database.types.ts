@@ -2005,6 +2005,21 @@ export type Database = {
           width_mm: number
         }[]
       }
+      receive_coil: {
+        Args: {
+          p_actual_kg: number
+          p_client_uuid: string
+          p_declared_kg: number
+          p_grade_id: string
+          p_heat_no: string
+          p_rust?: Database["public"]["Enums"]["rust_condition"]
+          p_supplier_id: string
+          p_thickness_mm?: number
+          p_vehicle_no?: string
+          p_width_mm?: number
+        }
+        Returns: string
+      }
       reject_job_card: {
         Args: { p_job_card_id: string; p_note: string }
         Returns: undefined
