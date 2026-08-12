@@ -221,7 +221,7 @@ export function JobCardScreen({
   //
   // Config field keys are deliberately the same names as the columns, so this
   // table is short and a new field usually needs no entry at all.
-  const derived = useMemo(() => {
+  const derivation = useMemo(() => {
     const LOT_ALIAS: Record<string, keyof LotRow> = {
       input_kg: 'weight_kg',
       input_width_mm: 'width_mm',
@@ -251,6 +251,12 @@ export function JobCardScreen({
 
     return deriveFields({ config, values })
   }, [config, lot, sku, outKg])
+
+  const derived = derivation.values
+  // What the operator typed that the arithmetic cannot use. Shown to them, not
+  // swallowed: a screen that answers a mistyped width with a silent em dash
+  // leaves someone staring at a keypad wondering which key is broken.
+  const problem = derivation.problems[0] ?? null
 
   // The scrap-side field, whatever THIS config calls it. Reading
   // `scale_loss_kg` by name worked for pickling and returned undefined for the
@@ -491,9 +497,23 @@ export function JobCardScreen({
                 />
               </dl>
 
+              {/* A value the arithmetic cannot use. Shown INSTEAD of the
+                  verdict, because there is no verdict to give — and shown at
+                  all, because this replaced a crash. §8's rule holds: inline,
+                  never a modal, and it does not stop them typing. */}
+              {problem !== null && (
+                <ToleranceBadge
+                  variant="card"
+                  status="warn"
+                  label={t('operator.cannotCompute')}
+                  detail={problem.message}
+                  consequence={t('operator.cannotComputeHelp')}
+                />
+              )}
+
               {/* Inline, never a modal (§8). The card form states the limit,
                   the excess in kg, and what happens next. */}
-              {status !== null && (
+              {problem === null && status !== null && (
                 <ToleranceBadge
                   variant="card"
                   status={status}

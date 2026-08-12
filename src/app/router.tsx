@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
+import { RouteError } from '@/app/route-error'
 import { GoodsInPage } from '@/features/receipt/GoodsInPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { OwnerDashboard } from '@/features/dashboard/OwnerDashboard'
@@ -60,7 +61,7 @@ function shell(element: React.ReactNode) {
 const router = createBrowserRouter([
   // One door. The shell bounces anyone without a session here, so an expired
   // token can never render as a plant with nothing in it.
-  { path: '/login', element: <Login />, loader: setLanguage('en') },
+  { path: '/login', element: <Login />, loader: setLanguage('en'), errorElement: <RouteError /> },
 
   // Stock is the home screen: "what have we got, and where is it" is the
   // question someone opening an ERP actually has.
@@ -71,6 +72,7 @@ const router = createBrowserRouter([
     path: '/production/goods-in',
     element: shell(<GoodsInPage />),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
   {
     path: '/production/hr-cutter',
@@ -83,6 +85,7 @@ const router = createBrowserRouter([
       />
     ),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
   {
     path: '/production/pickling',
@@ -95,6 +98,7 @@ const router = createBrowserRouter([
       />
     ),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
   {
     path: '/production/rolling',
@@ -107,6 +111,7 @@ const router = createBrowserRouter([
       />
     ),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
   {
     path: '/production/slitting',
@@ -119,6 +124,7 @@ const router = createBrowserRouter([
       />
     ),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
   {
     path: '/production/pipe-mill',
@@ -131,33 +137,79 @@ const router = createBrowserRouter([
       />
     ),
     loader: setLanguage('en'),
+    errorElement: <RouteError />,
   },
 
   // --- Inventory ----------------------------------------------------------
-  { path: '/stock', element: shell(<LotsPage />), loader: setLanguage('en') },
+  {
+    path: '/stock',
+    element: shell(<LotsPage />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
   // Same component, different question. LotsPage already puts the browser and
   // the genealogy side by side, so one screen answers both "where is every
   // kilogram" and "where did THIS bundle come from" -- but a clerk arriving
   // from Traceability should not have to notice they are on a page called Stock.
-  { path: '/traceability', element: shell(<LotsPage />), loader: setLanguage('en') },
+  {
+    path: '/traceability',
+    element: shell(<LotsPage />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
 
   // --- Supervision and master data ----------------------------------------
-  { path: '/approvals', element: shell(<ApprovalsPage />), loader: setLanguage('en') },
-  { path: '/catalogue', element: shell(<PipeSkuPage />), loader: setLanguage('en') },
+  {
+    path: '/approvals',
+    element: shell(<ApprovalsPage />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
+  {
+    path: '/catalogue',
+    element: shell(<PipeSkuPage />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
 
   // --- Insight ------------------------------------------------------------
-  { path: '/reports', element: shell(<ReportsPage />), loader: setLanguage('en') },
-  { path: '/dashboard', element: shell(<OwnerDashboard />), loader: setLanguage('en') },
+  {
+    path: '/reports',
+    element: shell(<ReportsPage />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
+  {
+    path: '/dashboard',
+    element: shell(<OwnerDashboard />),
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
 
   // --- Bare: the wall tablet ----------------------------------------------
   // Not wrapped, deliberately. §8 gives the operator no navigation at all.
   // One route for every stage. `:process` is the kebab-case slug; the screen
   // resolves it to a config, and a slug with no config says so in prose.
-  { path: '/operator/:process', element: <OperatorStage />, loader: setLanguage('ur') },
-  { path: '/operator/demo', element: <OperatorDemo />, loader: setLanguage('ur') },
+  {
+    path: '/operator/:process',
+    element: <OperatorStage />,
+    loader: setLanguage('ur'),
+    errorElement: <RouteError />,
+  },
+  {
+    path: '/operator/demo',
+    element: <OperatorDemo />,
+    loader: setLanguage('ur'),
+    errorElement: <RouteError />,
+  },
 
   // --- Development --------------------------------------------------------
-  { path: '/dev/components', element: <DevComponents />, loader: setLanguage('en') },
+  {
+    path: '/dev/components',
+    element: <DevComponents />,
+    loader: setLanguage('en'),
+    errorElement: <RouteError />,
+  },
 
   // Old paths from before the shell landed. Kept as redirects rather than left
   // to 404: bookmarks and the demo run sheet both point at some of them.

@@ -22,6 +22,37 @@ import type { JobCardConfig } from './types'
 /** A derived value that has not become computable yet. Renders as an em dash. */
 export type DerivedValue = number | null
 
+/**
+ * What this pass could not compute, and why.
+ *
+ * The calc.* mirror THROWS on an impossible input -- `widthSplit` refuses to
+ * widen a coil, `millOutput` refuses a negative count -- and that is right: it
+ * mirrors Postgres, where those are genuine errors and the card must not close.
+ *
+ * But it is also called on EVERY KEYSTROKE for the live readout, where an
+ * impossible value is not an error, it is a number the operator has not finished
+ * typing. Letting the throw escape took the whole operator screen down to a
+ * React error page: an operator cutting a 620 mm coil typed a weight into the
+ * width field out of habit, and the tablet died mid-shift with a stack trace on
+ * it.
+ *
+ * So the throw is caught here and turned into a REASON. The field renders its em
+ * dash, exactly as the docstring below promises, and the screen has something
+ * true to tell the operator instead of a blank.
+ */
+export interface DerivationProblem {
+  /** The field that could not be computed. */
+  key: string
+  /** The calc mirror's own message. Already written for a human. */
+  message: string
+}
+
+export interface DeriveResult {
+  values: Record<string, DerivedValue>
+  /** Empty when everything resolved. Never a reason to stop rendering. */
+  problems: DerivationProblem[]
+}
+
 export interface DeriveInput {
   config: JobCardConfig
   /** Every field's current value, keyed by field key. */
@@ -65,8 +96,9 @@ function residualOf(
  * the first as the second would let an operator approve a card believing a
  * weight was captured.
  */
-export function deriveFields({ config, values }: DeriveInput): Record<string, DerivedValue> {
+export function deriveFields({ config, values }: DeriveInput): DeriveResult {
   const out: Record<string, DerivedValue> = {}
+  const problems: DerivationProblem[] = []
 
   // Sum each balance side over the fields that declare it. Entered fields
   // contribute what the operator typed or the lot supplied; derived fields
@@ -143,32 +175,43 @@ export function deriveFields({ config, values }: DeriveInput): Record<string, De
     // rolling residuals have no formula; everything else does, and must call it.
     const read = (key: string): number | null => out[key] ?? values[key] ?? null
 
-    if (d.formula === 'widthSplit') {
-      out[f.key] = calc.widthSplit(
-        read(d.inputs.inputKg),
-        read(d.inputs.inputWidthMm),
-        read(d.inputs.targetWidthMm)
-      )
-    } else if (d.formula === 'millOutput') {
-      out[f.key] = calc.millOutput(
-        read(d.inputs.pieces),
-        read(d.inputs.cutLengthM),
-        read(d.inputs.kgPerM)
-      )
-    } else if (d.formula === 'coilLength') {
-      out[f.key] = calc.coilLength(
-        read(d.inputs.kg),
-        read(d.inputs.thicknessMm),
-        read(d.inputs.widthMm)
-      )
-    } else {
-      // stripWidth is driven by a SKU selection whose frozen strip_width_mm is
-      // read from the row, not recomputed — SYSTEM_DESIGN §4 freezes it so a
-      // later formula correction cannot restate what a card was produced
-      // against. The engine supplies it in `values`.
-      out[f.key] = read(d.inputs.skuId)
+    // A calc.* throw is "not computable yet" on this path, never a crash. See
+    // DerivationProblem above for why the mirror is right to throw and this is
+    // right to catch.
+    try {
+      if (d.formula === 'widthSplit') {
+        out[f.key] = calc.widthSplit(
+          read(d.inputs.inputKg),
+          read(d.inputs.inputWidthMm),
+          read(d.inputs.targetWidthMm)
+        )
+      } else if (d.formula === 'millOutput') {
+        out[f.key] = calc.millOutput(
+          read(d.inputs.pieces),
+          read(d.inputs.cutLengthM),
+          read(d.inputs.kgPerM)
+        )
+      } else if (d.formula === 'coilLength') {
+        out[f.key] = calc.coilLength(
+          read(d.inputs.kg),
+          read(d.inputs.thicknessMm),
+          read(d.inputs.widthMm)
+        )
+      } else {
+        // stripWidth is driven by a SKU selection whose frozen strip_width_mm is
+        // read from the row, not recomputed — SYSTEM_DESIGN §4 freezes it so a
+        // later formula correction cannot restate what a card was produced
+        // against. The engine supplies it in `values`.
+        out[f.key] = read(d.inputs.skuId)
+      }
+    } catch (cause: unknown) {
+      out[f.key] = null
+      problems.push({
+        key: f.key,
+        message: cause instanceof Error ? cause.message : String(cause),
+      })
     }
   }
 
-  return out
+  return { values: out, problems }
 }
