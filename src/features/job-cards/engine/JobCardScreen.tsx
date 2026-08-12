@@ -177,8 +177,22 @@ export function JobCardScreen({
 
   // The single keypad field. The config declares which one it is; §8 permits
   // exactly one, enforced at config load.
+  // OPERATOR-supplied, not merely keypad-controlled. `control` defaults to
+  // 'keypad', and a `from: 'lot'` field never declares one — so this used to
+  // match `input_kg`, the read-only weight carried over from the last machine,
+  // and call it "the number being typed".
+  //
+  // Harmless while every config's first operator field was also a weight in
+  // kilograms. It broke the moment one was not: at the HR cutter the keypad
+  // carries MILLIMETRES, the screen read the unit off input_kg, labelled the
+  // display "kg", and dropped the cut width on its way to the database — so the
+  // server's width ratio came out 1.0 and handed back an output identical to the
+  // input. A card that balanced perfectly having recorded no work at all.
   const keypadField = useMemo(
-    () => config.enteredFields.find((f) => (f.control ?? 'keypad') === 'keypad'),
+    () =>
+      config.enteredFields.find(
+        (f) => (f.from ?? 'operator') === 'operator' && (f.control ?? 'keypad') === 'keypad'
+      ),
     [config]
   )
 
@@ -271,9 +285,13 @@ export function JobCardScreen({
     if (outputKey === undefined) return null
     const fromDerived = derived[outputKey]
     if (fromDerived !== undefined && fromDerived !== null) return fromDerived
-    // The output side is the keypad field itself (pickling, the cutter, rolling).
+    // The output side IS the keypad field (pickling, rolling): the operator
+    // types the weight out. Not so where the keypad carries a width -- there the
+    // weight is derived above, and falling back to the typed number would put a
+    // millimetre figure on the kilogram side of the balance.
+    if (keypadField?.unit === 'mm') return null
     return outKg === null || Number.isNaN(outKg) ? null : outKg
-  }, [outputKey, derived, outKg])
+  }, [outputKey, derived, outKg, keypadField])
 
   // How many lots this card mints. `cardinalityCountField` names the entered
   // field carrying the count — the operator types "14", not fourteen weights.
@@ -285,16 +303,32 @@ export function JobCardScreen({
 
   const outputs = useMemo(() => {
     if (outputWeightEach === null || outputCount === null) return []
-    const width = sku?.strip_width_mm
+    // WHERE THE CHILD'S WIDTH COMES FROM.
+    //
+    // It has to reach the database, because fn.derive_outputs computes the
+    // output weight of a width operation from child-width over parent-width. A
+    // child created without one inherits the parent's, the ratio comes out 1.0,
+    // and the server hands back an output equal to the input -- a card that
+    // balances perfectly while having recorded no work at all.
+    //
+    // Two sources, both config-driven: a keypad field measured in MILLIMETRES is
+    // the width being cut to (the HR cutter), and a selected SKU carries the
+    // strip width it requires (slitting).
+    const typedWidth =
+      keypadField?.unit === 'mm' && outKg !== null && !Number.isNaN(outKg) ? outKg : null
+    const width = typedWidth ?? sku?.strip_width_mm
     const pieces =
       config.processType === 'pipe_mill' && outKg !== null ? Math.trunc(outKg) : undefined
     return Array.from({ length: outputCount }, () => ({
       weight_kg: Number(outputWeightEach.toFixed(3)),
-      ...(width != null && config.outputLotType === 'strip' && { width_mm: Number(width) }),
+      // From the config, not from the database's lookup. See the note on
+      // SaveJobCardInput.outputs.
+      lot_type: config.outputLotType,
+      ...(width != null && { width_mm: Number(width) }),
       ...(pieces !== undefined && { piece_count: pieces }),
       ...(skuId !== null && { sku_id: skuId }),
     }))
-  }, [outputWeightEach, outputCount, sku, skuId, config, outKg])
+  }, [outputWeightEach, outputCount, sku, skuId, config, outKg, keypadField])
 
   const lossKg = scrapKey === undefined ? null : (derived[scrapKey] ?? null)
   const lossPct = pctKey === undefined ? null : (derived[pctKey] ?? null)
@@ -440,7 +474,7 @@ export function JobCardScreen({
                 <CalcRow label={t('operator.calcIn')} value={inKg} unit={t('common.kg')} />
                 <CalcRow
                   label={t('operator.calcOut')}
-                  value={outKg === null || Number.isNaN(outKg) ? null : outKg}
+                  value={outputWeightEach}
                   unit={t('common.kg')}
                   emphasis
                 />
@@ -506,7 +540,7 @@ export function JobCardScreen({
 
               <WeightDisplay
                 value={outKg === null || Number.isNaN(outKg) ? null : outKg}
-                unit={t('common.kg')}
+                unit={keypadField?.unit === 'mm' ? t('common.mm') : t('common.kg')}
                 precision={0}
                 tone={
                   status === null

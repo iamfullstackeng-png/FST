@@ -71,27 +71,58 @@ export function deriveFields({ config, values }: DeriveInput): Record<string, De
   // Sum each balance side over the fields that declare it. Entered fields
   // contribute what the operator typed or the lot supplied; derived fields
   // contribute once computed, which is why residuals resolve after this.
+  // ---------------------------------------------------------------------------
+  // A SIDE CAN BE FED BY A FORMULA, NOT ONLY BY WHAT WAS TYPED
+  // ---------------------------------------------------------------------------
+  //
+  // This summed ENTERED fields only, on the reasoning that a derived field on a
+  // side is the thing about to be computed from that side's sum -- true for a
+  // residual, and false for a formula.
+  //
+  // Three of the five configs put a FORMULA on the output side: the HR cutter
+  // and slitting derive it from the width ratio, the pipe mill from a piece
+  // count. For all three the output sum came out null, so the scrap residual
+  // never resolved and the operator watched the loss row sit at an em dash while
+  // the server computed 80 kg of trim perfectly well.
+  //
+  // Formula results ARE available by the time a residual is evaluated, because
+  // derivedFields are walked in declaration order and every config declares its
+  // formula before the residual that consumes it. Circularity is impossible for
+  // a different reason: define-config permits at most one residual per config,
+  // so no residual can ever feed another.
   const sideSum = (side: 'input' | 'output' | 'scrap'): DerivedValue => {
-    // Entered fields only: a derived field on this side is what we are about to
-    // COMPUTE from the sum, so including it would be circular.
-    const contributors = config.enteredFields.filter((f) => f.side === side)
-    if (contributors.length === 0) return null
+    const entered = config.enteredFields.filter((f) => f.side === side)
+    const computed = config.derivedFields.filter(
+      (f) => f.side === side && f.derivation.kind !== 'residual'
+    )
+    if (entered.length === 0 && computed.length === 0) return null
+
     let total = 0
-    for (const f of contributors) {
+    for (const f of entered) {
       const v = values[f.key]
+      if (v === null || v === undefined) return null
+      total += v
+    }
+    for (const f of computed) {
+      // Read from `out`, which holds this pass's formula results.
+      const v = out[f.key]
       if (v === null || v === undefined) return null
       total += v
     }
     return total
   }
 
-  const sums = { input: sideSum('input'), output: sideSum('output'), scrap: sideSum('scrap') }
-
   for (const f of config.derivedFields) {
     const d = f.derivation
 
     if (d.kind === 'residual') {
-      out[f.key] = residualOf(d.of, sums)
+      // Recomputed here rather than once up front: a formula earlier in the list
+      // may have supplied the very side this residual subtracts from.
+      out[f.key] = residualOf(d.of, {
+        input: sideSum('input'),
+        output: sideSum('output'),
+        scrap: sideSum('scrap'),
+      })
       continue
     }
 

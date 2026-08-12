@@ -119,7 +119,8 @@
     "kgPerM": "kg per metre",
     "cutLength": "Cut length",
     "pieceCount": "Pipes counted",
-    "rejects": "Rejects"
+    "rejects": "Rejects",
+    "targetWidth": "Cut to width (mm)"
   },
   "sku": {
     "title": "Pipe SKUs",

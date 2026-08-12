@@ -58,3 +58,16 @@ export async function currentSession(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
 }
+
+/**
+ * WHO is signed in, not merely whether anyone is.
+ *
+ * The distinction is the whole of §6. A wall tablet that accepts "somebody has a
+ * session" will happily file one machine's work under another machine's
+ * operator, and an unattributable weight is the one thing this system cannot
+ * tolerate.
+ */
+export async function currentUserEmail(): Promise<string | null> {
+  const { data } = await supabase.auth.getSession()
+  return data.session?.user.email ?? null
+}

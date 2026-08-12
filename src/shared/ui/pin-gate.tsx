@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { currentSession, signInWithPin } from '@/shared/lib/auth'
+import { currentUserEmail, signInWithPin, signOut } from '@/shared/lib/auth'
 import { cn } from '@/shared/lib/utils'
 import { NumericKeypad } from '@/shared/ui/numeric-keypad'
 
@@ -43,15 +43,46 @@ export function PinGate({ children, email, machineLabel }: PinGateProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // ---------------------------------------------------------------------------
+  // WHOSE SESSION, NOT WHETHER THERE IS ONE
+  // ---------------------------------------------------------------------------
+  //
+  // This used to ask `currentSession() !== null` and let anyone through. In a
+  // browser it meant walking from the cutter tablet to the pickling tablet never
+  // asked for a PIN: the cutter operator's session carried over, RLS kept
+  // scoping lots to HRC-01, and the pickling screen offered the cutter's coil at
+  // its PRE-CUT weight. That is how it was found — "the coil in pickling was
+  // showing the previous weight".
+  //
+  // The stale weight was the mild half. A card saved on that screen would have
+  // been filed as the CUTTER's operator, at the CUTTER's machine, and §6 exists
+  // precisely so that cannot happen: "operators authenticate by PIN... because
+  // they will share passwords and destroy the audit trail's value". A session
+  // that silently follows you between machines is a shared password with extra
+  // steps.
+  //
+  // On real hardware each tablet is a separate device, so this is less likely in
+  // production than in a browser — which is exactly the kind of defect that
+  // survives to production, because the place it shows up is the place nobody
+  // treats as real.
   useEffect(() => {
     let cancelled = false
-    void currentSession().then((token) => {
-      if (!cancelled) setAuthed(token !== null)
+    void currentUserEmail().then(async (current) => {
+      if (cancelled) return
+      if (current === email) {
+        setAuthed(true)
+        return
+      }
+      // Somebody else is signed in on this device. Clear them out before showing
+      // the keypad, so the next PIN starts from no identity at all rather than
+      // layering on top of one.
+      if (current !== null) await signOut()
+      if (!cancelled) setAuthed(false)
     })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [email])
 
   if (authed === undefined) {
     return (

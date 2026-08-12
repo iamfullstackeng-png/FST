@@ -119,7 +119,8 @@
     "kgPerM": "فی میٹر کلو",
     "cutLength": "کٹ لمبائی",
     "pieceCount": "پائپ گنے",
-    "rejects": "ریجیکٹ"
+    "rejects": "ریجیکٹ",
+    "targetWidth": "کس چوڑائی پر کاٹنا ہے (mm)"
   },
   "sku": {
     "title": "پائپ ایس کے یو",
