@@ -79,8 +79,36 @@ export function OperatorStage() {
     return <UnknownStage slug={slug ?? ''} />
   }
 
+  // ---------------------------------------------------------------------------
+  // `key` MAKES THE REMOUNT EXPLICIT. IT IS NOT CURRENTLY WHAT CAUSES IT.
+  // ---------------------------------------------------------------------------
+  //
+  // Every stage lives at ONE route pattern, `/operator/:process`, so moving from
+  // the cutter to rolling changes only a param. The obvious worry is that React
+  // reconciles rather than remounts and the card state survives the move — the
+  // lot in hand, the typed weight, the size rows.
+  //
+  // MEASURED, not assumed: it does not. React Router's data router already
+  // remounts the route element when the param changes, and a component test
+  // with this key removed still shows the destination coming up empty
+  // (`operator-stage-navigation.test.tsx`, and the probe that produced this
+  // note showed StageScreen re-entering its `Loading…` branch with a fresh
+  // ctx). The reported "rolling still shows 2,400 kg" was NOT this: it was the
+  // PIN gate letting one machine's operator work another's tablet, every card
+  // then being refused by RLS, and the refusal being swallowed.
+  //
+  // The key stays because the guarantee is worth stating in the code rather
+  // than inheriting from a router's reconciliation details — v7 changes those
+  // (see the startTransition future-flag warning) and a stage that quietly
+  // starts holding the previous machine's coil is not a failure anyone would
+  // catch by eye. It is a belt to the router's braces, and the test above is
+  // what actually holds the line.
   return (
-    <PinGate email={operatorEmail(slug ?? '')} machineLabel={slug ?? ''}>
+    <PinGate
+      key={processType}
+      email={operatorEmail(slug ?? '')}
+      machineLabel={slug ?? ''}
+    >
       <StageScreen processType={processType} />
     </PinGate>
   )

@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '@/app/language-switcher'
 import { currentSession, signOut } from '@/shared/lib/auth'
 import { supabase } from '@/shared/lib/supabase'
 import { cn } from '@/shared/lib/utils'
+import { BackButton, StageStrip } from '@/shared/ui/stage-nav'
 
 /**
  * The application shell: a sidebar, and whatever screen you are on.
@@ -60,6 +61,9 @@ const NAV: NavGroup[] = [
     titleKey: 'nav.groupInventory',
     items: [
       { to: '/stock', labelKey: 'nav.stock', ready: true, count: 'stock' },
+      // Item 7. Sits under /stock rather than beside it: the same clerk asks
+      // both, and finished goods is the half they are asked for by name.
+      { to: '/inventory', labelKey: 'nav.finishedStock', ready: true },
       { to: '/traceability', labelKey: 'nav.traceability', ready: true },
     ],
   },
@@ -69,7 +73,14 @@ const NAV: NavGroup[] = [
   },
   {
     titleKey: 'nav.groupMasterData',
-    items: [{ to: '/catalogue', labelKey: 'nav.catalogue', ready: true }],
+    items: [
+      { to: '/master-data/suppliers', labelKey: 'nav.suppliers', ready: true },
+      { to: '/catalogue', labelKey: 'nav.catalogue', ready: true },
+      // Item 9. Master data is where a clerk already goes to change what the
+      // system knows; the standards belong in the same group and not in a
+      // settings drawer nobody opens.
+      { to: '/master-data/standards', labelKey: 'nav.standards', ready: true },
+    ],
   },
   {
     titleKey: 'nav.groupInsight',
@@ -167,6 +178,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [pathname, navigate])
 
   const counts = useCounts(signedIn === true, pathname)
+
+  // Which stage the strip should mark as current, if this screen is one.
+  // Undefined on Stock, Approvals and the rest — they are not on the line, and
+  // marking one of them would tell a clerk the steel is somewhere it is not.
+  const stageSlug = pathname.startsWith('/production/')
+    ? pathname.slice('/production/'.length)
+    : undefined
 
   if (signedIn === undefined) {
     return (
@@ -292,6 +310,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
           </nav>
+        </div>
+
+        {/* Back, and the route as a strip.
+            §8 gave the office a sidebar and nothing else; the owner asked for a
+            way back and a way forward on every screen. The strip repeats the
+            sidebar's six stages deliberately — the sidebar is hidden below
+            `lg`, and on a laptop the strip is what makes "which stage comes
+            next" answerable without reading the whole nav. */}
+        <div className="flex h-12 shrink-0 items-center gap-3 border-b-(length:--rule) border-border bg-surface px-3">
+          <BackButton />
+          <StageStrip variant="office" {...(stageSlug !== undefined && { currentSlug: stageSlug })} />
         </div>
 
         <main className="flex min-h-0 flex-1 flex-col">{children}</main>

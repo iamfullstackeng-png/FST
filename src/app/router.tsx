@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router-dom'
 
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
@@ -11,9 +11,12 @@ import { OperatorDemo } from '@/app/operator-demo'
 import { OperatorStage } from '@/app/operator-stage'
 import { StageLive } from '@/app/stage-live'
 import { PipeSkuPage } from '@/features/master-data/PipeSkuPage'
+import { MasterDataScreen, supplierConfig } from '@/features/master-data'
 import { ApprovalsPage } from '@/features/approvals'
 import { LotsPage } from '@/features/lots'
-import { i18n } from '@/shared/i18n'
+import { InventoryPage } from '@/features/inventory'
+import { CoilJourneyPage } from '@/features/coil-history'
+import { StandardsPage } from '@/features/standards'
 
 /**
  * Routing. SYSTEM_DESIGN §9 — `app/` owns routing, providers and layout shells.
@@ -29,39 +32,44 @@ import { i18n } from '@/shared/i18n'
  */
 
 /**
- * Sets the screen's language BEFORE React renders it.
+ * LANGUAGE IS NO LONGER A PROPERTY OF THE ROUTE.
  *
- * SYSTEM_DESIGN §8 principle 4 makes shop-floor screens Urdu-first and office
- * screens English-first. That is a property of the ROUTE, and this is where it
- * belongs -- a loader runs outside render and commit.
+ * This file used to carry a `setLanguage` loader on every route: English for the
+ * office, Urdu for the shop floor, per SYSTEM_DESIGN §8 principle 4. The plant
+ * owner asked for English everywhere with a toggle, and a per-route loader
+ * cannot deliver that -- it re-asserted the route's language on every
+ * navigation, so a tablet switched to Urdu snapped back to English the moment
+ * the operator picked a lot. The toggle would have looked broken.
  *
- * It was previously a mount effect in the operator screen, which deadlocked:
- * changeLanguage emits, react-i18next re-renders every subscriber, the screen
- * re-renders, and with live queries underneath the cycle never closed --
- * "Maximum update depth exceeded", and the operator screen died before the lot
- * picker appeared.
- *
- * Agent B's discriminating test is what pinned it: starting the app in English
- * crashed, starting it in Urdu worked, because the guard short-circuited and
- * the call never fired.
+ * So the language is now owned by ONE place: `shared/i18n`, which reads the
+ * operator's last choice from localStorage and falls back to English. Routes no
+ * longer have an opinion, and `LanguageSwitcher` is on every screen -- office
+ * sidebar and wall tablet alike.
  */
-function setLanguage(lng: 'en' | 'ur') {
-  return () => {
-    if (i18n.language !== lng) void i18n.changeLanguage(lng)
-    // Loaders must return something; null is "nothing to load".
-    return null
-  }
-}
 
 /** Everything the office and supervisor see sits inside the shell. */
 function shell(element: React.ReactNode) {
   return <AppShell>{element}</AppShell>
 }
 
-const router = createBrowserRouter([
+/**
+ * EVERY ROUTE GETS THE ERROR BOUNDARY, AND NOT BY BEING REMEMBERED.
+ *
+ * A render throw with no `errorElement` puts React Router's development error
+ * page on the screen — which on a wall tablet bolted to a pickling line is a
+ * stack trace an operator cannot read, in a language they do not speak, with no
+ * way back. It happened: `calc.widthSplit` refuses to widen a coil, an operator
+ * typed a weight into the width field, and the throw escaped a `useMemo`.
+ *
+ * That specific bug is fixed at source in derive.ts. This is the guard for the
+ * next one, so it is applied by construction rather than repeated on each entry:
+ * a route added tomorrow cannot be added without it. Spread last, so a route that
+ * wants its own boundary still overrides this one.
+ */
+const routes: RouteObject[] = [
   // One door. The shell bounces anyone without a session here, so an expired
   // token can never render as a plant with nothing in it.
-  { path: '/login', element: <Login />, loader: setLanguage('en'), errorElement: <RouteError /> },
+  { path: '/login', element: <Login /> },
 
   // Stock is the home screen: "what have we got, and where is it" is the
   // question someone opening an ERP actually has.
@@ -71,8 +79,6 @@ const router = createBrowserRouter([
   {
     path: '/production/goods-in',
     element: shell(<GoodsInPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
   {
     path: '/production/hr-cutter',
@@ -84,8 +90,6 @@ const router = createBrowserRouter([
         purposeKey="stage.hrCutterPurpose"
       />
     ),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
   {
     path: '/production/pickling',
@@ -97,8 +101,6 @@ const router = createBrowserRouter([
         purposeKey="stage.picklingPurpose"
       />
     ),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
   {
     path: '/production/rolling',
@@ -110,8 +112,6 @@ const router = createBrowserRouter([
         purposeKey="stage.rollingPurpose"
       />
     ),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
   {
     path: '/production/slitting',
@@ -123,8 +123,6 @@ const router = createBrowserRouter([
         purposeKey="stage.slittingPurpose"
       />
     ),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
   {
     path: '/production/pipe-mill',
@@ -136,80 +134,49 @@ const router = createBrowserRouter([
         purposeKey="stage.pipeMillPurpose"
       />
     ),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
   },
 
   // --- Inventory ----------------------------------------------------------
-  {
-    path: '/stock',
-    element: shell(<LotsPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
+  { path: '/stock', element: shell(<LotsPage />) },
   // Same component, different question. LotsPage already puts the browser and
   // the genealogy side by side, so one screen answers both "where is every
   // kilogram" and "where did THIS bundle come from" -- but a clerk arriving
   // from Traceability should not have to notice they are on a page called Stock.
-  {
-    path: '/traceability',
-    element: shell(<LotsPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
+  { path: '/traceability', element: shell(<LotsPage />) },
+  // Item 7. Finished goods, which is a different question from /stock: that one
+  // is every lot of every type by where it stands, this one is product, pieces
+  // and metres, and which coil each bundle came off.
+  { path: '/inventory', element: shell(<InventoryPage />) },
+  // Item 8. One coil, receipt to pipe. Reached in one click from any coil in the
+  // lots browser and from any bundle in finished stock — a screen this direct
+  // should never be more than a click from the thing it is about.
+  { path: '/traceability/coil/:lotId', element: shell(<CoilJourneyPage />) },
 
   // --- Supervision and master data ----------------------------------------
+  { path: '/approvals', element: shell(<ApprovalsPage />) },
+  { path: '/catalogue', element: shell(<PipeSkuPage />) },
+  // M05's first entity. The screen is the generic engine; `supplierConfig` is
+  // the whole of what makes it suppliers.
   {
-    path: '/approvals',
-    element: shell(<ApprovalsPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
+    path: '/master-data/suppliers',
+    element: shell(<MasterDataScreen config={supplierConfig} />),
   },
-  {
-    path: '/catalogue',
-    element: shell(<PipeSkuPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
+  // Item 9. The numbers the plant runs on, editable without a developer.
+  { path: '/master-data/standards', element: shell(<StandardsPage />) },
 
   // --- Insight ------------------------------------------------------------
-  {
-    path: '/reports',
-    element: shell(<ReportsPage />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
-  {
-    path: '/dashboard',
-    element: shell(<OwnerDashboard />),
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
+  { path: '/reports', element: shell(<ReportsPage />) },
+  { path: '/dashboard', element: shell(<OwnerDashboard />) },
 
   // --- Bare: the wall tablet ----------------------------------------------
   // Not wrapped, deliberately. §8 gives the operator no navigation at all.
   // One route for every stage. `:process` is the kebab-case slug; the screen
   // resolves it to a config, and a slug with no config says so in prose.
-  {
-    path: '/operator/:process',
-    element: <OperatorStage />,
-    loader: setLanguage('ur'),
-    errorElement: <RouteError />,
-  },
-  {
-    path: '/operator/demo',
-    element: <OperatorDemo />,
-    loader: setLanguage('ur'),
-    errorElement: <RouteError />,
-  },
+  { path: '/operator/:process', element: <OperatorStage /> },
+  { path: '/operator/demo', element: <OperatorDemo /> },
 
   // --- Development --------------------------------------------------------
-  {
-    path: '/dev/components',
-    element: <DevComponents />,
-    loader: setLanguage('en'),
-    errorElement: <RouteError />,
-  },
+  { path: '/dev/components', element: <DevComponents /> },
 
   // Old paths from before the shell landed. Kept as redirects rather than left
   // to 404: bookmarks and the demo run sheet both point at some of them.
@@ -219,7 +186,11 @@ const router = createBrowserRouter([
 
   // Anything else. A wrong URL is not an empty screen.
   { path: '*', element: <Navigate to="/stock" replace /> },
-])
+]
+
+const router = createBrowserRouter(
+  routes.map((route) => ({ errorElement: <RouteError />, ...route }))
+)
 
 export function AppRouter() {
   return <RouterProvider router={router} />

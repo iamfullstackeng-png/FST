@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { supabase } from '@/shared/lib/supabase'
+import { useCurrentRole } from '@/shared/lib/use-current-role'
 import { cn } from '@/shared/lib/utils'
 
 /**
@@ -12,16 +13,33 @@ import { cn } from '@/shared/lib/utils'
  * not a job card — there is no input lot to balance against.
  *
  * ---------------------------------------------------------------------------
- * DECLARED AND WEIGHED ARE TWO FIELDS
+ * ONE WEIGHT, ON THE OWNER'S INSTRUCTION — AND WHAT IT COST
  * ---------------------------------------------------------------------------
  *
- * The supplier's challan says one number; our weighbridge reads another. Both
- * are entered, both are stored, and the difference is shown live as the clerk
- * types — because that difference is the only evidence that a supplier is
- * consistently light, and it is worth seeing before the lorry leaves.
+ * This screen used to take TWO weights: the supplier's challan figure and our
+ * own weighbridge reading, with the signed difference shown live as the clerk
+ * typed. That difference was the only evidence in the system that a supplier is
+ * consistently short-loading, and it was shown before the lorry left the yard
+ * because that is the only moment anyone can do anything about it.
  *
- * The lot is created from the WEIGHED figure. Every yield for that coil's whole
- * life is measured against what we actually received.
+ * The plant owner asked for a single field, and chose the DECLARED figure. That
+ * is recorded here rather than argued with, but the consequences are real and
+ * belong next to the code that causes them:
+ *
+ *   - Supplier variance detection is gone. Nothing in the system now compares
+ *     what was promised against what arrived, so a supplier who is reliably 2%
+ *     light is invisible.
+ *
+ *   - Every yield downstream is now measured against the SUPPLIER'S number.
+ *     receive_coil derives the opening lot weight from the actual figure, and
+ *     the actual figure is now whatever the challan said. If a challan overstates
+ *     a coil by 100 kg, that 100 kg reappears as a loss at whichever stage
+ *     happens to be running when the shortfall shows up — and the operator
+ *     standing at that machine wears it.
+ *
+ * Restoring it is a small change: put the second field back and stop passing
+ * `declaredKg` twice in `submit`. The RPC still takes both arguments and the
+ * database still stores both columns, so nothing has been thrown away.
  */
 
 interface Option {
@@ -29,11 +47,11 @@ interface Option {
   label: string
 }
 
-/** Anything beyond this is worth a second look before the lorry leaves. */
-const VARIANCE_LIMIT_PCT = 0.5
-
 export function GoodsInPage() {
   const { t } = useTranslation()
+  // Chooses the sentence, never grants anything — see the hook's own note. The
+  // insert policy remains the only thing that decides.
+  const { role, loading: roleLoading } = useCurrentRole()
   const [suppliers, setSuppliers] = useState<Option[]>([])
   const [grades, setGrades] = useState<Option[]>([])
   const [refFailed, setRefFailed] = useState<string | null>(null)
@@ -41,9 +59,12 @@ export function GoodsInPage() {
   const [supplierId, setSupplierId] = useState('')
   const [gradeId, setGradeId] = useState('')
   const [heatNo, setHeatNo] = useState('')
+  // The name the floor will use. See 0055: a lot code tells COIL-2026-0027 from
+  // COIL-2026-0227 by one digit in the middle, which is not something a man in
+  // gloves should have to do before typing a weight against one of them.
+  const [nickname, setNickname] = useState('')
   const [vehicle, setVehicle] = useState('')
   const [declared, setDeclared] = useState('')
-  const [weighed, setWeighed] = useState('')
   const [thickness, setThickness] = useState('')
   const [width, setWidth] = useState('')
   const [rust, setRust] = useState<'light' | 'moderate' | 'heavy'>('light')
@@ -56,12 +77,25 @@ export function GoodsInPage() {
     let cancelled = false
     void (async () => {
       const [s, g] = await Promise.all([
-        supabase.from('supplier').select('id, name').order('name'),
+        // ACTIVE ONLY. A retired supplier is one the plant has stopped buying
+        // from, and offering it here is how a coil gets booked against a
+        // relationship that ended two years ago.
+        //
+        // This filters the PICKER, not the data. Nothing deletes a supplier —
+        // coil_receipt references it ON DELETE RESTRICT and there is no delete
+        // policy — so a receipt already recorded against a now-retired supplier
+        // still resolves its name wherever it is displayed. Any screen showing a
+        // past receipt must join `supplier` WITHOUT this filter, or it will
+        // render a receipt whose supplier appears to have vanished.
+        supabase.from('supplier').select('id, name').eq('is_active', true).order('name'),
         supabase.from('steel_grade').select('id, code, name').order('code'),
       ])
       if (cancelled) return
       // A form whose dropdowns failed silently is a form that cannot be
-      // submitted for a reason nobody can see.
+      // submitted for a reason nobody can see. Note this is an ERROR state and
+      // not an empty picker: "the list could not be loaded" and "this plant has
+      // no suppliers" send a clerk to two different places, and the second one
+      // ends with a duplicate the unique constraint rejects.
       if (s.error !== null || g.error !== null) {
         setRefFailed((s.error ?? g.error)?.message ?? 'unknown')
         return
@@ -75,18 +109,6 @@ export function GoodsInPage() {
   }, [])
 
   const declaredKg = declared === '' ? null : Number(declared)
-  const weighedKg = weighed === '' ? null : Number(weighed)
-
-  // Live, signed, and shown as the clerk types. Signed because a supplier who is
-  // always light and one who is always generous are different problems, and
-  // abs() would hide the only pattern worth finding.
-  const variance = useMemo(() => {
-    if (declaredKg === null || weighedKg === null || declaredKg <= 0) return null
-    if (Number.isNaN(declaredKg) || Number.isNaN(weighedKg)) return null
-    return ((weighedKg - declaredKg) / declaredKg) * 100
-  }, [declaredKg, weighedKg])
-
-  const overLimit = variance !== null && Math.abs(variance) > VARIANCE_LIMIT_PCT
 
   const ready =
     supplierId !== '' &&
@@ -96,16 +118,15 @@ export function GoodsInPage() {
     gradeId !== '' &&
     heatNo.trim() !== '' &&
     declaredKg !== null &&
-    weighedKg !== null &&
-    declaredKg > 0 &&
-    weighedKg > 0
+    !Number.isNaN(declaredKg) &&
+    declaredKg > 0
 
   async function submit(): Promise<void> {
     if (!ready || busy) return
-    // Narrowed here rather than asserted: `ready` already proves these are
-    // numbers, but the compiler cannot see through it, and a non-null assertion
+    // Narrowed here rather than asserted: `ready` already proves this is a
+    // number, but the compiler cannot see through it, and a non-null assertion
     // would be a claim nobody re-checks when `ready` changes.
-    if (declaredKg === null || weighedKg === null) return
+    if (declaredKg === null) return
     setBusy(true)
     setError(null)
     setSaved(null)
@@ -114,8 +135,14 @@ export function GoodsInPage() {
         p_client_uuid: crypto.randomUUID(),
         p_supplier_id: supplierId,
         p_heat_no: heatNo.trim(),
+        ...(nickname.trim() !== '' && { p_nickname: nickname.trim() }),
         p_declared_kg: declaredKg,
-        p_actual_kg: weighedKg,
+        // The SAME number, twice. The RPC still takes both because the schema
+        // still has both columns; with one field on the form there is only one
+        // figure to give it. Every variance in the database is now structurally
+        // zero — which is honest (nothing was independently weighed) and is why
+        // the variance readout was removed rather than left showing 0.00%.
+        p_actual_kg: declaredKg,
         p_grade_id: gradeId,
         p_rust: rust,
         // Omitted rather than passed as null: the function defaults each of
@@ -131,8 +158,8 @@ export function GoodsInPage() {
       // which is exactly how two coils end up sharing an identity. The supplier
       // and vehicle stay: a lorry usually carries more than one coil.
       setHeatNo('')
+      setNickname('')
       setDeclared('')
-      setWeighed('')
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t('common.error'))
     } finally {
@@ -159,6 +186,23 @@ export function GoodsInPage() {
       <h1 className="text-h1 font-bold text-ink">{t('goodsIn.title')}</h1>
       <p className="mt-1 text-body text-ink-2">{t('goodsIn.strapline')}</p>
 
+      {/* Said BEFORE the form rather than after a failed save. A supervisor used
+          to fill this in, press Save and get the raw policy string back — which
+          is true, and reads as a broken system rather than as someone else's
+          screen. `role === null` is "not determined" and says nothing: a failed
+          lookup must not lock a clerk out of a screen that works. */}
+      {!roleLoading && role !== null && role !== 'office' && (
+        <div
+          role="status"
+          className="mt-4 rounded-(--radius-card) border-(length:--rule) border-warn-border bg-warn-surface px-4 py-3"
+        >
+          <p className="text-body font-semibold text-warn-ink">{t('goodsIn.officeOnlyTitle')}</p>
+          <p className="mt-1 text-body text-warn-ink">
+            {t('goodsIn.officeOnlyBody', { role: t(`role.${role}`) })}
+          </p>
+        </div>
+      )}
+
       <form
         className="mt-6 flex flex-col gap-5"
         onSubmit={(e) => {
@@ -180,60 +224,28 @@ export function GoodsInPage() {
             options={grades}
           />
           <Field label={t('goodsIn.heatNo')} value={heatNo} onChange={setHeatNo} mono />
+          <Field
+            label={t('goodsIn.nickname')}
+            value={nickname}
+            onChange={setNickname}
+            hint={t('goodsIn.nicknameHint')}
+          />
           <Field label={t('goodsIn.vehicle')} value={vehicle} onChange={setVehicle} mono />
         </div>
 
-        {/* The two weights, side by side, because comparing them IS the job. */}
-        <fieldset className="rounded-(--radius-card) border-(length:--rule) border-border bg-surface p-4">
-          <legend className="px-1 text-label font-bold uppercase tracking-[0.06em] text-ink-2">
-            {t('goodsIn.weights')}
-          </legend>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label={t('goodsIn.declared')}
-              value={declared}
-              onChange={setDeclared}
-              numeric
-              hint={t('goodsIn.declaredHint')}
-            />
-            <Field
-              label={t('goodsIn.weighed')}
-              value={weighed}
-              onChange={setWeighed}
-              numeric
-              hint={t('goodsIn.weighedHint')}
-            />
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="text-body text-ink-2">{t('goodsIn.difference')}</span>
-            <span
-              data-numeric
-              className={cn(
-                'text-h2 font-bold',
-                variance === null ? 'text-ink-3' : overLimit ? 'text-warn-ink' : 'text-ok'
-              )}
-            >
-              {/* An em dash until both weights are in. Never 0 — "no difference"
-                  and "not weighed yet" are different facts. */}
-              {variance === null || weighedKg === null || declaredKg === null
-                ? '—'
-                : `${weighedKg - declaredKg > 0 ? '+' : ''}${(weighedKg - declaredKg).toLocaleString('en-US')} kg · ${variance.toFixed(2)}%`}
-            </span>
-          </div>
-
-          {overLimit && (
-            // Flagged, never blocked. The steel is in the yard whatever the
-            // paperwork says, and a system that refuses to record it gets a
-            // parallel paper register kept beside it.
-            <p
-              role="status"
-              className="mt-3 rounded-(--radius-control) border-(length:--rule) border-warn-border bg-warn-surface px-3 py-2 text-body text-warn"
-            >
-              {t('goodsIn.overTolerance', { limit: VARIANCE_LIMIT_PCT })}
-            </p>
-          )}
-        </fieldset>
+        {/* One weight, one label. The fieldset that used to wrap this existed to
+            group the challan figure against the weighbridge figure and show the
+            difference; with a single field its legend just repeated the field's
+            own label — the screen said "WEIGHT" twice, one above the other. */}
+        <div className="sm:max-w-xs">
+          <Field
+            label={t('goodsIn.weights')}
+            value={declared}
+            onChange={setDeclared}
+            numeric
+            hint={t('goodsIn.declaredOnlyHint')}
+          />
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('goodsIn.thickness')} value={thickness} onChange={setThickness} numeric />
@@ -275,7 +287,10 @@ export function GoodsInPage() {
           <button
             type="submit"
             data-slot="button"
-            disabled={!ready || busy}
+            // Disabled for a role the insert policy will refuse. Not a security
+            // measure — the policy is — but pressing a button that cannot work
+            // is how the raw RLS message reached a supervisor in the first place.
+            disabled={!ready || busy || (!roleLoading && role !== null && role !== 'office')}
             className="rounded-(--radius-control) bg-primary px-6 text-body font-bold text-primary-fg disabled:opacity-50"
           >
             {busy ? t('common.loading') : t('goodsIn.save')}

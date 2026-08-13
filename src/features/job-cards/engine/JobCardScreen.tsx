@@ -3,17 +3,43 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { deriveFields } from '@/features/job-cards/engine/derive'
-import type { JobCardConfig } from '@/features/job-cards/engine/types'
+import type { JobCardConfig, ProcessType } from '@/features/job-cards/engine/types'
 import { useAvailableLots, type LotRow } from '@/features/job-cards/hooks/use-available-lots'
 import { useSaveJobCard } from '@/features/job-cards/hooks/use-save-job-card'
+import { calc } from '@/shared/calc'
 import { supabase } from '@/shared/lib/supabase'
 import { cn } from '@/shared/lib/utils'
+import { LanguageToggle } from '@/shared/ui/language-toggle'
 import { NumericKeypad } from '@/shared/ui/numeric-keypad'
+import { BackButton, StageStepper } from '@/shared/ui/stage-nav'
 import { SyncIndicator } from '@/shared/ui/sync-indicator'
 import { FloorTopbar } from '@/shared/ui/topbar'
 import { ToleranceBadge } from '@/shared/ui/tolerance-badge'
 import { ViewportGuard } from '@/shared/ui/viewport-guard'
 import { WeightDisplay } from '@/shared/ui/weight-display'
+
+/** process_type is snake_case; both URL families use the kebab-case slug. */
+const PROCESS_SLUG: Record<ProcessType, string> = {
+  receipt: 'goods-in',
+  hr_cutter: 'hr-cutter',
+  pickling: 'pickling',
+  rolling: 'rolling',
+  slitting: 'slitting',
+  pipe_mill: 'pipe-mill',
+}
+
+/**
+ * One size being cut on a mixed slitting card: which pipe, and how many strips.
+ *
+ * `count` stays a STRING while it is being typed, for the same reason every
+ * other entry field does — "" and 0 are different facts, and parsing early
+ * turns a half-typed number into a committed one.
+ */
+interface SizeRow {
+  /** Knife spacing in mm, as typed. */
+  widthMm: string
+  count: string
+}
 
 /**
  * The master-data facts a job card reads rather than asks for.
@@ -126,12 +152,41 @@ export function JobCardScreen({
   machineLabel,
 }: JobCardScreenProps) {
   const { t } = useTranslation()
-  const lots = useAvailableLots(config.inputLotType)
+  // Scoped to THIS stage, not just the lot type. See the note in the hook:
+  // without it, four screens showed the same four coils and steel could skip
+  // three machines without anything objecting.
+  const lots = useAvailableLots(config.inputLotType, config.processType)
   const save = useSaveJobCard()
 
   const [lot, setLot] = useState<LotRow | null>(null)
-  const [typed, setTyped] = useState('')
   const [pending, setPending] = useState(0)
+
+  // ---------------------------------------------------------------------------
+  // MIXED SLITTING — several pipe sizes off one coil, in one pass
+  // ---------------------------------------------------------------------------
+  //
+  // The config used to carry ONE `sku_id` and one `strip_count`, so a card could
+  // only ever say "N strips, all the same width". That is not what the machine
+  // does: a 1250 mm coil is set up with several knife spacings at once and comes
+  // off as, say, six strips for 2" pipe and four for 1", in the same pass. There
+  // was no way to record it, and an operator faced with that either filed a card
+  // that was wrong or filed nothing.
+  //
+  // Nothing in the DATABASE had to change. fn.split_lot (0023) already reads
+  // `width_mm` and `sku_id` off each element of the outputs array and mints a
+  // child lot per element, and submit_job_card validates each element on its
+  // own. The single-SKU limit was purely this screen's.
+  //
+  // The balance still resolves with exactly one unknown, which is what
+  // define-config requires:
+  //
+  //     output = Σ (count_i × strip_weight_i)     each from calc.widthSplit
+  //     trim   = input − output                   still the one residual
+  //
+  // Committed rows, oldest first. The row currently under the keypad is NOT in
+  // here — it is appended at read time, so an operator who types a count and
+  // presses Save without pressing "Add" still gets what they typed.
+  const [rows, setRows] = useState<SizeRow[]>([])
 
   // The product being made. Needed by any config with a `select` field
   // (slitting picks it) and by any config reading kg/m or cut length from
@@ -175,26 +230,51 @@ export function JobCardScreen({
     }
   }, [needsSku])
 
-  // The single keypad field. The config declares which one it is; §8 permits
-  // exactly one, enforced at config load.
-  // OPERATOR-supplied, not merely keypad-controlled. `control` defaults to
-  // 'keypad', and a `from: 'lot'` field never declares one — so this used to
-  // match `input_kg`, the read-only weight carried over from the last machine,
-  // and call it "the number being typed".
+  // ---------------------------------------------------------------------------
+  // THE KEYPAD FIELD IS THE ONE THE OPERATOR TYPES — NOT THE FIRST ONE
+  // ---------------------------------------------------------------------------
   //
-  // Harmless while every config's first operator field was also a weight in
-  // kilograms. It broke the moment one was not: at the HR cutter the keypad
-  // carries MILLIMETRES, the screen read the unit off input_kg, labelled the
-  // display "kg", and dropped the cut width on its way to the database — so the
-  // server's width ratio came out 1.0 and handed back an output identical to the
-  // input. A card that balanced perfectly having recorded no work at all.
-  const keypadField = useMemo(
+  // `control` defaults to 'keypad', and a `from: 'lot'` field does not override
+  // it because the config type says control is "ignored when from === 'lot'".
+  // So this matched the FIRST entered field regardless of who supplies it, and
+  // on slitting that is `input_kg` — read off the coil, never typed.
+  //
+  // Two consequences, both live on the floor before this was found:
+  //
+  //   The keypad took `input_kg.precision` = 3, so a count of STRIPS accepted
+  //   three decimal places. "12.500 strips" was a thing an operator could enter.
+  //
+  //   The entry prompt and the unit beside the figure were read off it too, so
+  //   the screen said "Enter the output weight — from the scale" and stamped
+  //   "kg" next to a strip count.
+  //
+  // A lot-sourced field is a fact about the steel, not a question. Excluded.
+  //
+  // A stage may declare TWO (define-config caps it there). Rolling weighs the
+  // coil and reads the gauge; slitting states a width and a count. They share
+  // one keypad and one is active at a time, which is what §8 principle 1 is
+  // actually about — a wall tablet must not become a grid of boxes.
+  const keypadFields = useMemo(
     () =>
-      config.enteredFields.find(
+      config.enteredFields.filter(
         (f) => (f.from ?? 'operator') === 'operator' && (f.control ?? 'keypad') === 'keypad'
       ),
     [config]
   )
+
+  /** Which of them the keypad is driving. Defaults to the first. */
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+  const keypadField = keypadFields.find((f) => f.key === activeKey) ?? keypadFields[0]
+
+  /** Values for every keypad field, keyed. `typed` is the active one's. */
+  const [entries, setEntries] = useState<Record<string, string>>({})
+  const valueOf = (key: string | undefined): string =>
+    key === undefined ? '' : (entries[key] ?? '')
+  const typed = valueOf(keypadField?.key)
+  const setTyped = (next: string): void => {
+    if (keypadField === undefined) return
+    setEntries((e) => ({ ...e, [keypadField.key]: next }))
+  }
 
   const selectField = useMemo(
     () => config.enteredFields.find((f) => (f.control ?? 'keypad') === 'select'),
@@ -203,6 +283,76 @@ export function JobCardScreen({
 
   const outKg = typed === '' ? null : Number(typed)
   const inKg = lot === null ? null : Number(lot.weight_kg)
+
+  /** A card that fans out to many children may mix sizes. Only slitting does. */
+  const mixed = config.outputCardinality === 'many'
+
+  const inWidthMm = lot?.width_mm == null ? null : Number(lot.width_mm)
+
+  /** Committed rows plus whatever is under the keypad right now. */
+  const allRows = useMemo((): SizeRow[] => {
+    if (!mixed) return []
+    const liveWidth = entries['strip_width_mm'] ?? ''
+    const liveCount = entries['strip_count'] ?? ''
+    const live: SizeRow[] =
+      liveWidth !== '' && liveCount !== '' ? [{ widthMm: liveWidth, count: liveCount }] : []
+    return [...rows, ...live]
+  }, [mixed, rows, entries])
+
+  /**
+   * Per-size strip width and weight, and the totals the balance is judged on.
+   *
+   * calc.widthSplit THROWS rather than returning null when the geometry is
+   * impossible — a strip wider than the coil it is cut from, most obviously.
+   * That is right for a formula and wrong for a live readout, so it is caught
+   * per row: one bad row shows an em dash and names itself, and the rest of the
+   * card keeps computing. Letting it escape would blank the whole screen mid
+   * entry, which is the "empty and broken look the same" failure again.
+   */
+  const sizes = useMemo(() => {
+    const items = allRows.map((r) => {
+      const parsedWidth = r.widthMm === '' ? Number.NaN : Number(r.widthMm)
+      const width = Number.isNaN(parsedWidth) || parsedWidth <= 0 ? null : parsedWidth
+      const parsed = r.count === '' ? Number.NaN : Math.trunc(Number(r.count))
+      const count = Number.isNaN(parsed) || parsed <= 0 ? null : parsed
+      let each: number | null = null
+      let problem: string | null = null
+      try {
+        each = calc.widthSplit(inKg, inWidthMm, width)
+      } catch (e: unknown) {
+        problem = e instanceof Error ? e.message : 'invalid'
+      }
+      return { width, count, each, problem }
+    })
+
+    const usable = items.filter((i) => i.count !== null && i.each !== null)
+    const total = usable.reduce((sum, i) => sum + (i.count ?? 0) * (i.each ?? 0), 0)
+    const strips = usable.reduce((sum, i) => sum + (i.count ?? 0), 0)
+
+    // ITEM 5. The plan's total width, and what the coil has left for trim.
+    //
+    // Checked HERE as well as in fn.assert_slitting_plan, and the duplication is
+    // deliberate: the server is the authority and refuses the save, but an
+    // operator who only finds out at Save has already set the knives. The live
+    // figure is what stops the plan being wrong in the first place.
+    const widthUsed = items.reduce(
+      (sum, i) => sum + (i.width ?? 0) * (i.count ?? 0),
+      0
+    )
+    const overWidth = inWidthMm !== null && widthUsed > inWidthMm
+    const sideTrimMm = inWidthMm === null ? null : inWidthMm - widthUsed
+
+    return {
+      items,
+      // null, not 0, until at least one row is complete: an untouched card has
+      // produced nothing, and "0 kg out" would read as a weighed nothing.
+      total: usable.length === 0 ? null : total,
+      strips,
+      widthUsed,
+      sideTrimMm,
+      overWidth,
+    }
+  }, [allRows, inKg, inWidthMm])
 
   // ---------------------------------------------------------------------------
   // WHERE A NON-TYPED VALUE COMES FROM
@@ -308,6 +458,24 @@ export function JobCardScreen({
   }, [config, outKg])
 
   const outputs = useMemo(() => {
+    // Mixed card: one element per STRIP, carrying its own width and SKU, so
+    // fn.split_lot mints a correctly-sized child lot for each. A card cutting
+    // six 2" strips and four 1" strips sends ten elements of two shapes.
+    if (mixed) {
+      return sizes.items.flatMap((i) =>
+        i.count === null || i.each === null
+          ? []
+          : Array.from({ length: i.count }, () => ({
+              weight_kg: Number(i.each?.toFixed(3)),
+              // The knife spacing, per strip. fn.split_lot mints a child lot at
+              // this width and fn.derive_outputs recomputes the weight from it,
+              // so the width is the fact that matters and the weight above is
+              // only the live preview.
+              ...(i.width !== null && { width_mm: i.width }),
+            }))
+      )
+    }
+
     if (outputWeightEach === null || outputCount === null) return []
     // WHERE THE CHILD'S WIDTH COMES FROM.
     //
@@ -323,8 +491,21 @@ export function JobCardScreen({
     const typedWidth =
       keypadField?.unit === 'mm' && outKg !== null && !Number.isNaN(outKg) ? outKg : null
     const width = typedWidth ?? sku?.strip_width_mm
+
+    // ITEM 6. The mill's count. The operator types how many pipes came off; the
+    // weight above is only the live preview, because fn.derive_outputs
+    // recomputes it from this count and the SKU's FROZEN kg_per_m inside the
+    // same trigger that asserts the balance.
     const pieces =
       config.processType === 'pipe_mill' && outKg !== null ? Math.trunc(outKg) : undefined
+
+    // ITEM 4. The gauge reading after the pass, carried onto the output lot so
+    // slitting and the mill read THIS thickness and not the coil's original.
+    // fn.assert_rolling_thickness refuses a card where it did not go down
+    // without a reason attached.
+    const rolledThickness =
+      config.processType === 'rolling' ? Number(entries['thickness_out_mm'] ?? '') : Number.NaN
+
     return Array.from({ length: outputCount }, () => ({
       weight_kg: Number(outputWeightEach.toFixed(3)),
       // From the config, not from the database's lookup. See the note on
@@ -333,13 +514,65 @@ export function JobCardScreen({
       ...(width != null && { width_mm: Number(width) }),
       ...(pieces !== undefined && { piece_count: pieces }),
       ...(skuId !== null && { sku_id: skuId }),
+      ...(!Number.isNaN(rolledThickness) &&
+        rolledThickness > 0 && { thickness_mm: rolledThickness }),
     }))
-  }, [outputWeightEach, outputCount, sku, skuId, config, outKg, keypadField])
+  }, [
+    mixed,
+    sizes,
+    outputWeightEach,
+    outputCount,
+    sku,
+    skuId,
+    config,
+    outKg,
+    entries,
+    keypadField,
+  ])
 
-  const lossKg = scrapKey === undefined ? null : (derived[scrapKey] ?? null)
-  const lossPct = pctKey === undefined ? null : (derived[pctKey] ?? null)
+  // The output weight this card is claiming, whatever shape the card is.
+  const outputKgTotal = mixed ? sizes.total : outKg === null || Number.isNaN(outKg) ? null : outKg
 
-  const status = lossPct === null ? null : lossPct < 0 ? 'danger' : evaluateTolerance(lossPct)
+  // On a mixed card the residual is computed here rather than by `deriveFields`:
+  // the engine's `sideSum` reads ONE value per field, and the output side of a
+  // mixed card is a sum over rows that no single field holds. The identity is
+  // unchanged — trim is still input minus output, still the one unknown.
+  const lossKg = mixed
+    ? inKg === null || sizes.total === null
+      ? null
+      : inKg - sizes.total
+    : scrapKey === undefined
+      ? null
+      : (derived[scrapKey] ?? null)
+
+  const lossPct = mixed
+    ? lossKg === null || inKg === null || inKg === 0
+      ? null
+      : (lossKg / inKg) * 100
+    : pctKey === undefined
+      ? null
+      : (derived[pctKey] ?? null)
+
+  // ---------------------------------------------------------------------------
+  // AN IMPOSSIBLE PLAN SUPPRESSES THE TOLERANCE VERDICT.
+  // ---------------------------------------------------------------------------
+  //
+  // A plan wider than the coil makes every strip a larger share of it, so the
+  // outputs sum past the input and the balance reports "the output is more than
+  // what came in". That is arithmetically true and useless: the operator has not
+  // mistyped a weight, they have mistyped a WIDTH, and telling them to check the
+  // scale sends them to the wrong instrument.
+  //
+  // Measured on screen — a 12-strip plan on a 620 mm coil showed the impossible
+  // balance panel AND the plan banner together, with the actionable one second.
+  // The plan banner is the whole message; the verdict is a consequence of it.
+  const status = sizes.overWidth
+    ? null
+    : lossPct === null
+      ? null
+      : lossPct < 0
+        ? 'danger'
+        : evaluateTolerance(lossPct)
 
   // How far over the limit this reading is, in kilograms — the figure the
   // design puts in the warning, because "2.9% against a 2.0% limit" means
@@ -374,12 +607,12 @@ export function JobCardScreen({
       : t('tolerance.overTitle')
 
   const verdictDetail = impossible
-    ? inKg === null || outKg === null
+    ? inKg === null || outputKgTotal === null
       ? undefined
       : t('tolerance.negativeDetail', {
           input: inKg.toLocaleString('en-US'),
-          output: outKg.toLocaleString('en-US'),
-          excess: Math.round(outKg - inKg).toLocaleString('en-US'),
+          output: Math.round(outputKgTotal).toLocaleString('en-US'),
+          excess: Math.round(outputKgTotal - inKg).toLocaleString('en-US'),
         })
     : status === 'ok'
       ? t('tolerance.okDetail', { limit: toleranceLimitPct })
@@ -414,6 +647,10 @@ export function JobCardScreen({
 
       const result = await save.mutateAsync({
         clientUuid: crypto.randomUUID(),
+        // Stamped HERE, at the moment the operator pressed save — not when the
+        // push happens, which may be hours later on a floor with dead spots.
+        // That difference is the whole point of sending it.
+        capturedAt: new Date().toISOString(),
         plantId: plantId,
         machineId,
         shiftId,
@@ -426,13 +663,42 @@ export function JobCardScreen({
         ...(reasonCode !== undefined && { reasonCode }),
       })
       setPending(result.pending)
-      toast.success(t('operator.saved'))
+
+      // The entry is durable on the device either way, so the card is always
+      // cleared. What differs is what the operator is told: a server that
+      // REFUSED the push is not "saved, syncing" — it is work that will never
+      // land unless someone looks at it, and saying "Saved" to that is how a
+      // shift's production quietly disappears.
+      if (result.syncError !== null) {
+        toast.error(t('operator.savedNotSynced'), { description: result.syncError })
+      } else {
+        toast.success(t('operator.saved'))
+      }
+
       setLot(null)
       setTyped('')
+      setRows([])
+      setPicked(null)
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : t('common.error'))
     }
   }
+
+  /**
+   * Refuses to navigate away from a part-entered card without a confirmation.
+   *
+   * This is the mitigation that makes the back button defensible against §8's
+   * objection: leaving mid-card is now a decision the operator makes out loud,
+   * not something a stray thumb does. Losing an entry silently is exactly how a
+   * floor stops trusting a screen.
+   */
+  function confirmLeave(): boolean {
+    const dirty = typed !== '' || rows.length > 0
+    if (!dirty) return true
+    return window.confirm(t('operator.leaveWarning'))
+  }
+
+  const slug = PROCESS_SLUG[config.processType]
 
   return (
     <ViewportGuard
@@ -444,7 +710,16 @@ export function JobCardScreen({
       >
         <FloorTopbar
           machine={machineLabel}
-          lot={lot?.lot_code ?? null}
+          // The name if it has one, so the operator keeps seeing what they
+          // picked; the code is still on the tag in their hand.
+          lot={(lot?.nickname ?? lot?.lot_code) ?? null}
+          leading={<BackButton tone="floor" guard={confirmLeave} fallback="/stock" />}
+          trailing={
+            <>
+              <StageStepper variant="operator" currentSlug={slug} guard={confirmLeave} />
+              <LanguageToggle />
+            </>
+          }
           status={
             <SyncIndicator
               variant="pill"
@@ -480,8 +755,17 @@ export function JobCardScreen({
                 <CalcRow label={t('operator.calcIn')} value={inKg} unit={t('common.kg')} />
                 <CalcRow
                   label={t('operator.calcOut')}
-                  value={outputWeightEach}
+                  // On a mixed card this is the SUM over every size, so the
+                  // operator watches the whole cut add up rather than one row.
+                  value={
+                    outputKgTotal === null
+                      ? null
+                      : mixed
+                        ? Number(outputKgTotal.toFixed(1))
+                        : outputKgTotal
+                  }
                   unit={t('common.kg')}
+                  {...(mixed && sizes.strips > 0 && { suffix: `· ${String(sizes.strips)} ${t('operator.stripsOf')}` })}
                   emphasis
                 />
                 <CalcRow label={t('operator.scrap')} value={0} unit={t('common.kg')} />
@@ -522,6 +806,19 @@ export function JobCardScreen({
                   {...(status !== 'ok' && { consequence: verdictConsequence })}
                 />
               )}
+
+              {/* ITEM 5. ONE CONFIRMATION LINE, never a list of rows.
+
+                  A 74 mm strip on a 1250 mm coil is sixteen outputs; a 33 mm
+                  strip is thirty-seven. A row each turns the operator surface
+                  into something that scrolls, and §8 is explicit that a wall
+                  tablet which scrolls has failed. So the plan is summarised the
+                  way an operator would say it aloud: how many, at which
+                  spacings, what it weighs, what is left as trim.
+
+                  The breakdown groups by width, so "8 × 94 mm, 4 × 120 mm"
+                  stays two clauses however many strips that is. */}
+              {mixed && <PlanSummary sizes={sizes} inWidthMm={inWidthMm} trimKg={lossKg} />}
             </section>
 
             <section className="flex w-100 shrink-0 flex-col gap-3">
@@ -556,11 +853,37 @@ export function JobCardScreen({
                 </label>
               )}
 
-              <h2 className="text-h2 font-semibold">{t('operator.entryPrompt')}</h2>
+              {/* ---------------------------------------------------------------
+                  THE KEYPAD DOES NOT ALWAYS TAKE A WEIGHT
+                  ---------------------------------------------------------------
+                  This said "Enter the output weight — from the scale" and
+                  stamped "kg" beside the figure on EVERY stage. At slitting the
+                  operator is typing a COUNT of strips, and at the pipe mill a
+                  count of pipes: the screen was telling them to weigh something
+                  and then labelling their count as kilograms.
+
+                  Both now come off the config's keypad field, which already
+                  declares its own unit. Nothing here needs to know which stage
+                  it is rendering — the same rule that keeps the rest of this
+                  file stage-agnostic. */}
+              <h2 className="text-h2 font-semibold">
+                {keypadField === undefined || keypadField.unit === 'kg'
+                  ? t('operator.entryPrompt')
+                  : t('operator.countPrompt')}
+              </h2>
 
               <WeightDisplay
                 value={outKg === null || Number.isNaN(outKg) ? null : outKg}
-                unit={keypadField?.unit === 'mm' ? t('common.mm') : t('common.kg')}
+                // Off the config's own unit, never off the stage. Both halves of
+                // this were bugs: a strip COUNT stamped "kg", and the cutter's
+                // millimetres stamped "kg" beside a width.
+                unit={
+                  keypadField?.unit === 'pieces'
+                    ? t('common.pieces')
+                    : keypadField?.unit === 'mm'
+                      ? t('common.mm')
+                      : t('common.kg')
+                }
                 precision={0}
                 tone={
                   status === null
@@ -574,6 +897,47 @@ export function JobCardScreen({
                 className="shrink-0"
               />
 
+              {/* TWO NUMBERS, ONE KEYPAD.
+
+                  Rolling weighs the coil and reads the gauge; slitting states a
+                  width and a count. §8 principle 1 is about one number being
+                  TYPED at a time, not about how many facts a card carries — so
+                  the fields are chips and exactly one is live. A stage that has
+                  not declared `multiEntry` never renders this row at all.
+
+                  Each chip shows its own value, so the operator can see the one
+                  they are not currently typing without switching to it. */}
+              {keypadFields.length > 1 && (
+                <div className="flex shrink-0 gap-2">
+                  {keypadFields.map((f) => {
+                    const active = f.key === keypadField?.key
+                    const value = entries[f.key] ?? ''
+                    return (
+                      <button
+                        key={f.key}
+                        type="button"
+                        data-slot="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setActiveKey(f.key)
+                        }}
+                        className={cn(
+                          'min-h-14 flex-1 rounded-(--radius-control) border-2 px-2 text-body',
+                          active
+                            ? 'border-primary bg-surface font-semibold text-ink'
+                            : 'border-border bg-bg text-ink-2'
+                        )}
+                      >
+                        <span className="block text-caption">{t(f.labelKey)}</span>
+                        <span data-numeric className="block font-semibold">
+                          {value === '' ? '—' : value}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
               <NumericKeypad
                 value={typed}
                 onChange={setTyped}
@@ -581,13 +945,45 @@ export function JobCardScreen({
                 labels={{ decimal: t('keypad.decimal'), backspace: t('keypad.backspace') }}
               />
 
+              {/* Commits the strip size under the keypad and clears both fields
+                  for the next one. Secondary styling deliberately: §8 allows
+                  exactly one accent action per screen and that is Save. */}
+              {mixed && (
+                <button
+                  type="button"
+                  data-slot="button"
+                  disabled={
+                    (entries['strip_width_mm'] ?? '') === '' || (entries['strip_count'] ?? '') === ''
+                  }
+                  onClick={() => {
+                    const width = entries['strip_width_mm'] ?? ''
+                    const count = entries['strip_count'] ?? ''
+                    if (width === '' || count === '') return
+                    setRows((r) => [...r, { widthMm: width, count }])
+                    // Both cleared, and the keypad returns to the WIDTH — the
+                    // field an operator types first when adding a size.
+                    setEntries({})
+                    setActiveKey('strip_width_mm')
+                  }}
+                  className="min-h-14 rounded-(--radius-control) border-2 border-border bg-surface text-body font-semibold text-ink disabled:opacity-40"
+                >
+                  + {t('operator.addStrip')}
+                </button>
+              )}
+
               <button
                 type="button"
                 data-slot="button"
                 // `consequence` when saving routes this to a supervisor: the
                 // heavier commitment gets the bigger target (§8 Touch targets).
                 data-primary-action={status === 'ok' || status === null ? 'true' : 'consequence'}
-                disabled={outputs.length === 0 || save.isPending}
+                // An over-width plan is refused by fn.assert_slitting_plan, so
+                // Save could only ever produce an error. Blocked here so the
+                // operator fixes the width instead of discovering it at the
+                // server — the one case where this screen prevents a save
+                // rather than recording and routing it (§8), because there is
+                // no reality to record: nobody cut those strips.
+                disabled={outputs.length === 0 || save.isPending || sizes.overWidth}
                 onClick={() => void onSave()}
                 className="mt-auto rounded-(--radius-control) bg-primary text-primary-fg disabled:opacity-50"
               >
@@ -688,14 +1084,121 @@ function LotPicker({
           }}
           className="flex min-h-(--size-touch-operator) items-center justify-between rounded-(--radius-control) border border-border bg-surface px-4 text-start"
         >
-          <span data-numeric dir="ltr" className="text-(length:--text-h2) font-semibold">
-            {l.lot_code}
+          {/* THE NAME LEADS, when there is one.
+              COIL-2026-0027 and COIL-2026-0227 differ by one digit in the
+              middle of eleven characters, and this is the moment an operator
+              chooses between them. A name the yard already uses is what the eye
+              actually catches; the code stays underneath because it is still
+              the identity, and it is what is printed on the tag. */}
+          <span className="flex min-w-0 flex-col">
+            {l.nickname != null && l.nickname !== '' && (
+              <span className="truncate text-(length:--text-h2) font-semibold">{l.nickname}</span>
+            )}
+            <span
+              data-numeric
+              dir="ltr"
+              className={cn(
+                l.nickname != null && l.nickname !== ''
+                  ? 'text-(length:--text-body) text-ink-2'
+                  : 'text-(length:--text-h2) font-semibold'
+              )}
+            >
+              {l.lot_code}
+            </span>
           </span>
-          <span data-numeric className="text-(length:--text-body) text-ink-2">
+          <span data-numeric className="shrink-0 text-(length:--text-body) text-ink-2">
             {Number(l.weight_kg).toLocaleString('en-US')} kg
           </span>
         </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The slitting plan, as one sentence.
+ *
+ *   "12 strips · 8 × 94 mm, 4 × 120 mm · 2,180 kg · 50 kg trim"
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS IS NOT A LIST
+ * ---------------------------------------------------------------------------
+ *
+ * A 74 mm strip on a 1250 mm coil is sixteen outputs; a 33 mm strip is
+ * thirty-seven. Rendering a row each turns a wall tablet into something that
+ * scrolls, and §8 principle 1 treats a scroll as a failed design — the operator
+ * is wearing gloves and looking at this from three metres.
+ *
+ * It is also not how anyone thinks about it. An operator does not hold
+ * thirty-seven strips in mind; they hold "eight at ninety-four and four at one
+ * twenty", which is the setup they just dialled in. Grouping by width says the
+ * plan back to them in the form they stated it.
+ *
+ * THE OVER-WIDTH WARNING IS LIVE, and duplicates a rule the server also
+ * enforces. Deliberate: fn.assert_slitting_plan refuses the save and is the
+ * authority, but an operator who only finds out at Save has already set the
+ * knives and threaded the coil. This is what stops the plan being wrong.
+ */
+function PlanSummary({
+  sizes,
+  inWidthMm,
+  trimKg,
+}: {
+  sizes: {
+    items: { width: number | null; count: number | null; each: number | null }[]
+    total: number | null
+    strips: number
+    widthUsed: number
+    overWidth: boolean
+  }
+  inWidthMm: number | null
+  /** The residual, computed once by the card. Not re-derived here. */
+  trimKg: number | null
+}) {
+  const { t } = useTranslation()
+
+  const grouped = new Map<number, number>()
+  for (const item of sizes.items) {
+    if (item.width === null || item.count === null) continue
+    grouped.set(item.width, (grouped.get(item.width) ?? 0) + item.count)
+  }
+  const breakdown = [...grouped.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([width, count]) => `${String(count)} × ${String(width)} mm`)
+    .join(', ')
+
+  if (sizes.overWidth) {
+    return (
+      <div
+        role="alert"
+        className="rounded-(--radius-card) border-(length:--rule) border-danger-border bg-danger-surface px-4 py-3"
+      >
+        <p className="text-h2 font-semibold text-danger">
+          {t('operator.planTooWide', {
+            used: sizes.widthUsed.toFixed(2),
+            coil: inWidthMm === null ? '—' : inWidthMm.toFixed(2),
+          })}
+        </p>
+      </div>
+    )
+  }
+
+  if (grouped.size === 0) {
+    return <p className="text-body text-ink-3">{t('operator.mixedHint')}</p>
+  }
+
+  return (
+    <div className="rounded-(--radius-card) border-(length:--rule) border-border bg-surface px-4 py-3">
+      <p data-numeric className="text-h2 font-semibold text-ink">
+        {t('operator.planSummary', {
+          strips: sizes.strips,
+          breakdown,
+          // Em dashes, never zeros. A plan whose weight has not resolved has not
+          // produced nothing — it has produced nothing YET.
+          kg: sizes.total === null ? '—' : Math.round(sizes.total).toLocaleString('en-US'),
+          trim: trimKg === null ? '—' : Math.round(trimKg).toLocaleString('en-US'),
+        })}
+      </p>
     </div>
   )
 }

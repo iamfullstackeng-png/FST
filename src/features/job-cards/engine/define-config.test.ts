@@ -190,37 +190,104 @@ describe('outputCardinality "many"', () => {
   })
 })
 
-describe('one number per screen', () => {
-  it('THROWS on two keypad fields', () => {
+describe('one number at a time', () => {
+  it('THROWS on two keypad fields when the config has not asked for them', () => {
+    // The rule is unchanged for a stage that just grew a second number by
+    // accident. What changed is that a stage can now say it means it.
     expect(() =>
       defineJobCardConfig({
         ...base,
         enteredFields: [
           ...base.enteredFields,
-          { key: 'second_number', labelKey: 'x', control: 'keypad', unit: 'kg', precision: 3 },
+          {
+            // A CARRIED field, not a second scrap side: `base` already derives
+            // scrap as the residual, and declaring it entered too would fail the
+            // enter-two-derive-the-third rule instead of the keypad rule this
+            // test is about.
+            key: 'second_number',
+            labelKey: 'x',
+            control: 'keypad',
+            unit: 'mm',
+            precision: 2,
+            carriesToOutputLot: true,
+          },
         ],
       })
-    ).toThrow(/ONE number per operator screen/)
+    ).toThrow(/without multiEntry/)
   })
 
-  // Slitting needs a SKU and a count. A select is not a keypad, so the rule
-  // does not bite -- counting selections would have banned a screen §8 allows.
+  // Items 4 and 5. Rolling weighs the coil AND reads the gauge; slitting states
+  // a width AND a count. Both are two numbers from one pass, and the screen
+  // gives them one keypad with the fields as chips — which is what §8
+  // principle 1 is actually protecting.
+  it('ALLOWS two when the config declares multiEntry', () => {
+    expect(() =>
+      defineJobCardConfig({
+        ...base,
+        multiEntry: true,
+        enteredFields: [
+          ...base.enteredFields,
+          {
+            // A CARRIED field, not a second scrap side: `base` already derives
+            // scrap as the residual, and declaring it entered too would fail the
+            // enter-two-derive-the-third rule instead of the keypad rule this
+            // test is about.
+            key: 'second_number',
+            labelKey: 'x',
+            control: 'keypad',
+            unit: 'mm',
+            precision: 2,
+            carriesToOutputLot: true,
+          },
+        ],
+      })
+    ).not.toThrow()
+  })
+
+  // Two is the ceiling. A third is the grid of boxes the rule exists to stop,
+  // and multiEntry must not become a way to opt out of the rule entirely.
+  it('THROWS on three keypad fields even with multiEntry', () => {
+    expect(() =>
+      defineJobCardConfig({
+        ...base,
+        multiEntry: true,
+        enteredFields: [
+          ...base.enteredFields,
+          { key: 'n2', labelKey: 'x', control: 'keypad', unit: 'mm', precision: 2, carriesToOutputLot: true },
+          {
+            key: 'n3',
+            labelKey: 'x',
+            control: 'keypad',
+            unit: 'mm',
+            precision: 2,
+            carriesToOutputLot: true,
+          },
+        ],
+      })
+    ).toThrow(/Two is the most/)
+  })
+
+  // The pipe mill needs a SKU and a count. A select is not a keypad, so the
+  // rule does not bite -- counting selections would have banned a screen §8
+  // allows.
+  //
+  // The fixture used to derive a width from the SKU via a `stripWidth` formula.
+  // That derivation was removed when slitting started taking a typed width, so
+  // the SKU is now recorded straight onto the output lot, which is what the mill
+  // actually does with it.
   it('ALLOWS a selection alongside the one keypad field', () => {
     expect(() =>
       defineJobCardConfig({
         ...base,
         enteredFields: [
           ...base.enteredFields,
-          { key: 'sku_id', labelKey: 'x', control: 'select', unit: 'sku', precision: 0 },
-        ],
-        derivedFields: [
-          ...base.derivedFields,
           {
-            key: 'strip_width_mm',
+            key: 'sku_id',
             labelKey: 'x',
-            unit: 'mm',
-            precision: 2,
-            derivation: { kind: 'formula', formula: 'stripWidth', inputs: { skuId: 'sku_id' } },
+            control: 'select',
+            unit: 'sku',
+            precision: 0,
+            carriesToOutputLot: true,
           },
         ],
       })

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ProcessLog } from '@/features/process-log'
 import { Badge } from '@/shared/ui/badge'
+import { DerivedTag } from '@/shared/ui/derived-tag'
 import { ToleranceBadge } from '@/shared/ui/tolerance-badge'
 
 import {
@@ -72,18 +74,12 @@ const EMPTY: DetailState = {
   failed: null,
 }
 
-/** Marks a figure as computed rather than typed. */
-function DerivedTag() {
-  const { t } = useTranslation()
-  return (
-    <span
-      title={t('approvals.derivedHint')}
-      className="rounded-control border border-dashed border-border px-1.5 py-0.5 text-caption text-ink-3"
-    >
-      {t('approvals.derived')}
-    </span>
-  )
-}
+/* DerivedTag now lives in shared/ui. It was invented here — a supervisor
+   deciding whether to accept a weight must know whether a person put it there —
+   and the process log needs the identical distinction for the identical reason.
+   Two definitions of "this is how a derived number looks" is two things to
+   change when the design moves, and the one that gets missed is the one on the
+   screen nobody was looking at. */
 
 function Figure({
   label,
@@ -374,6 +370,17 @@ export function CardDetail({ jobCardId }: { jobCardId: string | null }) {
           </p>
         </div>
       )}
+
+      {/* The same history the lots browser and item 8's coil screen render.
+          Here it repeats figures the panel above already shows, and that is the
+          point: a supervisor comparing this card against the stage record is
+          reading ONE rendering of those facts, not a second one that could
+          disagree with it. */}
+      <Section title={t('processLog.title')}>
+        <div className="px-3 pb-3">
+          <ProcessLog jobCardId={jobCardId} />
+        </div>
+      </Section>
     </div>
   )
 }

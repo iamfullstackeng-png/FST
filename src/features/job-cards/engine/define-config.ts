@@ -163,12 +163,35 @@ export function defineJobCardConfig(config: JobCardConfig): JobCardConfig {
   // Slitting needs a SKU and a strip count; only the count is a number being
   // entered, and a select is not a keypad. Counting selections would have
   // forced slitting to break a rule it does not actually break.
+  // ONE KEYPAD AT A TIME, which is not the same as one field.
+  //
+  // The rule protects the operator from a form: a wall tablet must not present
+  // a grid of boxes to a man in gloves. It was enforced as "one keypad FIELD",
+  // and two stages genuinely need two numbers:
+  //
+  //   rolling    the output weight off the scale, and the thickness off the
+  //              gauge. Both are measurements of the same pass.
+  //   slitting   a strip width and how many of them. Not measurements at all —
+  //              a PLAN, which is why the plant owner named it the exception.
+  //
+  // So a config may declare more than one, and the screen gives them ONE keypad
+  // with the fields as chips: exactly one is being typed at any moment, which is
+  // what §8 principle 1 is actually about. `multiEntry` makes that a deliberate
+  // statement in the config rather than something a stage drifts into — a
+  // fourth keypad field on pickling is still a mistake, and still refused.
   const keypadFields = operatorFields.filter((f) => (f.control ?? 'keypad') === 'keypad')
-  if (keypadFields.length > 1) {
+  if (keypadFields.length > 1 && config.multiEntry !== true) {
     fail(
-      `${String(keypadFields.length)} keypad fields (${keypadFields.map((f) => f.key).join(', ')}). ` +
-        'SYSTEM_DESIGN §8 principle 1 allows ONE number per operator screen — if a ' +
-        'second value is needed it is a selection or a scan, not a second keypad.'
+      `${String(keypadFields.length)} keypad fields (${keypadFields.map((f) => f.key).join(', ')}) ` +
+        'without multiEntry. SYSTEM_DESIGN §8 principle 1 allows ONE number being typed at a ' +
+        'time; a stage that genuinely needs two must say so with multiEntry: true, and the ' +
+        'screen will give them one keypad between them.'
+    )
+  }
+  if (keypadFields.length > 2 && config.multiEntry === true) {
+    fail(
+      `${String(keypadFields.length)} keypad fields. Two is the most a wall tablet can offer ` +
+        'without becoming the form §8 principle 1 exists to prevent.'
     )
   }
 
@@ -289,6 +312,21 @@ export function defineJobCardConfig(config: JobCardConfig): JobCardConfig {
         'outputCardinality is "one". Nothing reads it, and naming it here would ' +
         'exempt that field from the parameter check.'
     )
+  }
+
+  // A field the operator records ONTO THE OUTPUT LOT is consumed — by the lot.
+  //
+  // Rolling's thickness-after is the case this exists for. It sits on no side of
+  // the balance and feeds no derivation on THIS card, and by the letter of the
+  // rule below that makes it a number nobody reads. It is read constantly: it
+  // becomes lot.thickness_mm, and slitting and the pipe mill read it from there
+  // rather than from the coil's GRN — the chain rule §2 states for width.
+  //
+  // Marked explicitly rather than exempting anything without a `side`, because
+  // the rule this narrows is a good one: a value an operator types that nothing
+  // reads is a value that will be wrong and never noticed.
+  for (const f of config.enteredFields) {
+    if (f.carriesToOutputLot === true) consumed.add(f.key)
   }
 
   for (const f of operatorFields) {

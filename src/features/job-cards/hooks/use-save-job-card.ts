@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import type { ProcessType } from '@/features/job-cards/engine/types'
-import { enqueue, pendingCount } from '@/shared/offline/outbox'
+import { enqueue, markFailed, markSynced, pendingCount } from '@/shared/offline/outbox'
 import { supabase } from '@/shared/lib/supabase'
 
 /**
@@ -46,11 +46,37 @@ export interface SaveJobCardInput {
      */
     lot_type?: string
     width_mm?: number
+    thickness_mm?: number
     piece_count?: number
     sku_id?: string
   }[]
   /** Required when the tolerance verdict is not ok. */
   reasonCode?: string
+  /**
+   * When the operator pressed save, ISO-8601, stamped on the DEVICE.
+   *
+   * §7 makes the tablet durable first and networked second, so a card entered at
+   * 06:00 in a dead spot and pushed at 14:00 when the tablet reaches the office
+   * is normal operation. Until this travelled it arrived indistinguishable from
+   * one entered a minute earlier, and that gap is exactly what tells a
+   * supervisor whether a reading belongs to the shift they are reviewing.
+   *
+   * A CLAIM, not an authority — a tablet's clock can be wrong. The server keeps
+   * its own `created_at` beside it and the process log shows both.
+   */
+  capturedAt?: string
+}
+
+export interface SaveResult {
+  /** Rows still unsent. Now truthful — see the note in the mutation. */
+  pending: number
+  /**
+   * Set when the server refused the push outright, rather than the push simply
+   * not having finished. The entry is saved either way; this is the difference
+   * between "on its way" and "the server said no", and an operator who is told
+   * the first when it was the second walks away from work that will never land.
+   */
+  syncError: string | null
 }
 
 /**
@@ -88,21 +114,65 @@ export function useSaveJobCard() {
   const qc = useQueryClient()
 
   return useMutation({
-    mutationFn: async (input: SaveJobCardInput): Promise<{ pending: number }> => {
+    mutationFn: async (input: SaveJobCardInput): Promise<SaveResult> => {
       // 1. Durable on the device. This is the only step the operator waits for.
-      await enqueue({
+      const rowId = await enqueue({
         table: 'job_card_submission',
         clientUuid: input.clientUuid,
         payload: toPayload(input),
       })
 
-      // 2. Try to push straight away if there is signal, but do NOT await the
-      //    result for the operator's benefit — the confirmation has been earned
-      //    already. A failure here is not a failed save; the row stays queued
-      //    and the sync worker retries with backoff.
-      void pushOne(input).catch(() => undefined)
+      // -----------------------------------------------------------------------
+      // 2. THE PUSH RESULT IS RECORDED. IT USED TO BE THROWN AWAY.
+      // -----------------------------------------------------------------------
+      //
+      // This was `void pushOne(input).catch(() => undefined)`. Offline-first is
+      // the right shape — §7 step 2 is that the operator is told "saved" the
+      // moment the row is durable on the device, and that has not changed. What
+      // was wrong is that NOTHING was written down afterwards:
+      //
+      //   On success, markSynced was never called. The row stayed synced = 0
+      //   forever, so the pending badge only ever counted up. A tablet showing
+      //   "Pending (9)" had no relationship to how many cards were actually
+      //   unsent.
+      //
+      //   On failure, markFailed was never called. `attempts` stayed 0 and
+      //   `last_error` stayed null, so a row that the SERVER had permanently
+      //   refused — an RLS denial, a malformed payload — was indistinguishable
+      //   from one waiting for signal. Nothing could ever surface it to a
+      //   supervisor, which is §7 step 5, and `failedRows()` could never return
+      //   anything because attempts never reached MAX_ATTEMPTS.
+      //
+      // That is what hid the cross-machine defect this change set is about: every
+      // card an operator filed at the wrong tablet was refused by job_card's
+      // policy, and the tablet said "Saved" nine times in a row.
+      //
+      // Still not awaited for the operator's benefit. The confirmation is
+      // earned by the enqueue; this only decides what the sync pill tells them
+      // afterwards, and whether the error is kept for a human to look at.
+      const push = pushOne(input).then(
+        async () => {
+          await markSynced(rowId)
+          return null
+        },
+        async (e: unknown) => {
+          const message = e instanceof Error ? e.message : 'push failed'
+          await markFailed(rowId, message)
+          return message
+        }
+      )
 
-      return { pending: await pendingCount() }
+      // A short wait so a push that is going to fail immediately — which is what
+      // a rejection by the server looks like, as opposed to no signal at all —
+      // can be reported in the same breath as the save. Whichever way it goes
+      // the row is already durable, so this is never the difference between
+      // saved and lost.
+      const error = await Promise.race([
+        push,
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+      ])
+
+      return { pending: await pendingCount(), syncError: error }
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['v_lot_current'] })
@@ -149,6 +219,7 @@ async function pushOne(input: SaveJobCardInput): Promise<void> {
     p_input_lot_id: input.inputLotId,
     p_outputs: input.outputs,
     ...(input.reasonCode !== undefined && { p_reason_code: input.reasonCode }),
+    ...(input.capturedAt !== undefined && { p_captured_at: input.capturedAt }),
   })
   if (error) throw new Error(error.message)
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 
 import type { QueryState } from '@/shared/lib/query-state'
 
@@ -177,6 +178,11 @@ export function LotBrowser({
                 <th className="h-9 px-3 text-end font-medium">{t('lots.colWidth')}</th>
                 <th className="h-9 px-3 text-start font-medium">{t('lots.colStatus')}</th>
                 <th className="h-9 px-3 text-start font-medium">{t('lots.colAt')}</th>
+                {/* Item 8's entry point. Deliberately a column of its own rather
+                    than something to be found inside the detail panel: "one
+                    click from any coil" is the requirement, and a link that
+                    needs a selection first is two. */}
+                <th className="h-9 px-3 text-end font-medium" />
               </tr>
             </thead>
             <tbody>
@@ -214,6 +220,26 @@ export function LotBrowser({
                             · {t(`process.${machine.process_type}`)}
                           </span>
                         </>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 text-end">
+                      {/* COILS ONLY. The journey starts at a receipt, and a
+                          strip or a bundle has none of its own — offering the
+                          link there would open a screen whose first row could
+                          only say "not reached". From a bundle the way in is
+                          the coil named on the finished-stock row. */}
+                      {lot.coil_receipt_id === null ? null : (
+                        <Link
+                          to={`/traceability/coil/${lot.id}`}
+                          onClick={(event) => {
+                            // The row selects a lot; this cell navigates. Without
+                            // this the click does both.
+                            event.stopPropagation()
+                          }}
+                          className="text-primary underline underline-offset-2"
+                        >
+                          {t('coilHistory.openJourney')}
+                        </Link>
                       )}
                     </td>
                   </tr>

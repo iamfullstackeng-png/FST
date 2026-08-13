@@ -14,12 +14,16 @@ import { cn } from '@/shared/lib/utils'
  * Two forms, because the two audiences need opposite things from it:
  *
  *   FloorTopbar   states WHERE YOU ARE — machine, coil, whether the work is
- *                 saved. §8: "No back button, no menu, no navigation."
+ *                 saved.
  *   OfficeTopbar  is NAVIGATION — the clerk moves between five surfaces all
  *                 day and needs to see all of them at once.
  *
- * The floor bar deliberately has no links. An operator who can navigate can get
- * lost, and a lost operator goes back to the paper register.
+ * §8 said of the floor bar: "No back button, no menu, no navigation", because an
+ * operator who can navigate can get lost, and a lost operator goes back to the
+ * paper register. The plant owner has overridden that — see the note in
+ * `stage-nav.tsx`. Rather than hard-wire links in here, the bar takes `leading`
+ * and `trailing` slots: this component still knows nothing about routing, and a
+ * tablet genuinely bolted to a machine can be given a bar with neither.
  */
 
 export interface FloorTopbarProps {
@@ -33,6 +37,10 @@ export interface FloorTopbarProps {
   status?: ReactNode
   /** Wall clock. The design shows it on every floor screen. */
   clock?: string
+  /** Rendered before the machine chip. Back button, in practice. */
+  leading?: ReactNode
+  /** Rendered after the sync pill. Stage stepper and language toggle. */
+  trailing?: ReactNode
   className?: string
 }
 
@@ -42,6 +50,8 @@ export function FloorTopbar({
   operator,
   status,
   clock,
+  leading,
+  trailing,
   className,
 }: FloorTopbarProps) {
   return (
@@ -52,6 +62,8 @@ export function FloorTopbar({
         className
       )}
     >
+      {leading}
+
       {/* The machine name is the only place the accent appears in the chrome.
           §8: the accent is for primary actions -- and on a wall tablet pinned
           to one machine, "which machine am I" is the primary fact. */}
@@ -76,6 +88,7 @@ export function FloorTopbar({
             {clock}
           </span>
         )}
+        {trailing}
       </span>
     </header>
   )

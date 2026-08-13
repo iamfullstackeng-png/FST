@@ -1,9 +1,10 @@
 /**
  * Public surface of `features/master-data/engine`.
  *
- * Nothing outside this folder should import from a path deeper than this
- * barrel — that is what keeps a feature's internals free to change.
- *
- * Empty until the module is built. See README.md for what belongs here.
+ * The generic list-and-drawer the README has always promised. One screen, one
+ * config per entity — see `engine/types.ts` for what a config may say and what
+ * it deliberately cannot (there is no delete verb).
  */
-export {}
+export { MasterDataScreen } from './MasterDataScreen'
+export { defineMasterDataConfig, MasterDataConfigError } from './types'
+export type { MasterDataConfig, MasterDataField, FieldKind } from './types'

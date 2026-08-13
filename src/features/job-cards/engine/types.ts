@@ -84,6 +84,21 @@ export interface FieldSpec {
   unit: 'kg' | 'mm' | 'm' | 'pieces' | 'percent' | 'sku'
   /** Decimal places. Weights are numeric(12,3); piece counts are integers. */
   precision: number
+  /**
+   * This value is written onto the OUTPUT LOT rather than onto the balance.
+   *
+   * Rolling's thickness-after is the case. It is on no side of the equation and
+   * feeds no derivation on this card, so the "every entered field must be
+   * consumed" check would refuse it — but it is read constantly downstream: it
+   * becomes `lot.thickness_mm`, and slitting and the pipe mill read it from
+   * there instead of from the coil's GRN, which is the chain rule §2 states for
+   * width.
+   *
+   * Explicit rather than inferred, because the check it narrows is worth
+   * keeping: a number an operator types that nothing reads is a number that
+   * will be wrong and never noticed.
+   */
+  carriesToOutputLot?: boolean
 }
 
 /**
@@ -153,7 +168,12 @@ export type DerivationKind =
       formula: 'coilLength'
       inputs: { kg: string; thicknessMm: string; widthMm: string }
     }
-  | { kind: 'formula'; formula: 'stripWidth'; inputs: { skuId: string } }
+  // A `stripWidth` variant was removed here. Item 5 gave slitting a TYPED strip
+  // width — a slitter is set by knife spacing, and two SKUs can want the same
+  // width — so nothing has referenced it since, and it survived as a variant
+  // with a live-looking branch behind it in derive.ts. calc.stripWidth itself
+  // stays: the SKU master's preview screen still uses it, which is where
+  // deriving a width from a pipe geometry genuinely belongs.
   | { kind: 'percentOf'; numerator: string; denominator: string }
 
 /**
@@ -164,7 +184,10 @@ export const FORMULA_INPUT_UNITS: Record<string, Record<string, FieldSpec['unit'
   widthSplit: { inputKg: 'kg', inputWidthMm: 'mm', targetWidthMm: 'mm' },
   millOutput: { pieces: 'pieces', cutLengthM: 'm', kgPerM: 'kg' },
   coilLength: { kg: 'kg', thicknessMm: 'mm', widthMm: 'mm' },
-  stripWidth: { skuId: 'sku' },
+  // No `stripWidth` entry: the derivation was removed with the variant above.
+  // A stale row here would be worse than harmless — the unit check reads this
+  // map by formula name, so an orphan entry is a rule waiting for a formula
+  // that no longer exists.
 }
 
 export interface DerivedFieldSpec extends FieldSpec {
@@ -210,6 +233,18 @@ export interface JobCardConfig {
    * derived field holds each output's weight.
    */
   cardinalityCountField?: string
+  /**
+   * This stage takes TWO numbers, sharing one keypad.
+   *
+   * Rolling weighs the coil and reads the gauge; slitting states a strip width
+   * and a count. §8 principle 1 is about one number being TYPED at a time, not
+   * about how many facts a card carries — the screen renders the fields as
+   * chips and exactly one is active.
+   *
+   * Deliberately opt-in. Without it a second keypad field is refused at load,
+   * so a stage cannot drift into being a form.
+   */
+  multiEntry?: boolean
 }
 
 /**
