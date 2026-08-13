@@ -44,6 +44,20 @@ export const slittingConfig = defineJobCardConfig({
   // up to 37 of them, which is a scroll on a 64px-target screen.
   cardinalityCountField: 'strip_count',
 
+  // ITEM 5. A WIDTH and a COUNT, sharing one keypad.
+  //
+  // The plant owner named this the exception to one-number-per-screen, and the
+  // reason is precise: these are not measurements. A weight is a reading off a
+  // scale — one number, one moment. A strip plan is a SETUP, decided before the
+  // coil is threaded, and it is inherently a list: "eight at 94, four at 120".
+  //
+  // The SKU is gone from the entry path. It was standing in for the width, and
+  // that was wrong in both directions — a slitter is set by knife spacing, not
+  // by which pipe the strip will eventually become, and two SKUs can want the
+  // same width. What the card records now is what the machine was actually set
+  // to, and the SKU is chosen later at the mill where it is a real decision.
+  multiEntry: true,
+
   enteredFields: [
     {
       key: 'input_kg',
@@ -60,17 +74,15 @@ export const slittingConfig = defineJobCardConfig({
       unit: 'mm',
       precision: 2,
     },
-    // A selection, not a number. Which pipe this coil is being cut for decides
-    // the strip width, and that lives on the SKU (M06) rather than in anyone's
-    // head — a wrong width here unbalances every card downstream.
+    // The knife spacing. Two decimals, matching lot.width_mm — a slitter is set
+    // in tenths, and the width chain §2 calls critical starts here.
     {
-      key: 'sku_id',
-      control: 'select',
-      labelKey: 'operator.sku',
-      unit: 'sku',
-      precision: 0,
+      key: 'strip_width_mm',
+      labelKey: 'operator.stripWidth',
+      unit: 'mm',
+      precision: 2,
     },
-    // THE one keypad field.
+    // How many at that width. One row of the plan; the screen adds more.
     {
       key: 'strip_count',
       labelKey: 'operator.stripCount',
@@ -80,13 +92,12 @@ export const slittingConfig = defineJobCardConfig({
   ],
 
   derivedFields: [
-    {
-      key: 'strip_width_mm',
-      labelKey: 'operator.stripWidth',
-      unit: 'mm',
-      precision: 2,
-      derivation: { kind: 'formula', formula: 'stripWidth', inputs: { skuId: 'sku_id' } },
-    },
+    // strip_width_mm WAS derived here, via calc.stripWidth from the chosen SKU.
+    // It is now ENTERED — the operator sets the knives, so the width is a fact
+    // about the machine rather than a consequence of a product choice. Leaving
+    // the derived version in place would have declared the same key twice, which
+    // defineJobCardConfig refuses; it is removed rather than renamed because
+    // there is no second width on this card.
     {
       key: 'weight_out_kg',
       labelKey: 'operator.weightOut',

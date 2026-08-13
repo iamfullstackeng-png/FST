@@ -545,3 +545,28 @@ begin
     v_lot := null;
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- COIL LENGTH, for every lot this file minted.
+-- ---------------------------------------------------------------------------
+--
+-- The seed inserts lots DIRECTLY rather than through receive_coil, which is
+-- right — it is building a plant mid-shift, not replaying a day of goods-in.
+-- But receive_coil is where 0053 put the length derivation, so a seeded coil
+-- came out with length_m NULL and the demo could not show a figure the pitch
+-- depends on: length derived from weight and dimensions at receipt.
+--
+-- Measured, not assumed: after a re-seed exactly 1 of 12 coils had a length,
+-- and that one was received through the app during testing.
+--
+-- The formula is NOT restated here. calc.coil_length is the single definition
+-- and this calls it, so a correction there reaches the demo data too.
+--
+-- Only where both dimensions are present, and only where the length is still
+-- null — this must never overwrite a length a real receipt established.
+update public.lot l
+set length_m = round(calc.coil_length(l.weight_kg, l.thickness_mm, l.width_mm), 3)
+where l.length_m is null
+  and l.weight_kg is not null
+  and l.thickness_mm is not null and l.thickness_mm > 0
+  and l.width_mm is not null and l.width_mm > 0;

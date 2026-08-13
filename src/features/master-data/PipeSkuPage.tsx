@@ -443,7 +443,11 @@ function SkuEditor({
           labels={{
             stripWidth: t('sku.stripWidth'),
             kgPerM: t('sku.kgPerM'),
-            perPiece: t('sku.perPiece'),
+            // The SKU's OWN frozen cut length, not a literal. The label read
+            // "Per 6.096 m piece" for every SKU, which was true of all of them
+            // and would silently stay on screen if item 9's standard ever
+            // changed and a new SKU were created at a different length.
+            perPiece: t('sku.perPiece', { length: Number(sku.cut_length_m) }),
             incomplete: t('sku.incomplete'),
           }}
         />

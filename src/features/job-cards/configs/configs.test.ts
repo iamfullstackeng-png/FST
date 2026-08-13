@@ -36,11 +36,22 @@ describe('the shipped process configs', () => {
         expect(config?.processType).toBe(process)
       })
 
-      it('has exactly one keypad field — §8 principle 1', () => {
+      // §8 principle 1 is about one number being TYPED AT A TIME, not about how
+      // many facts a card carries. Items 4 and 6 added a second to two stages:
+      // rolling weighs the coil and reads the gauge, slitting states a width and
+      // a count. They share one keypad with the fields as chips.
+      //
+      // Two is the ceiling and `multiEntry` is required to reach it, so a stage
+      // still cannot drift into being the form a wall tablet must not become.
+      it('types one number at a time — §8 principle 1', () => {
         const keypad = (config?.enteredFields ?? []).filter(
           (f) => (f.from ?? 'operator') === 'operator' && (f.control ?? 'keypad') === 'keypad'
         )
-        expect(keypad).toHaveLength(1)
+        expect(keypad.length).toBeGreaterThanOrEqual(1)
+        expect(keypad.length).toBeLessThanOrEqual(2)
+        if (keypad.length === 2) {
+          expect(config?.multiEntry).toBe(true)
+        }
       })
 
       it('derives an output side, so the card mints a lot', () => {

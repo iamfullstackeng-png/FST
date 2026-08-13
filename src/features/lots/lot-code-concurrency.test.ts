@@ -21,23 +21,52 @@
  *             on the parent. This test is what proves the lock is actually
  *             there and actually held.
  *
- * Requires the local stack: `pnpm db:start`. Point SUPABASE_DB_URL elsewhere to
- * run it against a different database.
+ * ---------------------------------------------------------------------------
+ * THIS FILE OWNS ITS DATABASE. THE GAP IS CLOSED.
+ * ---------------------------------------------------------------------------
+ *
+ * WORKERS is 16 and each takes its own connection, on purpose — the race only
+ * exists when the transactions genuinely overlap. Supabase's session-mode pooler
+ * caps a project at 15 clients, so against the hosted demo both tests died with
+ *
+ *     EMAXCONNSESSION: max clients reached in session mode
+ *
+ * and that was written up here as an environment limit to live with. It was not
+ * something to live with. The file died on the sixteenth connection, BEFORE
+ * `afterAll` could run, so the lots it had already minted stayed behind: one
+ * receipt and seventeen phantom lots in the demo database, showing in the lots
+ * browser and counted in stock alongside about two dozen real ones.
+ *
+ * Lowering WORKERS to fit under the cap was never the fix. It would leave a
+ * green test that no longer exercises the contention it exists to prove — and a
+ * green test is one nobody looks at again.
+ *
+ * So the file no longer borrows a database. `createOwnedDatabase` builds one:
+ * direct connection, no pooler, every migration applied, dropped whole at the
+ * end. Residue is impossible rather than tidied up — teardown drops the
+ * database, and a crash that skips teardown leaves debris only inside a scratch
+ * database that the next run deletes.
+ *
+ * It also means the advisory lock in lot_code.mint() is now genuinely under
+ * test wherever the suite runs, which is what the gap notice used to say it was
+ * not.
+ *
+ * Needs a direct Postgres: `pnpm db:start`, or FST_TEST_DIRECT_DB_URL. It will
+ * refuse a pooled URL rather than half-run against one.
  */
 
 import { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-const DB_URL =
-  process.env['SUPABASE_DB_URL'] ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres'
+import { createOwnedDatabase, type OwnedDatabase } from '@/test/owned-database'
 
 /** How many transactions pile onto the same insert at once. */
 const WORKERS = 16
 
+/** Seeded by 0008 into every migrated database, so it needs no fixture. */
 const PLANT_ID = '0f5e5f52-0000-4000-8000-000000000001'
-/** Everything this file creates carries this prefix, so cleanup is one predicate. */
-const HEAT_NO = 'HEAT-M08-CONCURRENCY'
 
+let owned: OwnedDatabase
 let admin: Client
 let parentLotId: string
 let receiptId: string
@@ -53,7 +82,7 @@ let receiptId: string
  * the thing being tested — while letting the lock do its job.
  */
 async function insertInOwnTransaction(sql: string, params: unknown[]): Promise<string> {
-  const client = new Client({ connectionString: DB_URL })
+  const client = new Client({ connectionString: owned.url })
   await client.connect()
   try {
     await client.query('begin')
@@ -71,8 +100,26 @@ async function insertInOwnTransaction(sql: string, params: unknown[]): Promise<s
 }
 
 beforeAll(async () => {
-  admin = new Client({ connectionString: DB_URL })
+  owned = await createOwnedDatabase('lotcode')
+  admin = new Client({ connectionString: owned.url })
   await admin.connect()
+
+  // THE FIXTURES ARE THIS FILE'S OWN.
+  //
+  // They used to be looked up by name — `where name = 'Amreli Steels'` — which
+  // quietly made the test depend on whatever the shared database happened to
+  // have been seeded with. A migrated database has a plant and no suppliers, so
+  // the file creates what it needs and nothing is ambient.
+  const supplier = await admin.query<{ id: string }>(
+    `insert into public.supplier (plant_id, name)
+     values ($1, 'Concurrency Fixture Steels') returning id`,
+    [PLANT_ID]
+  )
+  const grade = await admin.query<{ id: string }>(
+    `insert into public.steel_grade (plant_id, code, name)
+     values ($1, 'FIXTURE-CR', 'Concurrency fixture grade') returning id`,
+    [PLANT_ID]
+  )
 
   // Committed up front so every worker's own transaction can see it. A fixture
   // created inside one worker's transaction would be invisible to the other
@@ -81,14 +128,12 @@ beforeAll(async () => {
     `insert into public.coil_receipt
        (plant_id, supplier_id, grade_id, heat_no, thickness_mm, width_mm,
         declared_kg, actual_kg, rust_condition)
-     select $1,
-            (select id from public.supplier    where name = 'Amreli Steels'),
-            (select id from public.steel_grade where code = 'CR-HR'),
-            $2, 2.00, 1250.00, 100000.000, 100000.000, 'light'
+     values ($1, $2, $3, 'HEAT-M08-CONCURRENCY', 2.00, 1250.00,
+             100000.000, 100000.000, 'light')
      returning id`,
-    [PLANT_ID, HEAT_NO]
+    [PLANT_ID, supplier.rows[0]?.id, grade.rows[0]?.id]
   )
-  receiptId = receipt.rows[0]!.id
+  receiptId = receipt.rows[0]?.id ?? ''
 
   const parent = await admin.query<{ id: string }>(
     `insert into public.lot
@@ -97,21 +142,21 @@ beforeAll(async () => {
      returning id`,
     [PLANT_ID, receiptId]
   )
-  parentLotId = parent.rows[0]!.id
-})
+  parentLotId = parent.rows[0]?.id ?? ''
+}, 120_000)
 
 afterAll(async () => {
-  // Children first: lot.parent_lot_id is ON DELETE RESTRICT, as every foreign
-  // key in this schema is.
-  await admin?.query(
-    `delete from public.lot where coil_receipt_id = $1 or parent_lot_id in
-       (select id from public.lot where coil_receipt_id = $1)`,
-    [receiptId]
-  )
-  await admin?.query(`delete from public.lot where coil_receipt_id = $1`, [receiptId])
-  await admin?.query(`delete from public.coil_receipt where id = $1`, [receiptId])
-  await admin?.end()
-})
+  // NO ROW-LEVEL CLEANUP. There used to be three DELETEs here, ordered around
+  // ON DELETE RESTRICT, and they are exactly what did not run when the pooler
+  // killed the file mid-test. Dropping the database cannot half-succeed.
+  await admin?.end().catch(() => undefined)
+  await owned?.drop()
+  // An explicit budget, because vitest's default hook timeout is 10s and this
+  // hook is the one that must not be allowed to fail: DROP DATABASE ... WITH
+  // (FORCE) has sixteen just-closed connections to reap, and under a full-suite
+  // run that has taken longer than ten seconds. A teardown that times out is
+  // precisely how the residue this file was rewritten to prevent comes back.
+}, 60_000)
 
 describe('lot codes under concurrent insert', () => {
   it('mints distinct codes for root coils inserted in parallel transactions', async () => {

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ProcessLog } from '@/features/process-log'
+
 import { fetchConsumedBy, fetchProducedBy, fetchScrapForCards } from './api'
 import type { LotJobCardLink, LotRow, Machine, ScrapRow } from './types'
 
@@ -257,6 +259,18 @@ export function LotDetail({ lot, machines }: { lot: LotRow | null; machines: Mac
           </div>
         ))}
       </HistorySlot>
+
+      {/* The full history. The two card lists above answer "which cards touched
+          this lot"; this answers "and what did each of them record" — the
+          weights, who was at the machine, the tolerance verdict and the
+          approval. Same component the approval queue and item 8's coil history
+          render, so the three cannot drift. */}
+      <div className="border-t border-border px-3 py-3">
+        <div className="pb-2 text-label uppercase tracking-[0.06em] text-ink-3">
+          {t('processLog.title')}
+        </div>
+        <ProcessLog lotId={lotId} />
+      </div>
     </div>
   )
 }

@@ -124,18 +124,30 @@ export function deriveFields({ config, values }: DeriveInput): Record<string, De
         read(d.inputs.cutLengthM),
         read(d.inputs.kgPerM)
       )
-    } else if (d.formula === 'coilLength') {
+    } else {
+      // ---------------------------------------------------------------------
+      // `coilLength` IS THE LAST ARM, and it is deliberately a bare `else`.
+      // ---------------------------------------------------------------------
+      //
+      // There used to be a `stripWidth` arm below this one, reached by an
+      // untyped `else`. Item 5 gave slitting a typed strip width — the operator
+      // sets the knives, so the width is a fact about the machine rather than a
+      // consequence of a product choice — and nothing has referenced that
+      // derivation since. It survived as a branch that looked live: exhaustive,
+      // commented, and unreachable.
+      //
+      // That is the third dead derivation this codebase has produced, after the
+      // pipe mill's (a loop over rows nothing inserted) and the receipt's
+      // (a case arm for a card type that is never created). Two were found by
+      // audit rather than by failure. So this arm is now the TYPED remainder:
+      // `d.formula` narrows to 'coilLength' here, and adding a formula to
+      // DerivationKind without handling it becomes a compile error rather than
+      // a silent fall-through into someone else's branch.
       out[f.key] = calc.coilLength(
         read(d.inputs.kg),
         read(d.inputs.thicknessMm),
         read(d.inputs.widthMm)
       )
-    } else {
-      // stripWidth is driven by a SKU selection whose frozen strip_width_mm is
-      // read from the row, not recomputed — SYSTEM_DESIGN §4 freezes it so a
-      // later formula correction cannot restate what a card was produced
-      // against. The engine supplies it in `values`.
-      out[f.key] = read(d.inputs.skuId)
     }
   }
 

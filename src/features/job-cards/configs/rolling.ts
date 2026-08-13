@@ -30,6 +30,12 @@ export const rollingConfig = defineJobCardConfig({
   outputLotType: 'coil',
   outputCardinality: 'one',
 
+  // TWO NUMBERS, ONE KEYPAD. Rolling is the stage that changes thickness, so
+  // the operator weighs the coil AND reads the gauge — both measurements of the
+  // same pass. §8 principle 1 is about one number being typed at a time, which
+  // the chip-and-keypad layout preserves. See `multiEntry` in engine/types.ts.
+  multiEntry: true,
+
   enteredFields: [
     {
       key: 'input_kg',
@@ -40,11 +46,37 @@ export const rollingConfig = defineJobCardConfig({
       precision: 3,
     },
     {
+      key: 'input_thickness_mm',
+      from: 'lot',
+      labelKey: 'operator.thicknessIn',
+      unit: 'mm',
+      precision: 3,
+    },
+    {
       key: 'weight_out_kg',
       labelKey: 'operator.weightOut',
       side: 'output',
       unit: 'kg',
       precision: 3,
+    },
+    // ITEM 4. The thickness AFTER the pass, off the gauge.
+    //
+    // Three decimals, matching lot.thickness_mm as widened in 0044 and
+    // pipe_sku.wall_mm: 16 gauge is 1.588 mm, and 1.59 is a different pipe.
+    //
+    // It carries onto the output lot, and slitting and the pipe mill read it
+    // from there rather than from the coil's GRN — the same chain rule §2
+    // states for width. fn.assert_rolling_thickness refuses a card where it did
+    // not go DOWN unless a reason is attached: a mill reduces, so an increase is
+    // a transposition rather than a reading.
+    {
+      key: 'thickness_out_mm',
+      labelKey: 'operator.thicknessOut',
+      unit: 'mm',
+      precision: 3,
+      // On no side of the balance and in no derivation on this card. It is
+      // consumed by the OUTPUT LOT, and from there by slitting and the mill.
+      carriesToOutputLot: true,
     },
   ],
 

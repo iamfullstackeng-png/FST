@@ -107,8 +107,19 @@ button on purpose.*
    because this save carries a consequence.
 
 **What to say if asked about offline:** it queues on the device and syncs when
-signal returns. **Do not turn the wifi off to prove it.** That path is built but
-not rehearsed, and a demo is not the place to find its edges.
+signal returns, and the office screen shows both when the operator entered it and
+when the server received it — a card typed at 06:00 in a dead spot and pushed at
+14:00 reads as eight hours late rather than as fresh. **Do not turn the wifi off
+to prove it.** That path is built but not rehearsed, and a demo is not the place
+to find its edges.
+
+**If the tolerance question comes up — the band cuts both ways.** A pickling loss
+of 0.8% is flagged just as a 3% loss is. That is deliberate and worth saying out
+loud, because it reads as fussiness until you explain it: a suspiciously *low*
+loss almost always means the weight-out was copied from the weight-in rather than
+read off the scale. A system that only looks upward catches the careless and
+misses the lazy. (Verified against the live bands: 1.2% passes, 0.8% and 3.0%
+ask for a reason, 6.0% needs a supervisor.)
 
 ---
 
