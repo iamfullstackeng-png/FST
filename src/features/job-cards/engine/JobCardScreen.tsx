@@ -371,7 +371,7 @@ export function JobCardScreen({
   //
   // Config field keys are deliberately the same names as the columns, so this
   // table is short and a new field usually needs no entry at all.
-  const derived = useMemo(() => {
+  const derivation = useMemo(() => {
     const LOT_ALIAS: Record<string, keyof LotRow> = {
       input_kg: 'weight_kg',
       input_width_mm: 'width_mm',
@@ -401,6 +401,12 @@ export function JobCardScreen({
 
     return deriveFields({ config, values })
   }, [config, lot, sku, outKg])
+
+  const derived = derivation.values
+  // What the operator typed that the arithmetic cannot use. Shown to them, not
+  // swallowed: a screen that answers a mistyped width with a silent em dash
+  // leaves someone staring at a keypad wondering which key is broken.
+  const problem = derivation.problems[0] ?? null
 
   // The scrap-side field, whatever THIS config calls it. Reading
   // `scale_loss_kg` by name worked for pickling and returned undefined for the
@@ -435,9 +441,13 @@ export function JobCardScreen({
     if (outputKey === undefined) return null
     const fromDerived = derived[outputKey]
     if (fromDerived !== undefined && fromDerived !== null) return fromDerived
-    // The output side is the keypad field itself (pickling, the cutter, rolling).
+    // The output side IS the keypad field (pickling, rolling): the operator
+    // types the weight out. Not so where the keypad carries a width -- there the
+    // weight is derived above, and falling back to the typed number would put a
+    // millimetre figure on the kilogram side of the balance.
+    if (keypadField?.unit === 'mm') return null
     return outKg === null || Number.isNaN(outKg) ? null : outKg
-  }, [outputKey, derived, outKg])
+  }, [outputKey, derived, outKg, keypadField])
 
   // How many lots this card mints. `cardinalityCountField` names the entered
   // field carrying the count — the operator types "14", not fourteen weights.
@@ -467,7 +477,20 @@ export function JobCardScreen({
     }
 
     if (outputWeightEach === null || outputCount === null) return []
-    const width = sku?.strip_width_mm
+    // WHERE THE CHILD'S WIDTH COMES FROM.
+    //
+    // It has to reach the database, because fn.derive_outputs computes the
+    // output weight of a width operation from child-width over parent-width. A
+    // child created without one inherits the parent's, the ratio comes out 1.0,
+    // and the server hands back an output equal to the input -- a card that
+    // balances perfectly while having recorded no work at all.
+    //
+    // Two sources, both config-driven: a keypad field measured in MILLIMETRES is
+    // the width being cut to (the HR cutter), and a selected SKU carries the
+    // strip width it requires (slitting).
+    const typedWidth =
+      keypadField?.unit === 'mm' && outKg !== null && !Number.isNaN(outKg) ? outKg : null
+    const width = typedWidth ?? sku?.strip_width_mm
 
     // ITEM 6. The mill's count. The operator types how many pipes came off; the
     // weight above is only the live preview, because fn.derive_outputs
@@ -485,13 +508,27 @@ export function JobCardScreen({
 
     return Array.from({ length: outputCount }, () => ({
       weight_kg: Number(outputWeightEach.toFixed(3)),
-      ...(width != null && config.outputLotType === 'strip' && { width_mm: Number(width) }),
+      // From the config, not from the database's lookup. See the note on
+      // SaveJobCardInput.outputs.
+      lot_type: config.outputLotType,
+      ...(width != null && { width_mm: Number(width) }),
       ...(pieces !== undefined && { piece_count: pieces }),
       ...(skuId !== null && { sku_id: skuId }),
       ...(!Number.isNaN(rolledThickness) &&
         rolledThickness > 0 && { thickness_mm: rolledThickness }),
     }))
-  }, [mixed, sizes, outputWeightEach, outputCount, sku, skuId, config, outKg, entries])
+  }, [
+    mixed,
+    sizes,
+    outputWeightEach,
+    outputCount,
+    sku,
+    skuId,
+    config,
+    outKg,
+    entries,
+    keypadField,
+  ])
 
   // The output weight this card is claiming, whatever shape the card is.
   const outputKgTotal = mixed ? sizes.total : outKg === null || Number.isNaN(outKg) ? null : outKg
@@ -744,9 +781,23 @@ export function JobCardScreen({
                 />
               </dl>
 
+              {/* A value the arithmetic cannot use. Shown INSTEAD of the
+                  verdict, because there is no verdict to give — and shown at
+                  all, because this replaced a crash. §8's rule holds: inline,
+                  never a modal, and it does not stop them typing. */}
+              {problem !== null && (
+                <ToleranceBadge
+                  variant="card"
+                  status="warn"
+                  label={t('operator.cannotCompute')}
+                  detail={problem.message}
+                  consequence={t('operator.cannotComputeHelp')}
+                />
+              )}
+
               {/* Inline, never a modal (§8). The card form states the limit,
                   the excess in kg, and what happens next. */}
-              {status !== null && (
+              {problem === null && status !== null && (
                 <ToleranceBadge
                   variant="card"
                   status={status}
@@ -823,7 +874,16 @@ export function JobCardScreen({
 
               <WeightDisplay
                 value={outKg === null || Number.isNaN(outKg) ? null : outKg}
-                unit={keypadField?.unit === 'pieces' ? t('common.pieces') : t('common.kg')}
+                // Off the config's own unit, never off the stage. Both halves of
+                // this were bugs: a strip COUNT stamped "kg", and the cutter's
+                // millimetres stamped "kg" beside a width.
+                unit={
+                  keypadField?.unit === 'pieces'
+                    ? t('common.pieces')
+                    : keypadField?.unit === 'mm'
+                      ? t('common.mm')
+                      : t('common.kg')
+                }
                 precision={0}
                 tone={
                   status === null

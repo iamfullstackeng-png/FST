@@ -146,7 +146,7 @@ test('the coil journey shows losses, work in progress and unreached stages apart
         )
       }
 
-      if (/−/.test(text)) sawLoss = true
+      if (text.includes('−')) sawLoss = true
     }
 
     // The headline. Either a real total or an explicit "nothing processed yet";

@@ -144,7 +144,10 @@
     "fieldWeight": "Weight",
     "fieldThickness": "Thickness",
     "fieldWidth": "Width",
-    "fieldCount": "Count"
+    "fieldCount": "Count",
+    "targetWidth": "Cut to width (mm)",
+    "cannotCompute": "That number cannot be used",
+    "cannotComputeHelp": "Check the figure and type it again. Nothing has been saved."
   },
   "sku": {
     "title": "Pipe SKUs",
@@ -667,5 +670,10 @@
     "endTime": "Ends",
     "hours": "Hours",
     "nextDay": "next day"
+  },
+  "error": {
+    "title": "This screen stopped",
+    "body": "Something went wrong and the screen could not continue. Nothing was saved. Reload, and tell your supervisor if it happens again.",
+    "reload": "Reload"
   }
 }

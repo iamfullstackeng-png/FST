@@ -36,23 +36,62 @@ export const hrCutterConfig = defineJobCardConfig({
       precision: 3,
     },
     {
+      key: 'input_width_mm',
+      from: 'lot',
+      labelKey: 'operator.widthIn',
+      unit: 'mm',
+      precision: 2,
+    },
+    // THE one keypad field: the width the coil is being cut TO, in millimetres.
+    //
+    // NOT the output weight, which is what this config asked for first and what
+    // made it wrong. fn.derive_outputs models hr_cutter as a WIDTH SPLIT -- it
+    // recomputes each output's weight from the width ratio and overwrites
+    // whatever the client sent. So a card that submitted a weight had it
+    // silently replaced by input x (child width / parent width); with the width
+    // unchanged that ratio is 1.0, the output came back equal to the input, and
+    // the trim an operator had just measured vanished into a balance that still
+    // closed.
+    //
+    // The server is right and this file was wrong. SYSTEM_DESIGN §3: the
+    // database owns derivation and the client may only display it. A config that
+    // asks for a number Postgres is going to overwrite is a config that lies to
+    // the operator about what their entry does.
+    {
+      key: 'target_width_mm',
+      labelKey: 'operator.targetWidth',
+      unit: 'mm',
+      precision: 2,
+    },
+  ],
+
+  derivedFields: [
+    {
       key: 'weight_out_kg',
       labelKey: 'operator.weightOut',
       side: 'output',
       unit: 'kg',
       precision: 3,
+      // The same calc the server runs, so the operator sees the consequence of
+      // the width they typed before committing it.
+      derivation: {
+        kind: 'formula',
+        formula: 'widthSplit',
+        inputs: {
+          inputKg: 'input_kg',
+          inputWidthMm: 'input_width_mm',
+          targetWidthMm: 'target_width_mm',
+        },
+      },
     },
-  ],
-
-  derivedFields: [
     {
       key: 'trim_kg',
       labelKey: 'operator.trim',
       side: 'scrap',
       unit: 'kg',
       precision: 3,
-      // Legal: the trim is whatever came off. There is no formula for how much
-      // edge a given coil loses -- it is the residual of two weighings.
+      // The residual: what the width ratio did not account for. Genuinely
+      // unknowable ahead of the cut, which is what makes it legitimate here.
       derivation: { kind: 'residual', of: 'scrap' },
     },
     {

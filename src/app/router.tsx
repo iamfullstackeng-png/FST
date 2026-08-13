@@ -1,8 +1,9 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router-dom'
 
 import { AppShell } from '@/app/app-shell'
 import { DevComponents } from '@/app/dev-components'
 import { Login } from '@/app/login'
+import { RouteError } from '@/app/route-error'
 import { GoodsInPage } from '@/features/receipt/GoodsInPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { OwnerDashboard } from '@/features/dashboard/OwnerDashboard'
@@ -51,7 +52,21 @@ function shell(element: React.ReactNode) {
   return <AppShell>{element}</AppShell>
 }
 
-const router = createBrowserRouter([
+/**
+ * EVERY ROUTE GETS THE ERROR BOUNDARY, AND NOT BY BEING REMEMBERED.
+ *
+ * A render throw with no `errorElement` puts React Router's development error
+ * page on the screen — which on a wall tablet bolted to a pickling line is a
+ * stack trace an operator cannot read, in a language they do not speak, with no
+ * way back. It happened: `calc.widthSplit` refuses to widen a coil, an operator
+ * typed a weight into the width field, and the throw escaped a `useMemo`.
+ *
+ * That specific bug is fixed at source in derive.ts. This is the guard for the
+ * next one, so it is applied by construction rather than repeated on each entry:
+ * a route added tomorrow cannot be added without it. Spread last, so a route that
+ * wants its own boundary still overrides this one.
+ */
+const routes: RouteObject[] = [
   // One door. The shell bounces anyone without a session here, so an expired
   // token can never render as a plant with nothing in it.
   { path: '/login', element: <Login /> },
@@ -171,7 +186,11 @@ const router = createBrowserRouter([
 
   // Anything else. A wrong URL is not an empty screen.
   { path: '*', element: <Navigate to="/stock" replace /> },
-])
+]
+
+const router = createBrowserRouter(
+  routes.map((route) => ({ errorElement: <RouteError />, ...route }))
+)
 
 export function AppRouter() {
   return <RouterProvider router={router} />

@@ -1,4 +1,4 @@
--- 0042_supplier_contact_fields.sql  --  M05: the two fields the office asked for
+-- 0057_supplier_contact_fields.sql  --  M05: the two fields the office asked for
 --
 -- ---------------------------------------------------------------------------
 -- WHAT IS ADDED, AND WHAT WAS ALREADY THERE

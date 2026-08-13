@@ -30,6 +30,21 @@ export interface SaveJobCardInput {
    */
   outputs: {
     weight_kg: number
+    /**
+     * What physically comes out.
+     *
+     * fn.split_lot has a lookup keyed on process_type and says explicitly that
+     * "an explicit lot_type in the split always wins -- the caller knows the
+     * physical outcome better than a lookup table does". This is that caller:
+     * the config declares outputLotType, and passing it is how the engine's
+     * declaration reaches the database.
+     *
+     * It matters. The lookup maps hr_cutter to 'strip', which disagrees with the
+     * demo seed and with the design's own genealogy -- both show coils all the
+     * way to slitting, and only slitting producing strip. A coil cut to width is
+     * still a coil.
+     */
+    lot_type?: string
     width_mm?: number
     thickness_mm?: number
     piece_count?: number
